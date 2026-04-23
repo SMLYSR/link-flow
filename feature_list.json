@@ -1,0 +1,654 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "last_updated": "2026-04-23",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "phases": {
+    "phase_1": {
+      "name": "内核开发 (MVP)",
+      "priority": "P0",
+      "ids": "p1-001 ~ p1-012"
+    },
+    "phase_2": {
+      "name": "浏览器发现系统",
+      "priority": "P1",
+      "ids": "p2-001 ~ p2-005"
+    },
+    "phase_3": {
+      "name": "UI 构建",
+      "priority": "P1",
+      "ids": "p3-101 ~ p3-303"
+    },
+    "phase_4": {
+      "name": "性能优化与测试",
+      "priority": "P2",
+      "ids": "p4-001 ~ p4-009"
+    }
+  },
+  "features": [
+    {
+      "id": "p1-001",
+      "priority": 1,
+      "area": "core-mvp",
+      "title": "项目初始化与 Entitlements 配置",
+      "user_visible_behavior": "创建 Xcode 项目(Swift 5.9+, macOS 13.0+)，配置签名、Hardened Runtime、关闭沙盒，项目可编译通过。",
+      "status": "not_started",
+      "verification": [
+        "xcodebuild clean build 编译成功无错误",
+        "确认 LinkFlow.entitlements 沙盒已关闭",
+        "bash init.sh 脚本通过"
+      ],
+      "evidence": [],
+      "notes": "所有后续功能的基础，必须首先完成。"
+    },
+    {
+      "id": "p1-002",
+      "priority": 2,
+      "area": "core-mvp",
+      "title": "Info.plist 浏览器注册",
+      "user_visible_behavior": "配置 CFBundleURLTypes(http/https)、CFBundleDocumentTypes(public.html)、LSMinimumSystemVersion:13.0，LinkFlow 出现在系统默认浏览器列表中。",
+      "status": "not_started",
+      "verification": [
+        "确认 Info.plist 包含 CFBundleURLTypes 和 CFBundleDocumentTypes",
+        "系统设置中可看到 LinkFlow 出现在默认浏览器列表"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-001"
+    },
+    {
+      "id": "p1-003",
+      "priority": 3,
+      "area": "core-mvp",
+      "title": "LinkFlowApp 入口 + AppDelegate URL 拦截",
+      "user_visible_behavior": "使用 @main + NSApplicationDelegateAdaptor 桥接 AppDelegate，实现 NSAppleEventManager 注册 kInternetEventClass/kAEGetURL，应用可启动并接收系统分发的 URL。",
+      "status": "not_started",
+      "verification": [
+        "应用可正常启动",
+        "注册 Apple Events 后可接收外部 URL 点击事件",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-001, p1-002"
+    },
+    {
+      "id": "p1-004",
+      "priority": 4,
+      "area": "core-mvp",
+      "title": "URL 事件串行队列",
+      "user_visible_behavior": "使用 DispatchQueue.serial 或 AsyncStream 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序。",
+      "status": "not_started",
+      "verification": [
+        "连续发送多个 URL 事件，验证处理顺序正确",
+        "无事件丢失",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-003"
+    },
+    {
+      "id": "p1-005",
+      "priority": 5,
+      "area": "core-mvp",
+      "title": "URL 解析（ParsedURL）",
+      "user_visible_behavior": "使用 URLComponents 解析 URL，构造 ParsedURL 结构体(scheme/host/path/queryItems/fullDomain)，对特殊字符做容错处理，解析失败走 Fallback。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: 标准 HTTPS URL 正确解析",
+        "单元测试: 中文/编码字符/空字符串容错处理",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-004。参考 ARCHITECTURE 8.2 测试用例 UP-01~UP-06。"
+    },
+    {
+      "id": "p1-006",
+      "priority": 6,
+      "area": "core-mvp",
+      "title": "数据模型定义（Models/）",
+      "user_visible_behavior": "实现 RoutingRule(含MatchMode)、DetectedBrowser、BrowserProfile、AppConfiguration、RecentURL、FallbackConfig、RuleGroup，所有模型支持 Codable。",
+      "status": "not_started",
+      "verification": [
+        "所有模型可正确初始化和编解码(Codable)",
+        "模型符合 Identifiable/Hashable 协议",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: 无。Models 零依赖，仅依赖 Foundation。"
+    },
+    {
+      "id": "p1-007",
+      "priority": 7,
+      "area": "core-mvp",
+      "title": "RuleStore 持久化",
+      "user_visible_behavior": "JSON 文件存储到 ~/Library/Application Support/LinkFlow/rules.json，原子写入，@Observable(macOS14+)/Combine(macOS13) 通知机制，recentURLs 实现 FIFO 淘汰(最多50条)。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: 保存+加载数据一致",
+        "单元测试: FIFO 淘汰超过50条自动删除最旧记录",
+        "单元测试: 空文件时创建默认配置",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006。参考 ARCHITECTURE 8.6 测试用例 ST-01~ST-05。"
+    },
+    {
+      "id": "p1-008",
+      "priority": 8,
+      "area": "core-mvp",
+      "title": "RouterEngine 路由匹配引擎",
+      "user_visible_behavior": "按 priority 排序遍历规则，支持前缀匹配 + 正则匹配(使用 try Regex(pattern) 运行时构造，预编译缓存)，输出匹配结果或 Fallback，匹配延迟<5ms。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: 前缀匹配命中/未命中",
+        "单元测试: 正则匹配命中/未命中",
+        "单元测试: 优先级排序正确(priority小的优先)",
+        "单元测试: 禁用规则被跳过",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006, p1-007。参考 ARCHITECTURE 8.1 测试用例 RE-01~RE-08。禁止使用正则字面量语法。"
+    },
+    {
+      "id": "p1-009",
+      "priority": 9,
+      "area": "core-mvp",
+      "title": "URLDispatcher URL 分发执行器",
+      "user_visible_behavior": "分发前校验目标浏览器是否存在，Chromium 系通过 Process()+CLI+--profile-directory 参数分发，其他浏览器用 NSWorkspace.shared.open，目标不存在时走 Fallback。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: Chromium+Profile 调用 Process 正确参数",
+        "单元测试: 非 Chromium 调用 NSWorkspace.open",
+        "单元测试: 目标浏览器不存在时回退 Fallback",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006, p1-008。参考 ARCHITECTURE 8.3 测试用例 UD-01~UD-05。"
+    },
+    {
+      "id": "p1-010",
+      "priority": 10,
+      "area": "core-mvp",
+      "title": "Fallback 兜底逻辑",
+      "user_visible_behavior": "未匹配时走 Fallback(默认 Safari)，支持用户配置；启动时校验 Fallback 浏览器是否存在，已卸载自动回退 Safari 并展示异常状态。",
+      "status": "not_started",
+      "verification": [
+        "Fallback 浏览器正确打开未匹配 URL",
+        "Fallback 浏览器不存在时硬回退 Safari",
+        "Menu Bar 图标在 Fallback 不可用时展示异常状态"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-009, p1-011"
+    },
+    {
+      "id": "p1-011",
+      "priority": 11,
+      "area": "core-mvp",
+      "title": "硬编码浏览器白名单",
+      "user_visible_behavior": "MVP 阶段用 Bundle ID 硬编码白名单(Chrome/Edge/Brave/Safari/Arc/Firefox)，无需自动探测即可完成 MVP。",
+      "status": "not_started",
+      "verification": [
+        "白名单包含6个主流浏览器的 Bundle ID",
+        "可通过 Bundle ID 定位已安装的浏览器",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "Phase 2 的 BrowserScanner 将替代此硬编码方案。"
+    },
+    {
+      "id": "p1-012",
+      "priority": 12,
+      "area": "core-mvp",
+      "title": "错误处理与边界条件",
+      "user_visible_behavior": "对照 PRD 8个错误场景逐一实现：URL解析失败→Fallback、目标浏览器卸载→Fallback+通知、Fallback不可用→Safari、Profile目录删除→默认Profile、正则语法错误→禁止保存、非默认浏览器→引导、连续快速点击→串行队列、权限撤销→重新检测。",
+      "status": "not_started",
+      "verification": [
+        "8个错误场景均有对应防御逻辑",
+        "每个场景有对应的单元测试",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "贯穿 Phase 1 所有任务，需在各 Core 模块中实现。"
+    },
+    {
+      "id": "p2-001",
+      "priority": 13,
+      "area": "browser-discovery",
+      "title": "交集过滤扫描（BrowserScanner）",
+      "user_visible_behavior": "使用 LSCopyApplicationURLsForURL 对比 https scheme 和 public.html 两个列表取交集，过滤 LinkFlow 自身，提取 Bundle ID/名称/图标/路径。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: 仅返回同时支持 https 和 public.html 的应用",
+        "单元测试: 结果不包含 LinkFlow 自身 Bundle ID",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。参考 ARCHITECTURE 8.4 测试用例 BS-01~BS-03。替代 p1-011 硬编码方案。"
+    },
+    {
+      "id": "p2-002",
+      "priority": 14,
+      "area": "browser-discovery",
+      "title": "Chromium Profile 解析（ProfileParser）",
+      "user_visible_behavior": "读取各浏览器 Local State JSON，解析 profile.info_cache，提取 id/name/isDefault/last_used；容错处理：文件缺失或 JSON 异常时降级使用默认 Profile。",
+      "status": "not_started",
+      "verification": [
+        "单元测试: 正常 Chrome Profile 解析出多个 Profile",
+        "单元测试: Local State 不存在返回空数组",
+        "单元测试: JSON 格式异常返回空数组不崩溃",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001。参考 ARCHITECTURE 8.5 测试用例 PP-01~PP-04。"
+    },
+    {
+      "id": "p2-003",
+      "priority": 15,
+      "area": "browser-discovery",
+      "title": "Arc 浏览器特殊处理",
+      "user_visible_behavior": "Arc 直接通过 Bundle ID(company.thebrowser.Browser)转发，不解析 Profile。",
+      "status": "not_started",
+      "verification": [
+        "Arc 可正常接收转发的 URL",
+        "不对 Arc 执行 Profile 解析",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001"
+    },
+    {
+      "id": "p2-004",
+      "priority": 16,
+      "area": "browser-discovery",
+      "title": "浏览器状态监听（DefaultBrowserManager）",
+      "user_visible_behavior": "监听系统默认浏览器变更，在 applicationDidBecomeActive 时重新检测 isDefaultBrowser()，权限被撤销时触发引导流程。",
+      "status": "not_started",
+      "verification": [
+        "应用激活时自动检测默认浏览器状态",
+        "权限撤销时触发引导流程",
+        "状态变更时 UI 同步更新"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001"
+    },
+    {
+      "id": "p2-005",
+      "priority": 17,
+      "area": "browser-discovery",
+      "title": "Login Item 注册（开机自启）",
+      "user_visible_behavior": "使用 SMAppService.register()(macOS 13+) 实现登录时自动启动，提供注册/注销 API 供 UI Toggle 调用。",
+      "status": "not_started",
+      "verification": [
+        "调用注册 API 后开机自启生效",
+        "调用注销 API 后开机自启关闭",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-004"
+    },
+    {
+      "id": "p3-101",
+      "priority": 18,
+      "area": "ui-menubar",
+      "title": "MenuBarExtra 入口",
+      "user_visible_behavior": "使用 @main + MenuBarExtra 注册 Menu Bar 常驻图标，macOS 13 兼容。",
+      "status": "not_started",
+      "verification": [
+        "应用启动后 Menu Bar 出现常驻图标",
+        "macOS 13 兼容正常",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。可与 Phase 2 并行开发。"
+    },
+    {
+      "id": "p3-102",
+      "priority": 19,
+      "area": "ui-menubar",
+      "title": "MenuBarView Popover",
+      "user_visible_behavior": "顶部应用名+总开关 Toggle；最近5条拦截记录(缩略URL+命中规则/Fallback+目标浏览器)；点击记录重新打开URL；打开配置和退出按钮。",
+      "status": "not_started",
+      "verification": [
+        "Popover 正确显示最近拦截记录",
+        "点击记录可重新打开 URL",
+        "总开关 Toggle 功能正常",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-101, p1-007"
+    },
+    {
+      "id": "p3-103",
+      "priority": 20,
+      "area": "ui-menubar",
+      "title": "图标状态管理",
+      "user_visible_behavior": "活跃(实心+AccentColor) / 暂停(描边灰色) / 异常(小红点:非默认浏览器或Fallback不可用) 三种状态图标。",
+      "status": "not_started",
+      "verification": [
+        "三种状态图标正确切换",
+        "异常状态显示小红点",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-101, p2-004"
+    },
+    {
+      "id": "p3-201",
+      "priority": 21,
+      "area": "ui-settings",
+      "title": "NavigationSplitView 配置窗口布局",
+      "user_visible_behavior": "三栏布局，侧边栏+详情区，NavigationSplitView 分栏式配置界面。",
+      "status": "not_started",
+      "verification": [
+        "配置窗口正确打开",
+        "三栏布局正常显示",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成"
+    },
+    {
+      "id": "p3-202",
+      "priority": 22,
+      "area": "ui-settings",
+      "title": "侧边栏导航（SidebarView）",
+      "user_visible_behavior": "全部规则 / 自定义分组(可扩展) / 通用设置 / 关于，分组导航。",
+      "status": "not_started",
+      "verification": [
+        "侧边栏正确显示所有导航项",
+        "点击导航项切换详情区内容",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201"
+    },
+    {
+      "id": "p3-203",
+      "priority": 23,
+      "area": "ui-settings",
+      "title": "规则卡片（RuleCardView）",
+      "user_visible_behavior": "Notion Block 风格卡片，显示规则名/匹配模式/模式串/目标浏览器，右侧启用 Toggle。",
+      "status": "not_started",
+      "verification": [
+        "卡片正确渲染规则信息",
+        "启用 Toggle 可切换规则状态",
+        "Notion 风格视觉效果",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201, p1-006"
+    },
+    {
+      "id": "p3-204",
+      "priority": 24,
+      "area": "ui-settings",
+      "title": "规则列表 + 拖拽排序（RuleListView）",
+      "user_visible_behavior": "ForEach 渲染规则卡片，支持拖拽排序调整 priority，Inline Editing 展开。",
+      "status": "not_started",
+      "verification": [
+        "规则列表正确渲染",
+        "拖拽排序后 priority 自动重算",
+        "配置即时生效无需重启",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-203"
+    },
+    {
+      "id": "p3-205",
+      "priority": 25,
+      "area": "ui-settings",
+      "title": "规则编辑器（RuleEditorView）",
+      "user_visible_behavior": "TextField(名称)、SegmentedPicker(前缀/正则)、TextField(模式串)、Dropdown(浏览器)、Dropdown(Profile)、Dropdown(分组) 完整编辑表单。",
+      "status": "not_started",
+      "verification": [
+        "编辑表单所有字段可正常交互",
+        "浏览器/Profile Picker 数据正确",
+        "新增/编辑规则可保存",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-204。浏览器/Profile Picker 软依赖 Phase 2，未完成时可用硬编码白名单。"
+    },
+    {
+      "id": "p3-206",
+      "priority": 26,
+      "area": "ui-settings",
+      "title": "正则实时验证",
+      "user_visible_behavior": "使用 try Regex(pattern) 实时校验语法，无效时红色边框+错误信息，提供测试URL输入框即时反馈。",
+      "status": "not_started",
+      "verification": [
+        "输入无效正则时显示红色提示",
+        "输入有效正则时正常保存",
+        "测试URL输入框即时反馈匹配结果",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-205"
+    },
+    {
+      "id": "p3-207",
+      "priority": 27,
+      "area": "ui-settings",
+      "title": "规则分组管理 CRUD",
+      "user_visible_behavior": "支持规则分组的创建、重命名、删除、设置图标(SF Symbol)；规则可在分组间移动。",
+      "status": "not_started",
+      "verification": [
+        "分组 CRUD 操作正常",
+        "规则可在分组间移动",
+        "分组图标可设置",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-202, p1-007"
+    },
+    {
+      "id": "p3-208",
+      "priority": 28,
+      "area": "ui-settings",
+      "title": "通用设置页（GeneralSettingsView）",
+      "user_visible_behavior": "默认浏览器状态+引导按钮 / Fallback浏览器Picker / 全局开关Toggle / 开机自启Toggle / 历史记录上限Stepper。",
+      "status": "not_started",
+      "verification": [
+        "设置页所有控件可正常交互",
+        "Fallback 浏览器可选择",
+        "开机自启 Toggle 调用 SMAppService API",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201。开机自启软依赖 p2-005。"
+    },
+    {
+      "id": "p3-209",
+      "priority": 29,
+      "area": "ui-settings",
+      "title": "关于页（AboutView）",
+      "user_visible_behavior": "应用名、版本号、图标、简介展示。",
+      "status": "not_started",
+      "verification": [
+        "关于页正确显示应用信息",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201"
+    },
+    {
+      "id": "p3-301",
+      "priority": 30,
+      "area": "ui-design",
+      "title": "设计系统常量（DesignTokens + ColorExtensions）",
+      "user_visible_behavior": "间距(spacingXS~XL)、圆角(8pt/12pt)、边框宽度、动画常量(.spring(duration:0.3))；系统 Accent Color 跟随；Dark Mode 全适配。",
+      "status": "not_started",
+      "verification": [
+        "所有设计 Token 常量定义完整",
+        "Dark Mode 下颜色正确切换",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "应在 UI 开发初期完成，作为统一设计语言基础。"
+    },
+    {
+      "id": "p3-302",
+      "priority": 31,
+      "area": "ui-design",
+      "title": "默认浏览器引导（DefaultBrowserGuide）",
+      "user_visible_behavior": "启动检测非默认状态→显示引导卡片→NSAlert预确认→跳转系统设置 deep link。",
+      "status": "not_started",
+      "verification": [
+        "非默认浏览器时显示引导卡片",
+        "点击引导按钮弹出 NSAlert 确认",
+        "确认后跳转系统设置",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-004, p3-301"
+    },
+    {
+      "id": "p3-303",
+      "priority": 32,
+      "area": "ui-design",
+      "title": "Notion 风格视觉统一",
+      "user_visible_behavior": "极细1px边框、内阴影、内凹纸张感、SF Symbols 单线描边，与 PRD 风格一致。",
+      "status": "not_started",
+      "verification": [
+        "所有 View 使用统一的 Notion 风格",
+        "SF Symbols 使用 .monochrome 渲染模式",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-301。贯穿所有 View 组件。"
+    },
+    {
+      "id": "p4-001",
+      "priority": 33,
+      "area": "performance",
+      "title": "UI 懒加载",
+      "user_visible_behavior": "配置窗口仅在打开时实例化，关闭时释放资源，降低内存占用。",
+      "status": "not_started",
+      "verification": [
+        "配置窗口关闭后资源被释放",
+        "Instruments 验证无内存泄漏"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 2 + Phase 3 完成。"
+    },
+    {
+      "id": "p4-002",
+      "priority": 34,
+      "area": "performance",
+      "title": "内存占用优化",
+      "user_visible_behavior": "Instruments Allocations 验证 Idle 内存 ≤ 30MB。",
+      "status": "not_started",
+      "verification": [
+        "Instruments Allocations 测量 Idle 内存 ≤ 30MB"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-001"
+    },
+    {
+      "id": "p4-003",
+      "priority": 35,
+      "area": "performance",
+      "title": "冷启动优化",
+      "user_visible_behavior": "os_signpost 打点验证冷启动时间 ≤ 50ms。",
+      "status": "not_started",
+      "verification": [
+        "os_signpost 测量冷启动 ≤ 50ms"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-001"
+    },
+    {
+      "id": "p4-004",
+      "priority": 36,
+      "area": "testing",
+      "title": "多浏览器共存测试",
+      "user_visible_behavior": "Chrome + Edge + Safari + Arc + Firefox 同时安装场景下探测和分发均正确。",
+      "status": "not_started",
+      "verification": [
+        "5个浏览器同时安装时探测列表完整",
+        "分发到各浏览器均正确"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 2 + Phase 3 完成。"
+    },
+    {
+      "id": "p4-005",
+      "priority": 37,
+      "area": "testing",
+      "title": "特殊 URL 测试",
+      "user_visible_behavior": "空格、中文、编码字符、超长路径的 URL 解析和分发均正确。",
+      "status": "not_started",
+      "verification": [
+        "特殊字符 URL 解析正确",
+        "分发到目标浏览器正确打开"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。"
+    },
+    {
+      "id": "p4-006",
+      "priority": 38,
+      "area": "testing",
+      "title": "快速点击压力测试",
+      "user_visible_behavior": "连续100次 URL 分发无丢失、无卡顿。",
+      "status": "not_started",
+      "verification": [
+        "100次连续 URL 分发全部成功",
+        "处理顺序正确无乱序"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-004。验证串行队列正确性。"
+    },
+    {
+      "id": "p4-007",
+      "priority": 39,
+      "area": "testing",
+      "title": "双架构测试",
+      "user_visible_behavior": "Apple Silicon (M1-M4) + Intel Mac 两平台验证通过。",
+      "status": "not_started",
+      "verification": [
+        "arm64 架构编译运行正常",
+        "x86_64 架构编译运行正常"
+      ],
+      "evidence": [],
+      "notes": "需要两种架构的测试设备。"
+    },
+    {
+      "id": "p4-008",
+      "priority": 40,
+      "area": "distribution",
+      "title": "本地构建与 Release Archive",
+      "user_visible_behavior": "通过 xcodebuild archive 生成 Release 产物(.app)，确保本地可双击启动运行，无需 Apple Developer 账号。",
+      "status": "not_started",
+      "verification": [
+        "xcodebuild archive 成功生成 .xcarchive",
+        "导出的 .app 可在本地双击启动并正常运行"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-007。仅本地构建，不涉及公证和签名分发。"
+    },
+    {
+      "id": "p4-009",
+      "priority": 41,
+      "area": "distribution",
+      "title": "DMG 本地打包",
+      "user_visible_behavior": "使用 hdiutil 创建 DMG 安装包，拖拽 .app 到 /Applications 后可正常启动运行。",
+      "status": "not_started",
+      "verification": [
+        "hdiutil 打包生成 .dmg 文件",
+        "挂载 DMG 后拖拽安装，应用可正常启动"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-008。仅本地打包，不涉及公证签名。"
+    }
+  ]
+}

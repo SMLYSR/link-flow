@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcworkspace
+!default.xcworkspace
+*.xcuserdatad
+*.xcuserstate
+*.xccheckout
+*.xcscheme
+!default.xcscheme
+*.xscheduleresults
+xcuserdata/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+*.xcscmblueprint
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Local configuration
+.env
+*.local
+
+# Tools
+.claude/
+.gemini/
