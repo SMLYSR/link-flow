@@ -6,10 +6,15 @@ internal struct LinkFlowApp: App {
     private var appDelegate
 
     internal var body: some Scene {
-        WindowGroup {
+        MenuBarExtra {
             Text("LinkFlow")
-                .font(.system(.title, design: .rounded))
-                .frame(minWidth: 360, minHeight: 220)
+                .font(.system(.headline, design: .rounded))
+                .padding(16)
+                .frame(minWidth: 220)
+        } label: {
+            Image(systemName: "link")
+                .accessibilityLabel("LinkFlow")
         }
+        .menuBarExtraStyle(.window)
     }
 }

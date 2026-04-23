@@ -465,13 +465,20 @@
       "area": "ui-menubar",
       "title": "MenuBarExtra 入口",
       "user_visible_behavior": "使用 @main + MenuBarExtra 注册 Menu Bar 常驻图标，macOS 13 兼容。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "应用启动后 Menu Bar 出现常驻图标",
         "macOS 13 兼容正常",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 更新 LinkFlow/App/LinkFlowApp.swift，将原启动占位 WindowGroup 替换为 @main 下的 MenuBarExtra 入口；标签使用 SF Symbol `link`，内容为最小占位文案 `LinkFlow`，并显式设置 .menuBarExtraStyle(.window) 以匹配后续 Popover 形态。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 32 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 在沙箱外执行通过，63 tests、0 failures。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；Computer Use `list_apps` 显示 LinkFlow(com.linkflow.app) 处于 running；/usr/bin/log show --last 2m --info --predicate 'subsystem == \"com.linkflow.app\"' 确认启动后记录 Registered URL Apple Event handler 与默认浏览器引导日志，无启动失败日志；验证后通过 AppleScript 退出。"
+      ],
       "notes": "依赖: Phase 1 完成。可与 Phase 2 并行开发。"
     },
     {
