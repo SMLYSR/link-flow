@@ -393,13 +393,23 @@
       "area": "browser-discovery",
       "title": "Arc 浏览器特殊处理",
       "user_visible_behavior": "Arc 直接通过 Bundle ID(company.thebrowser.Browser)转发，不解析 Profile。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "Arc 可正常接收转发的 URL",
         "不对 Arc 执行 Profile 解析",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: LinkFlow/Core/BrowserScanner.swift 将 Profile 挂载限制到 Chromium Profile-capable 浏览器（Chrome/Edge/Brave）；Arc(company.thebrowser.Browser) 即使出现在扫描结果中也保持 profiles=[]，不解析或挂载 Profile。",
+        "2026-04-23: URLDispatcher 既有 UD-03 验证 Arc 带入 targetProfileId 时仍使用 NSWorkspace workspace open，openedProfileId=nil，不走 Process/--profile-directory。",
+        "2026-04-23: 新增 BrowserScannerTests.testScanInstalledBrowsersKeepsArcProfilesEmpty，验证 Arc 可由 https/public.html 交集扫描进入浏览器列表，且即使 profile parser stub 提供 Profile 也会被忽略。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 30 个 Swift 文件，0 violations。",
+        "2026-04-23: 定向测试 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData -only-testing:LinkFlowTests/BrowserScannerTests -only-testing:LinkFlowTests/URLDispatcherTests -only-testing:LinkFlowTests/ProfileParserTests 通过，18 tests、0 failures。",
+        "2026-04-23: 完整测试 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，53 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl LinkFlow 验证 PID 27844 存在；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Registered URL Apple Event handler 与默认浏览器引导日志，无错误级别日志；验证后退出并确认无残留进程。"
+      ],
       "notes": "依赖: p2-001"
     },
     {

@@ -10,6 +10,12 @@ internal final class BrowserScanner {
         internal let iconData: Data?
     }
 
+    private enum ProfileCapableBrowserId {
+        static let chrome = "com.google.Chrome"
+        static let edge = "com.microsoft.edgemac"
+        static let brave = "com.brave.Browser"
+    }
+
     private let discovery: BrowserApplicationDiscovering
     private let metadataProvider: BrowserApplicationMetadataProviding
     private let profileParser: BrowserProfileParsing
@@ -48,7 +54,7 @@ internal final class BrowserScanner {
                 name: metadata.name,
                 path: appURL,
                 icon: metadata.iconData,
-                profiles: profileParser.profiles(for: metadata.bundleId)
+                profiles: profiles(for: metadata.bundleId)
             )
         }
     }
@@ -59,6 +65,22 @@ internal final class BrowserScanner {
 
     private static func applicationKey(for appURL: URL) -> String {
         appURL.standardizedFileURL.path
+    }
+
+    private func profiles(for browserId: String) -> [BrowserProfile] {
+        guard isChromiumProfileCapable(browserId: browserId) else {
+            return []
+        }
+
+        return profileParser.profiles(for: browserId)
+    }
+
+    private func isChromiumProfileCapable(browserId: String) -> Bool {
+        [
+            ProfileCapableBrowserId.chrome,
+            ProfileCapableBrowserId.edge,
+            ProfileCapableBrowserId.brave
+        ].contains(browserId)
     }
 }
 

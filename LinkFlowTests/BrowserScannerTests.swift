@@ -7,6 +7,7 @@ final class BrowserScannerTests: XCTestCase {
     private let xcodeURL = URL(fileURLWithPath: "/Applications/Xcode.app")
     private let mailURL = URL(fileURLWithPath: "/System/Applications/Mail.app")
     private let linkFlowURL = URL(fileURLWithPath: "/Applications/LinkFlow.app")
+    private let arcURL = URL(fileURLWithPath: "/Applications/Arc.app")
 
     func testScanInstalledBrowsersReturnsHTTPSAndHTMLIntersectionOnly() {
         let scanner = makeScanner(
@@ -102,6 +103,27 @@ final class BrowserScannerTests: XCTestCase {
         XCTAssertEqual(scanner.scanInstalledBrowsers().first?.profiles, [chromeProfile])
     }
 
+    func testScanInstalledBrowsersKeepsArcProfilesEmpty() {
+        let arcProfile = BrowserProfile(
+            id: "Profile 1",
+            displayName: "Ignored",
+            isDefault: true
+        )
+        let scanner = makeScanner(
+            httpsApplications: [arcURL],
+            htmlApplications: [arcURL],
+            profilesByBrowserId: [
+                "company.thebrowser.Browser": [arcProfile]
+            ]
+        )
+
+        let arc = scanner.scanInstalledBrowsers().first
+
+        XCTAssertEqual(arc?.id, "company.thebrowser.Browser")
+        XCTAssertEqual(arc?.name, "Arc")
+        XCTAssertEqual(arc?.profiles, [])
+    }
+
     private func makeScanner(
         httpsApplications: [URL],
         htmlApplications: [URL],
@@ -150,6 +172,11 @@ final class BrowserScannerTests: XCTestCase {
                 bundleId: "com.linkflow.app",
                 name: "LinkFlow",
                 iconData: nil
+            ),
+            arcURL: BrowserScanner.ApplicationMetadata(
+                bundleId: "company.thebrowser.Browser",
+                name: "Arc",
+                iconData: Data([7, 8, 9])
             )
         ]
     }
