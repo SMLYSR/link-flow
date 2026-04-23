@@ -2,6 +2,9 @@ import SwiftUI
 
 @main
 internal struct LinkFlowApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self)
+    private var appDelegate
+
     internal var body: some Scene {
         WindowGroup {
             Text("LinkFlow")

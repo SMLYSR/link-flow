@@ -84,13 +84,21 @@
       "area": "core-mvp",
       "title": "LinkFlowApp 入口 + AppDelegate URL 拦截",
       "user_visible_behavior": "使用 @main + NSApplicationDelegateAdaptor 桥接 AppDelegate，实现 NSAppleEventManager 注册 kInternetEventClass/kAEGetURL，应用可启动并接收系统分发的 URL。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "应用可正常启动",
         "注册 Apple Events 后可接收外部 URL 点击事件",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/App/AppDelegate.swift，实现 NSApplicationDelegate，applicationDidFinishLaunching 注册 NSAppleEventManager 的 kInternetEventClass/kAEGetURL 处理器，applicationWillTerminate 移除处理器。",
+        "2026-04-23: LinkFlow/App/LinkFlowApp.swift 使用 @NSApplicationDelegateAdaptor(AppDelegate.self) 桥接 AppDelegate，保持现有最小 WindowGroup 启动界面。",
+        "2026-04-23: AppDelegate.handleGetURL(event:replyEvent:) 可从 keyDirectObject 读取 URL 字符串、转为 URL 并记录 lastReceivedURL；未接入 p1-004 串行队列、p1-005 URL 解析或路由分发。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 2 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，产物为 arm64 + x86_64 Universal Binary。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动重建后的应用成功，ps aux 验证 LinkFlow 进程存在；/usr/bin/open -b com.linkflow.app 'https://example.com/p1-003-after-clean?source=codex' 发送 URL 后，/usr/bin/log show --last 2m --info 确认日志包含 Registered URL Apple Event handler 与 Received URL Apple Event。"
+      ],
       "notes": "依赖: p1-001, p1-002"
     },
     {
