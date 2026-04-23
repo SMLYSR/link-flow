@@ -63,12 +63,19 @@
       "area": "core-mvp",
       "title": "Info.plist 浏览器注册",
       "user_visible_behavior": "配置 CFBundleURLTypes(http/https)、CFBundleDocumentTypes(public.html)、LSMinimumSystemVersion:13.0，LinkFlow 出现在系统默认浏览器列表中。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "确认 Info.plist 包含 CFBundleURLTypes 和 CFBundleDocumentTypes",
         "系统设置中可看到 LinkFlow 出现在默认浏览器列表"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: LinkFlow/Info.plist 添加 CFBundleURLTypes，声明 http/https scheme，CFBundleTypeRole=Viewer，CFBundleURLName=LinkFlow URL。",
+        "2026-04-23: LinkFlow/Info.plist 添加 CFBundleDocumentTypes，声明 HTML Document 可处理 public.html 与 public.xhtml，CFBundleTypeRole=Viewer；LSMinimumSystemVersion 保持 13.0。",
+        "2026-04-23: plutil -lint LinkFlow/Info.plist 通过；plutil -p 源 plist 与 .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/Info.plist 均确认包含 CFBundleURLTypes、CFBundleDocumentTypes、LSMinimumSystemVersion=13.0。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 1 个 Swift 文件，0 violations。",
+        "2026-04-23: bash init.sh 通过；关键配置检查确认浏览器注册声明存在，xcodebuild clean build 成功，产物为 arm64 + x86_64 Universal Binary。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，ps aux 验证 LinkFlow 进程存在；NSWorkspace.urlsForApplications(toOpen: https://example.com) 返回列表包含 LinkFlow.app。"
+      ],
       "notes": "依赖: p1-001"
     },
     {
