@@ -2,7 +2,7 @@ import AppKit
 import OSLog
 
 internal final class AppDelegate: NSObject, NSApplicationDelegate {
-    internal private(set) var lastReceivedURL: URL?
+    internal private(set) var lastReceivedURL: String?
 
     private let urlEventQueue = DispatchQueue(
         label: "com.linkflow.app.url-events",
@@ -43,22 +43,35 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        guard let url = URL(string: urlString) else {
-            logger.error("Received invalid URL Apple Event: \(urlString, privacy: .public)")
-            return
-        }
-
-        logger.info("Queued URL Apple Event: \(url.absoluteString, privacy: .public)")
+        logger.info("Queued URL Apple Event: \(urlString, privacy: .public)")
         urlEventQueue.async { [weak self] in
-            self?.processQueuedURL(url)
+            self?.processQueuedURL(urlString)
         }
     }
 
-    private func processQueuedURL(_ url: URL) {
+    private func processQueuedURL(_ rawURLString: String) {
         DispatchQueue.main.async { [weak self] in
-            self?.lastReceivedURL = url
+            self?.lastReceivedURL = rawURLString
         }
 
-        logger.info("Received URL Apple Event: \(url.absoluteString, privacy: .public)")
+        guard let parsedURL = URLParser.parse(rawURLString) else {
+            routeToFallback(rawURLString, reason: "URL parsing failed")
+            return
+        }
+
+        logger.info(
+            """
+            Parsed URL Apple Event: scheme=\(parsedURL.scheme, privacy: .public), \
+            host=\(parsedURL.host, privacy: .public), \
+            path=\(parsedURL.path, privacy: .public)
+            """
+        )
+    }
+
+    private func routeToFallback(_ rawURLString: String, reason: String) {
+        // Fallback 分发器将在后续阶段接入，此处保留明确出口。
+        logger.warning(
+            "Fallback URL handling: reason=\(reason, privacy: .public), url=\(rawURLString, privacy: .public)"
+        )
     }
 }

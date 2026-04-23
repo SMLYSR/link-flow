@@ -130,13 +130,22 @@
       "area": "core-mvp",
       "title": "URL 解析（ParsedURL）",
       "user_visible_behavior": "使用 URLComponents 解析 URL，构造 ParsedURL 结构体(scheme/host/path/queryItems/fullDomain)，对特殊字符做容错处理，解析失败走 Fallback。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "单元测试: 标准 HTTPS URL 正确解析",
         "单元测试: 中文/编码字符/空字符串容错处理",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Models/ParsedURL.swift，定义运行时 ParsedURL 模型（originalString/scheme/host/path/queryItems/fullDomain）。",
+        "2026-04-23: 新增 LinkFlow/Core/URLParser.swift，使用 URLComponents 解析并在首次失败后对原始字符串执行 percent-encoding 容错（覆盖空格、中文等字符），解析失败返回 nil。",
+        "2026-04-23: LinkFlow/App/AppDelegate.swift 将 URL 事件处理从直接 URL(string:) 改为原始字符串入队；processQueuedURL(_:) 接入 URLParser.parse，解析失败进入显式 fallback 出口（日志占位，待后续分发器接管）。",
+        "2026-04-23: 新增 LinkFlowTests/URLParsingTests.swift，覆盖 UP-01~UP-06（标准 HTTPS、查询参数、中文 URL、编码路径、空字符串、非 HTTP 协议）。",
+        "2026-04-23: 更新 LinkFlow.xcodeproj/project.pbxproj 与 LinkFlow.xcodeproj/xcshareddata/xcschemes/LinkFlow.xcscheme，新增 LinkFlowTests target 与 test action，确保 xcodebuild test 可执行。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过（5 files, 0 violations）。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData（非沙盒）通过，URLParsingTests 共 6 项全部通过。"
+      ],
       "notes": "依赖: p1-004。参考 ARCHITECTURE 8.2 测试用例 UP-01~UP-06。"
     },
     {
