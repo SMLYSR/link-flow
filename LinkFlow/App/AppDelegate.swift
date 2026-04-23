@@ -4,6 +4,11 @@ import OSLog
 internal final class AppDelegate: NSObject, NSApplicationDelegate {
     internal private(set) var lastReceivedURL: URL?
 
+    private let urlEventQueue = DispatchQueue(
+        label: "com.linkflow.app.url-events",
+        qos: .userInitiated
+    )
+
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
         category: "AppDelegate"
@@ -43,7 +48,17 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        lastReceivedURL = url
+        logger.info("Queued URL Apple Event: \(url.absoluteString, privacy: .public)")
+        urlEventQueue.async { [weak self] in
+            self?.processQueuedURL(url)
+        }
+    }
+
+    private func processQueuedURL(_ url: URL) {
+        DispatchQueue.main.async { [weak self] in
+            self?.lastReceivedURL = url
+        }
+
         logger.info("Received URL Apple Event: \(url.absoluteString, privacy: .public)")
     }
 }

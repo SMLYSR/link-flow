@@ -107,13 +107,21 @@
       "area": "core-mvp",
       "title": "URL 事件串行队列",
       "user_visible_behavior": "使用 DispatchQueue.serial 或 AsyncStream 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "连续发送多个 URL 事件，验证处理顺序正确",
         "无事件丢失",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: LinkFlow/App/AppDelegate.swift 新增专用 DispatchQueue(label: \"com.linkflow.app.url-events\", qos: .userInitiated)，Apple Event handler 提取 URL 后先记录 Queued 日志并异步入队。",
+        "2026-04-23: URL 实际处理移动到 processQueuedURL(_:)；串行队列内保留既有 Received URL Apple Event 日志，lastReceivedURL 通过主队列回写，未提前实现 p1-005 URL 解析或后续路由分发。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 2 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: 启动 .build/DerivedData/Build/Products/Debug/LinkFlow.app 后，ps aux 验证 LinkFlow 进程存在。",
+        "2026-04-23: 连续发送 10 个 URL（https://example.com/p1-004-01?source=codex 至 p1-004-10）到调试版 LinkFlow；/usr/bin/log show --last 3m --info 确认日志按 01→10 顺序出现，且每个 URL 均先 Queued 后 Received，无丢失或乱序。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，产物为 arm64 + x86_64 Universal Binary。"
+      ],
       "notes": "依赖: p1-003"
     },
     {
