@@ -1,6 +1,6 @@
 {
   "project": "LinkFlow — macOS 系统级 URL 编排器",
-  "last_updated": "2026-04-23",
+  "last_updated": "2026-04-24",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -442,13 +442,21 @@
       "area": "browser-discovery",
       "title": "Login Item 注册（开机自启）",
       "user_visible_behavior": "使用 SMAppService.register()(macOS 13+) 实现登录时自动启动，提供注册/注销 API 供 UI Toggle 调用。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "调用注册 API 后开机自启生效",
         "调用注销 API 后开机自启关闭",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Core/LaunchAtLoginManager.swift，封装 SMAppService.mainApp，提供 checkStatus()、setEnabled(_:) 与 openSystemSettingsLoginItems()；统一映射 enabled/notRegistered/requiresApproval/notFound 状态，并对已启用或待审批状态做幂等保护，供后续 UI Toggle 直接调用。",
+        "2026-04-24: 新增 LinkFlowTests/LaunchAtLoginManagerTests.swift，覆盖状态查询、注册启用、注销停用、已启用 no-op、requiresApproval no-op、审批待处理后关闭、注册错误透传、系统设置入口回调，共 8 个测试。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，将 LaunchAtLoginManager.swift 与 LaunchAtLoginManagerTests.swift 加入对应 target。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 32 个 Swift 文件，0 violations。",
+        "2026-04-24: /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，63 tests、0 failures；其中 LaunchAtLoginManagerTests 8/8 通过。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 87007 运行；/usr/bin/log show --last 30s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见启动与默认浏览器引导日志，无 LinkFlow error/failed 日志；验证后通过 AppleScript 退出。"
+      ],
       "notes": "依赖: p2-004"
     },
     {
