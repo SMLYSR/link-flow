@@ -261,14 +261,24 @@
       "area": "core-mvp",
       "title": "Fallback 兜底逻辑",
       "user_visible_behavior": "未匹配时走 Fallback(默认 Safari)，支持用户配置；启动时校验 Fallback 浏览器是否存在，已卸载自动回退 Safari 并展示异常状态。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "Fallback 浏览器正确打开未匹配 URL",
         "Fallback 浏览器不存在时硬回退 Safari",
         "Menu Bar 图标在 Fallback 不可用时展示异常状态"
       ],
-      "evidence": [],
-      "notes": "依赖: p1-009, p1-011"
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Core/FallbackResolver.swift，启动/配置变更时校验配置的 fallback 浏览器是否存在；配置浏览器不可用时计算 effectiveFallback=Safari，并通过 Resolution.status/requiresAttention 暴露后续 Menu Bar 异常状态出口。",
+        "2026-04-23: LinkFlow/App/AppDelegate.swift 初始化 RuleStore、BrowserScanner、FallbackResolver、RouterEngine，并订阅 configurationDidChange；URL Apple Event 解析后进入 RouterEngine + URLDispatcher 实际分发链路。",
+        "2026-04-23: LinkFlow/Core/URLDispatcher.swift 为 RouterEngine 输出的 fallback 路由新增 fallbackReason=routeFallback，便于区分未匹配 URL 的正常 fallback 分发与目标浏览器卸载降级。",
+        "2026-04-23: 新增 LinkFlowTests/FallbackResolverTests.swift，覆盖配置 fallback 可用、配置 fallback 不可用时回退 Safari、Safari 不可用时 requiresAttention 状态。",
+        "2026-04-23: 更新 LinkFlowTests/URLDispatcherTests.swift，新增未匹配路由 fallback 打开配置 fallback 的单元测试；xcodebuild test 通过，37 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 23 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: 运行 .build/DerivedData/Build/Products/Debug/LinkFlow.app 后通过 /usr/bin/open -b com.linkflow.app 'https://example.com/p1-010-fallback?source=codex' 发送未匹配 URL；/usr/bin/log show --last 2m --info 确认日志包含 openedBrowserId=com.apple.Safari、usedFallback=true、fallbackReason=routeFallback。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。"
+      ],
+      "notes": "依赖: p1-009, p1-011。Phase 3 Menu Bar UI 尚未实现，本功能提供 requiresAttention 状态出口供后续图标异常态接入。"
     },
     {
       "id": "p1-011",

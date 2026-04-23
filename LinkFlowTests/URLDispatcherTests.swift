@@ -167,6 +167,36 @@ final class URLDispatcherTests: XCTestCase {
         ])
     }
 
+    func testRouteFallbackOpensConfiguredFallback() throws {
+        let safari = makeBrowser(
+            id: FallbackConfig.safariBrowserId,
+            name: "Safari",
+            path: "/Applications/Safari.app"
+        )
+        let recorder = DispatchRecorder(existingPaths: [safari.path.path])
+        let dispatcher = makeDispatcher(
+            browsers: [safari],
+            fallback: FallbackConfig(fallbackBrowserId: safari.id),
+            recorder: recorder
+        )
+
+        let result = try dispatcher.dispatch(
+            testURLString,
+            routeResult: makeRouteResult(
+                targetBrowserId: safari.id,
+                isFallback: true
+            )
+        )
+
+        XCTAssertEqual(result.method, .workspace)
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertEqual(result.fallbackReason, .routeFallback)
+        XCTAssertEqual(result.openedBrowserId, safari.id)
+        XCTAssertEqual(recorder.workspaceCalls, [
+            WorkspaceCall(url: URL(string: testURLString)!, applicationURL: safari.path)
+        ])
+    }
+
     private func makeDispatcher(
         browsers: [DetectedBrowser],
         fallback: FallbackConfig = FallbackConfig(),

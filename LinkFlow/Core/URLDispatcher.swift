@@ -10,6 +10,7 @@ internal final class URLDispatcher {
     }
 
     internal enum FallbackReason: String, Hashable {
+        case routeFallback
         case targetUnavailable
         case fallbackUnavailable
     }
@@ -79,7 +80,7 @@ internal final class URLDispatcher {
                 context: DispatchContext(
                     requestedBrowserId: request.browserId,
                     usedFallback: routeResult.isFallback,
-                    fallbackReason: nil
+                    fallbackReason: routeResult.isFallback ? .routeFallback : nil
                 )
             )
         }
