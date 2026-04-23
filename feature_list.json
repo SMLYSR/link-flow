@@ -206,7 +206,7 @@
       "area": "core-mvp",
       "title": "RouterEngine 路由匹配引擎",
       "user_visible_behavior": "按 priority 排序遍历规则，支持前缀匹配 + 正则匹配(使用 try Regex(pattern) 运行时构造，预编译缓存)，输出匹配结果或 Fallback，匹配延迟<5ms。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "单元测试: 前缀匹配命中/未命中",
         "单元测试: 正则匹配命中/未命中",
@@ -214,7 +214,18 @@
         "单元测试: 禁用规则被跳过",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Core/RouterEngine.swift，实现 Core 层纯路由决策，不直接执行浏览器分发；输出 RouteResult，包含 matchedRule、targetBrowserId、targetProfileId 与 isFallback。",
+        "2026-04-23: RouterEngine 初始化和 update(configuration:) 会按 priority 升序缓存规则，并使用 try Regex(pattern) 运行时构造正则；无效正则编译为 nil，匹配时跳过。",
+        "2026-04-23: route(_:) 使用 URLParser 做 URL 容错解析；解析失败、全局拦截关闭、空规则列表或未命中时返回 FallbackConfig；禁用规则会跳过。",
+        "2026-04-23: 新增 LinkFlowTests/RouterEngineTests.swift，覆盖 RE-01 前缀命中、RE-02 前缀未命中、RE-03 正则命中、RE-04 正则未命中、RE-05 priority 小者优先、RE-06 disabled 跳过、RE-07 空规则 fallback、RE-08 无效正则容错，并额外覆盖全局拦截关闭走 fallback。",
+        "2026-04-23: 更新 LinkFlow.xcodeproj/project.pbxproj，将 RouterEngine.swift 与 RouterEngineTests.swift 加入对应 target。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 17 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，24 tests、0 failures；RouterEngineTests 9/9、RuleStoreTests 5/5、ModelCodableTests 4/4、URLParsingTests 6/6。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，ps aux 验证 LinkFlow 进程存在；验证后退出并确认无残留进程。"
+      ],
       "notes": "依赖: p1-006, p1-007。参考 ARCHITECTURE 8.1 测试用例 RE-01~RE-08。禁止使用正则字面量语法。"
     },
     {
