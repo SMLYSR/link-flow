@@ -61,9 +61,15 @@ internal final class DefaultBrowserManager {
     }
 }
 
+internal protocol DefaultBrowserStatusChecking {
+    func checkStatus() -> DefaultBrowserManager.Resolution
+}
+
 internal protocol DefaultBrowserResolving {
     func applicationURL(toOpen url: URL) -> URL?
 }
+
+extension DefaultBrowserManager: DefaultBrowserStatusChecking {}
 
 extension NSWorkspace: DefaultBrowserResolving {
     internal func applicationURL(toOpen url: URL) -> URL? {

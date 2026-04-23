@@ -1,7 +1,10 @@
+import Combine
 import XCTest
 @testable import LinkFlow
 
 final class DefaultBrowserManagerTests: XCTestCase {
+    private var cancellables: Set<AnyCancellable> = []
+
     func testCurrentDefaultBrowserDoesNotRequireGuide() {
         let linkFlowURL = URL(fileURLWithPath: "/Applications/LinkFlow.app")
         let manager = DefaultBrowserManager(
@@ -61,6 +64,67 @@ final class DefaultBrowserManagerTests: XCTestCase {
         XCTAssertEqual(resolution.status, .notDefault)
         XCTAssertTrue(resolution.requiresGuide)
     }
+
+    func testAppDelegateRefreshesDefaultBrowserStatusOnBecomeActive() {
+        let linkFlowURL = URL(fileURLWithPath: "/Applications/LinkFlow.app")
+        let manager = TrackingDefaultBrowserManager(resolutions: [
+            DefaultBrowserManager.Resolution(
+                status: .currentDefault,
+                currentDefaultBrowserURL: linkFlowURL,
+                guideURL: DefaultBrowserManager.defaultGuideURL
+            ),
+            DefaultBrowserManager.Resolution(
+                status: .notDefault,
+                currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+                guideURL: DefaultBrowserManager.defaultGuideURL
+            )
+        ])
+        let delegate = AppDelegate(defaultBrowserManager: manager)
+
+        delegate.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+        delegate.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+
+        XCTAssertEqual(manager.checkCallCount, 2)
+        XCTAssertEqual(delegate.defaultBrowserResolution?.status, .notDefault)
+        XCTAssertTrue(delegate.defaultBrowserResolution?.requiresGuide == true)
+    }
+
+    func testAppDelegatePublishesDefaultBrowserStatusChangesForUIUpdates() {
+        let linkFlowURL = URL(fileURLWithPath: "/Applications/LinkFlow.app")
+        let manager = TrackingDefaultBrowserManager(resolutions: [
+            DefaultBrowserManager.Resolution(
+                status: .currentDefault,
+                currentDefaultBrowserURL: linkFlowURL,
+                guideURL: DefaultBrowserManager.defaultGuideURL
+            ),
+            DefaultBrowserManager.Resolution(
+                status: .notDefault,
+                currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+                guideURL: DefaultBrowserManager.defaultGuideURL
+            )
+        ])
+        let delegate = AppDelegate(defaultBrowserManager: manager)
+        let expectation = expectation(description: "Publishes default browser status changes")
+        expectation.expectedFulfillmentCount = 1
+        var publishedStatuses: [DefaultBrowserManager.Status] = []
+
+        delegate.$defaultBrowserResolution
+            .compactMap { $0?.status }
+            .sink { status in
+                publishedStatuses.append(status)
+
+                if publishedStatuses.count == 2 {
+                    expectation.fulfill()
+                }
+            }
+            .store(in: &cancellables)
+
+        delegate.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+        delegate.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+
+        wait(for: [expectation], timeout: 1.0)
+        XCTAssertEqual(publishedStatuses, [.currentDefault, .notDefault])
+    }
 }
 
 private struct StubDefaultBrowserResolver: DefaultBrowserResolving {
@@ -80,5 +144,24 @@ private final class MutableDefaultBrowserResolver: DefaultBrowserResolving {
 
     func applicationURL(toOpen url: URL) -> URL? {
         defaultBrowserURL
+    }
+}
+
+private final class TrackingDefaultBrowserManager: DefaultBrowserStatusChecking {
+    private var queuedResolutions: [DefaultBrowserManager.Resolution]
+    private(set) var checkCallCount = 0
+
+    init(resolutions: [DefaultBrowserManager.Resolution]) {
+        queuedResolutions = resolutions
+    }
+
+    func checkStatus() -> DefaultBrowserManager.Resolution {
+        checkCallCount += 1
+
+        if queuedResolutions.count > 1 {
+            return queuedResolutions.removeFirst()
+        }
+
+        return queuedResolutions[0]
     }
 }

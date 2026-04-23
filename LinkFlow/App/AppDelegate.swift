@@ -2,10 +2,10 @@ import AppKit
 import Combine
 import OSLog
 
-internal final class AppDelegate: NSObject, NSApplicationDelegate {
+internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     internal private(set) var lastReceivedURL: String?
     internal private(set) var fallbackResolution: FallbackResolver.Resolution?
-    internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
+    @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
 
     private let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
@@ -15,12 +15,22 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
     private var effectiveFallback = FallbackConfig()
     private let browserScanner = BrowserScanner()
     private let fallbackResolver = FallbackResolver()
-    private let defaultBrowserManager = DefaultBrowserManager()
+    private let defaultBrowserManager: DefaultBrowserStatusChecking
 
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
         category: "AppDelegate"
     )
+
+    internal override init() {
+        defaultBrowserManager = DefaultBrowserManager()
+        super.init()
+    }
+
+    internal init(defaultBrowserManager: DefaultBrowserStatusChecking) {
+        self.defaultBrowserManager = defaultBrowserManager
+        super.init()
+    }
 
     internal func applicationDidFinishLaunching(_ notification: Notification) {
         NSAppleEventManager.shared().setEventHandler(

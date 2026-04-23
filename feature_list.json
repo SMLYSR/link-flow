@@ -418,13 +418,22 @@
       "area": "browser-discovery",
       "title": "浏览器状态监听（DefaultBrowserManager）",
       "user_visible_behavior": "监听系统默认浏览器变更，在 applicationDidBecomeActive 时重新检测 isDefaultBrowser()，权限被撤销时触发引导流程。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "应用激活时自动检测默认浏览器状态",
         "权限撤销时触发引导流程",
         "状态变更时 UI 同步更新"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: LinkFlow/App/AppDelegate.swift 改为 ObservableObject，并将 defaultBrowserResolution 暴露为 @Published 状态；应用在 launch 与 applicationDidBecomeActive 时都会刷新默认浏览器状态，为后续引导 UI 和状态徽标提供可观察的数据源。",
+        "2026-04-23: LinkFlow/Core/DefaultBrowserManager.swift 新增 DefaultBrowserStatusChecking 协议，保持 DefaultBrowserManager 的检测逻辑可注入、可替身测试，不提前引入 Phase 3 视图实现。",
+        "2026-04-23: LinkFlowTests/DefaultBrowserManagerTests.swift 新增 applicationDidBecomeActive 重检测试与 @Published 状态发布测试，验证默认浏览器权限被撤销后状态会从 currentDefault 切换到 notDefault，并向 UI 订阅方发布更新。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 30 个 Swift 文件，0 violations。",
+        "2026-04-23: 定向测试 /bin/zsh -lc 'DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination \"platform=macOS\" -derivedDataPath .build/DerivedData -only-testing:LinkFlowTests/DefaultBrowserManagerTests' 通过，6 tests、0 failures。",
+        "2026-04-23: 完整测试 /bin/zsh -lc 'DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination \"platform=macOS\" -derivedDataPath .build/DerivedData' 通过，55 tests、0 failures。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 66526 运行；/usr/bin/log show --last 30s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Registered URL Apple Event handler 与默认浏览器引导日志，无错误级别 LinkFlow 日志；验证后通过 AppleScript 退出并确认无残留进程。"
+      ],
       "notes": "依赖: p2-001"
     },
     {
