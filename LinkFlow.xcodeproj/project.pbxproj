@@ -35,6 +35,8 @@
 		A100000000000000000000A7 /* DefaultBrowserManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A6 /* DefaultBrowserManagerTests.swift */; };
 		A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A8 /* SerialURLProcessorTests.swift */; };
 		A100000000000000000000AB /* URLDispatcherBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000AA /* URLDispatcherBoundaryTests.swift */; };
+		A100000000000000000000AC /* ProfileParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000AD /* ProfileParser.swift */; };
+		A100000000000000000000AE /* ProfileParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000AF /* ProfileParserTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,6 +82,8 @@
 		A100000000000000000000A6 /* DefaultBrowserManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBrowserManagerTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000A8 /* SerialURLProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerialURLProcessorTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000AA /* URLDispatcherBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcherBoundaryTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000AD /* ProfileParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileParser.swift; sourceTree = "<group>"; };
+		A100000000000000000000AF /* ProfileParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileParserTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,6 +143,7 @@
 				A10000000000000000000093 /* RouterEngine.swift */,
 				A10000000000000000000096 /* URLDispatcher.swift */,
 				A1000000000000000000009A /* BrowserScanner.swift */,
+				A100000000000000000000AD /* ProfileParser.swift */,
 				A1000000000000000000009E /* FallbackResolver.swift */,
 				A100000000000000000000A2 /* DefaultBrowserManager.swift */,
 			);
@@ -187,6 +192,7 @@
 				A10000000000000000000098 /* URLDispatcherTests.swift */,
 				A100000000000000000000AA /* URLDispatcherBoundaryTests.swift */,
 				A1000000000000000000009C /* BrowserScannerTests.swift */,
+				A100000000000000000000AF /* ProfileParserTests.swift */,
 				A100000000000000000000A0 /* FallbackResolverTests.swift */,
 				A100000000000000000000A6 /* DefaultBrowserManagerTests.swift */,
 				A100000000000000000000A8 /* SerialURLProcessorTests.swift */,
@@ -310,6 +316,7 @@
 				A1000000000000000000001F /* RouterEngine.swift in Sources */,
 				A10000000000000000000097 /* URLDispatcher.swift in Sources */,
 				A1000000000000000000009B /* BrowserScanner.swift in Sources */,
+				A100000000000000000000AC /* ProfileParser.swift in Sources */,
 				A1000000000000000000009F /* FallbackResolver.swift in Sources */,
 				A100000000000000000000A3 /* DefaultBrowserManager.swift in Sources */,
 			);
@@ -326,6 +333,7 @@
 				A10000000000000000000099 /* URLDispatcherTests.swift in Sources */,
 				A100000000000000000000AB /* URLDispatcherBoundaryTests.swift in Sources */,
 				A1000000000000000000009D /* BrowserScannerTests.swift in Sources */,
+				A100000000000000000000AE /* ProfileParserTests.swift in Sources */,
 				A100000000000000000000A1 /* FallbackResolverTests.swift in Sources */,
 				A100000000000000000000A7 /* DefaultBrowserManagerTests.swift in Sources */,
 				A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */,

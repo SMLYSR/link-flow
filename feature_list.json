@@ -364,14 +364,27 @@
       "area": "browser-discovery",
       "title": "Chromium Profile 解析（ProfileParser）",
       "user_visible_behavior": "读取各浏览器 Local State JSON，解析 profile.info_cache，提取 id/name/isDefault/last_used；容错处理：文件缺失或 JSON 异常时降级使用默认 Profile。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "单元测试: 正常 Chrome Profile 解析出多个 Profile",
         "单元测试: Local State 不存在返回空数组",
         "单元测试: JSON 格式异常返回空数组不崩溃",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Core/ProfileParser.swift，支持 com.google.Chrome、com.microsoft.edgemac、com.brave.Browser 三个 Chromium 系 Bundle ID 映射到各自用户数据目录；Arc/未知浏览器返回空数组。",
+        "2026-04-23: ProfileParser 读取 {用户数据目录}/Local State，使用 JSONDecoder 解析 profile.info_cache 与 profile.last_used，构造 BrowserProfile(id/displayName/isDefault)；Local State 缺失、JSON 异常或 info_cache 缺失均返回空数组且不崩溃。",
+        "2026-04-23: BrowserScanner 注入 BrowserProfileParsing，并在扫描到浏览器时将 ProfileParser 结果写入 DetectedBrowser.profiles；非 Chromium 浏览器保持 profiles 为空。",
+        "2026-04-23: 新增 LinkFlowTests/ProfileParserTests.swift，覆盖正常 Chrome Profile 解析出 Default + Profile 1 + Profile 2、Local State 不存在、JSON 格式异常、Edge 专属路径、Arc 不解析 Profile；ProfileParserTests 5/5 通过。",
+        "2026-04-23: 更新 LinkFlowTests/BrowserScannerTests.swift，增加 BrowserScanner 挂载 Chromium profiles 的测试；BrowserScannerTests 6/6 通过。",
+        "2026-04-23: 更新 LinkFlow.xcodeproj/project.pbxproj，将 ProfileParser.swift 与 ProfileParserTests.swift 加入对应 target。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，30 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData -only-testing:LinkFlowTests/ProfileParserTests -only-testing:LinkFlowTests/BrowserScannerTests 通过，11 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，52 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Info/Default 级别 LinkFlow 启动日志，无错误级别日志；AppleScript 退出后 ps aux | rg '[L]inkFlow' 确认无残留进程。"
+      ],
       "notes": "依赖: p2-001。参考 ARCHITECTURE 8.5 测试用例 PP-01~PP-04。"
     },
     {

@@ -85,11 +85,29 @@ final class BrowserScannerTests: XCTestCase {
         XCTAssertNil(scanner.browser(for: "com.apple.mail"))
     }
 
+    func testScanInstalledBrowsersAttachesParsedChromiumProfiles() {
+        let chromeProfile = BrowserProfile(
+            id: "Profile 1",
+            displayName: "Work",
+            isDefault: true
+        )
+        let scanner = makeScanner(
+            httpsApplications: [chromeURL],
+            htmlApplications: [chromeURL],
+            profilesByBrowserId: [
+                "com.google.Chrome": [chromeProfile]
+            ]
+        )
+
+        XCTAssertEqual(scanner.scanInstalledBrowsers().first?.profiles, [chromeProfile])
+    }
+
     private func makeScanner(
         httpsApplications: [URL],
         htmlApplications: [URL],
         excludedBundleId: String = "com.linkflow.app",
-        metadata: [URL: BrowserScanner.ApplicationMetadata]? = nil
+        metadata: [URL: BrowserScanner.ApplicationMetadata]? = nil,
+        profilesByBrowserId: [String: [BrowserProfile]] = [:]
     ) -> BrowserScanner {
         BrowserScanner(
             discovery: StubBrowserApplicationDiscovery(
@@ -98,6 +116,9 @@ final class BrowserScannerTests: XCTestCase {
             ),
             metadataProvider: StubBrowserApplicationMetadataProvider(
                 metadataByURL: metadata ?? defaultMetadata()
+            ),
+            profileParser: StubBrowserProfileParser(
+                profilesByBrowserId: profilesByBrowserId
             ),
             excludedBundleId: excludedBundleId
         )
@@ -152,5 +173,13 @@ private struct StubBrowserApplicationMetadataProvider: BrowserApplicationMetadat
 
     func metadata(for appURL: URL) -> BrowserScanner.ApplicationMetadata? {
         metadataByURL[appURL]
+    }
+}
+
+private struct StubBrowserProfileParser: BrowserProfileParsing {
+    let profilesByBrowserId: [String: [BrowserProfile]]
+
+    func profiles(for browserId: String) -> [BrowserProfile] {
+        profilesByBrowserId[browserId] ?? []
     }
 }

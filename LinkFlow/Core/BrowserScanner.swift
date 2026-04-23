@@ -12,15 +12,18 @@ internal final class BrowserScanner {
 
     private let discovery: BrowserApplicationDiscovering
     private let metadataProvider: BrowserApplicationMetadataProviding
+    private let profileParser: BrowserProfileParsing
     private let excludedBundleId: String
 
     internal init(
         discovery: BrowserApplicationDiscovering = LSBrowserDiscovery(),
         metadataProvider: BrowserApplicationMetadataProviding = BundleBrowserApplicationMetadataProvider(),
+        profileParser: BrowserProfileParsing = ProfileParser(),
         excludedBundleId: String = Bundle.main.bundleIdentifier ?? "com.linkflow.app"
     ) {
         self.discovery = discovery
         self.metadataProvider = metadataProvider
+        self.profileParser = profileParser
         self.excludedBundleId = excludedBundleId
     }
 
@@ -44,7 +47,8 @@ internal final class BrowserScanner {
                 id: metadata.bundleId,
                 name: metadata.name,
                 path: appURL,
-                icon: metadata.iconData
+                icon: metadata.iconData,
+                profiles: profileParser.profiles(for: metadata.bundleId)
             )
         }
     }
@@ -65,6 +69,10 @@ internal protocol BrowserApplicationDiscovering {
 
 internal protocol BrowserApplicationMetadataProviding {
     func metadata(for appURL: URL) -> BrowserScanner.ApplicationMetadata?
+}
+
+internal protocol BrowserProfileParsing {
+    func profiles(for browserId: String) -> [BrowserProfile]
 }
 
 internal struct LSBrowserDiscovery: BrowserApplicationDiscovering {
