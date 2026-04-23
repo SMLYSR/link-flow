@@ -24,6 +24,8 @@
 		A1000000000000000000001E /* RuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* RuleStoreTests.swift */; };
 		A1000000000000000000001F /* RouterEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000093 /* RouterEngine.swift */; };
 		A10000000000000000000095 /* RouterEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000094 /* RouterEngineTests.swift */; };
+		A10000000000000000000097 /* URLDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000096 /* URLDispatcher.swift */; };
+		A10000000000000000000099 /* URLDispatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000098 /* URLDispatcherTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +60,8 @@
 		A10000000000000000000092 /* RuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleStoreTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000093 /* RouterEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterEngine.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* RouterEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterEngineTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000096 /* URLDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcher.swift; sourceTree = "<group>"; };
+		A10000000000000000000098 /* URLDispatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcherTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +118,7 @@
 			children = (
 				A10000000000000000000025 /* URLParser.swift */,
 				A10000000000000000000093 /* RouterEngine.swift */,
+				A10000000000000000000096 /* URLDispatcher.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -157,6 +162,7 @@
 				A10000000000000000000090 /* ModelCodableTests.swift */,
 				A10000000000000000000092 /* RuleStoreTests.swift */,
 				A10000000000000000000094 /* RouterEngineTests.swift */,
+				A10000000000000000000098 /* URLDispatcherTests.swift */,
 			);
 			path = LinkFlowTests;
 			sourceTree = "<group>";
@@ -274,6 +280,7 @@
 				A1000000000000000000001B /* AppConfiguration.swift in Sources */,
 				A1000000000000000000001D /* RuleStore.swift in Sources */,
 				A1000000000000000000001F /* RouterEngine.swift in Sources */,
+				A10000000000000000000097 /* URLDispatcher.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,6 +292,7 @@
 				A1000000000000000000001C /* ModelCodableTests.swift in Sources */,
 				A1000000000000000000001E /* RuleStoreTests.swift in Sources */,
 				A10000000000000000000095 /* RouterEngineTests.swift in Sources */,
+				A10000000000000000000099 /* URLDispatcherTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
