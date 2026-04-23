@@ -121,6 +121,7 @@ final class URLDispatcherTests: XCTestCase {
 
         XCTAssertEqual(result.method, .workspace)
         XCTAssertTrue(result.usedFallback)
+        XCTAssertTrue(result.requiresUserAttention)
         XCTAssertEqual(result.fallbackReason, .targetUnavailable)
         XCTAssertEqual(result.requestedBrowserId, chrome.id)
         XCTAssertEqual(result.openedBrowserId, safari.id)
@@ -159,6 +160,7 @@ final class URLDispatcherTests: XCTestCase {
 
         XCTAssertEqual(result.method, .workspace)
         XCTAssertTrue(result.usedFallback)
+        XCTAssertTrue(result.requiresUserAttention)
         XCTAssertEqual(result.fallbackReason, .fallbackUnavailable)
         XCTAssertEqual(result.requestedBrowserId, chrome.id)
         XCTAssertEqual(result.openedBrowserId, safari.id)
@@ -190,6 +192,7 @@ final class URLDispatcherTests: XCTestCase {
 
         XCTAssertEqual(result.method, .workspace)
         XCTAssertTrue(result.usedFallback)
+        XCTAssertFalse(result.requiresUserAttention)
         XCTAssertEqual(result.fallbackReason, .routeFallback)
         XCTAssertEqual(result.openedBrowserId, safari.id)
         XCTAssertEqual(recorder.workspaceCalls, [

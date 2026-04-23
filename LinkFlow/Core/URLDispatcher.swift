@@ -10,6 +10,7 @@ internal final class URLDispatcher {
     }
 
     internal enum FallbackReason: String, Hashable {
+        case urlParsingFailed
         case routeFallback
         case targetUnavailable
         case fallbackUnavailable
@@ -27,6 +28,10 @@ internal final class URLDispatcher {
         internal let method: DispatchMethod
         internal let usedFallback: Bool
         internal let fallbackReason: FallbackReason?
+
+        internal var requiresUserAttention: Bool {
+            fallbackReason == .targetUnavailable || fallbackReason == .fallbackUnavailable
+        }
     }
 
     private static let chromeBrowserId = "com.google.Chrome"
@@ -85,7 +90,7 @@ internal final class URLDispatcher {
             )
         }
 
-        logger.warning(
+        logger.notice(
             """
             Target browser unavailable: \
             browserId=\(request.browserId, privacy: .public), \
@@ -97,6 +102,18 @@ internal final class URLDispatcher {
             url,
             requestedBrowserId: request.browserId,
             reason: .targetUnavailable
+        )
+    }
+
+    internal func dispatchFallback(
+        _ rawURLString: String,
+        reason: FallbackReason = .urlParsingFailed
+    ) throws -> DispatchResult {
+        let url = try fallbackURL(from: rawURLString)
+        return try dispatchToFallback(
+            url,
+            requestedBrowserId: fallback.fallbackBrowserId,
+            reason: reason
         )
     }
 
@@ -118,7 +135,7 @@ internal final class URLDispatcher {
             )
         }
 
-        logger.warning(
+        logger.notice(
             """
             Fallback browser unavailable, trying Safari: \
             browserId=\(self.fallback.fallbackBrowserId, privacy: .public), \
@@ -148,12 +165,17 @@ internal final class URLDispatcher {
         profileId: String?,
         context: DispatchContext
     ) throws -> DispatchResult {
-        if let profileId, isChromiumProfileCapable(browserId: browser.id) {
+        let effectiveProfileId = resolvedProfileId(
+            for: browser,
+            requestedProfileId: profileId
+        )
+
+        if let effectiveProfileId, isChromiumProfileCapable(browserId: browser.id) {
             let arguments = [
                 "-na",
                 browser.path.path,
                 "--args",
-                "--profile-directory=\(profileId)",
+                "--profile-directory=\(effectiveProfileId)",
                 url.absoluteString
             ]
             try processLauncher.launchOpen(arguments: arguments)
@@ -161,7 +183,7 @@ internal final class URLDispatcher {
             return DispatchResult(
                 requestedBrowserId: context.requestedBrowserId,
                 openedBrowserId: browser.id,
-                openedProfileId: profileId,
+                openedProfileId: effectiveProfileId,
                 method: .process,
                 usedFallback: context.usedFallback,
                 fallbackReason: context.fallbackReason
@@ -194,6 +216,27 @@ internal final class URLDispatcher {
             withAllowedCharacters: .urlFragmentAllowed
         ),
               let url = URLComponents(string: encodedCandidate)?.url else {
+            throw DispatchError.invalidURL(rawURLString)
+        }
+
+        return url
+    }
+
+    private func fallbackURL(from rawURLString: String) throws -> URL {
+        let candidate = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard candidate.isEmpty == false else {
+            throw DispatchError.invalidURL(rawURLString)
+        }
+
+        if let url = URL(string: candidate), url.scheme != nil {
+            return url
+        }
+
+        guard let encodedCandidate = candidate.addingPercentEncoding(
+            withAllowedCharacters: .urlFragmentAllowed
+        ),
+              let url = URL(string: encodedCandidate),
+              url.scheme != nil else {
             throw DispatchError.invalidURL(rawURLString)
         }
 
@@ -233,6 +276,29 @@ internal final class URLDispatcher {
             URLDispatcher.edgeBrowserId,
             URLDispatcher.braveBrowserId
         ].contains(browserId)
+    }
+
+}
+
+private extension URLDispatcher {
+    func resolvedProfileId(
+        for browser: DetectedBrowser,
+        requestedProfileId: String?
+    ) -> String? {
+        guard let requestedProfileId,
+              isChromiumProfileCapable(browserId: browser.id) else {
+            return nil
+        }
+
+        guard browser.profiles.isEmpty == false else {
+            return requestedProfileId
+        }
+
+        if browser.profiles.contains(where: { $0.id == requestedProfileId }) {
+            return requestedProfileId
+        }
+
+        return browser.profiles.first(where: \.isDefault)?.id
     }
 }
 

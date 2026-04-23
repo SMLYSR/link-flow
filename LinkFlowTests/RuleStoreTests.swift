@@ -96,6 +96,32 @@ final class RuleStoreTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
     }
 
+    func testInvalidRegexRuleCannotBeSaved() throws {
+        let url = try temporaryRulesURL()
+        let store = try RuleStore(configurationURL: url)
+        let invalidRule = RoutingRule(
+            name: "Broken regex",
+            matchMode: .regex,
+            pattern: "[invalid",
+            targetBrowserId: "com.google.Chrome",
+            priority: 0
+        )
+        let configuration = AppConfiguration(rules: [invalidRule])
+
+        do {
+            try store.save(configuration)
+            XCTFail("Saving an invalid regex rule should throw")
+        } catch RuleStore.ValidationError.invalidRegex(let ruleId, let ruleName, let pattern) {
+            XCTAssertEqual(ruleId, invalidRule.id)
+            XCTAssertEqual(ruleName, invalidRule.name)
+            XCTAssertEqual(pattern, invalidRule.pattern)
+        }
+
+        XCTAssertEqual(store.configuration, AppConfiguration())
+        let reloaded = try RuleStore(configurationURL: url)
+        XCTAssertEqual(reloaded.configuration, AppConfiguration())
+    }
+
     private func temporaryRulesURL() throws -> URL {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

@@ -3,6 +3,10 @@ import Foundation
 
 /// 规则配置持久化存储
 internal final class RuleStore: ObservableObject {
+    internal enum ValidationError: Error, Equatable {
+        case invalidRegex(ruleId: UUID, ruleName: String, pattern: String)
+    }
+
     internal static let defaultRecentLimit = 50
 
     @Published internal private(set) var configuration: AppConfiguration
@@ -59,6 +63,7 @@ internal final class RuleStore: ObservableObject {
     }
 
     internal func save(_ newConfiguration: AppConfiguration) throws {
+        try validate(newConfiguration)
         let normalized = normalizedConfiguration(newConfiguration)
         try write(normalized)
         configuration = normalized
@@ -85,6 +90,20 @@ internal final class RuleStore: ObservableObject {
         }
 
         return normalized
+    }
+
+    private func validate(_ configuration: AppConfiguration) throws {
+        for rule in configuration.rules where rule.matchMode == .regex {
+            do {
+                _ = try Regex(rule.pattern)
+            } catch {
+                throw ValidationError.invalidRegex(
+                    ruleId: rule.id,
+                    ruleName: rule.name,
+                    pattern: rule.pattern
+                )
+            }
+        }
     }
 
     private func write(_ configuration: AppConfiguration) throws {

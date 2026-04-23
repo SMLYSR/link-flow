@@ -5,11 +5,9 @@ import OSLog
 internal final class AppDelegate: NSObject, NSApplicationDelegate {
     internal private(set) var lastReceivedURL: String?
     internal private(set) var fallbackResolution: FallbackResolver.Resolution?
+    internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
 
-    private let urlEventQueue = DispatchQueue(
-        label: "com.linkflow.app.url-events",
-        qos: .userInitiated
-    )
+    private let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
     private var ruleStore: RuleStore?
     private var routerEngine: RouterEngine?
@@ -17,6 +15,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
     private var effectiveFallback = FallbackConfig()
     private let browserScanner = BrowserScanner()
     private let fallbackResolver = FallbackResolver()
+    private let defaultBrowserManager = DefaultBrowserManager()
 
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
@@ -32,7 +31,12 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         logger.info("Registered URL Apple Event handler")
+        refreshDefaultBrowserStatus(context: "launch")
         initializeRoutingPipeline()
+    }
+
+    internal func applicationDidBecomeActive(_ notification: Notification) {
+        refreshDefaultBrowserStatus(context: "becomeActive")
     }
 
     internal func applicationWillTerminate(_ notification: Notification) {
@@ -54,7 +58,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         logger.info("Queued URL Apple Event: \(urlString, privacy: .public)")
-        urlEventQueue.async { [weak self] in
+        urlEventProcessor.enqueue { [weak self] in
             self?.processQueuedURL(urlString)
         }
     }
@@ -65,7 +69,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         guard let parsedURL = URLParser.parse(rawURLString) else {
-            routeToFallback(rawURLString, reason: "URL parsing failed")
+            routeToFallback(rawURLString, reason: .urlParsingFailed)
             return
         }
 
@@ -78,7 +82,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         guard let routerEngine else {
-            routeToFallback(rawURLString, reason: "Routing pipeline unavailable")
+            routeToFallback(rawURLString, reason: .routeFallback)
             return
         }
 
@@ -113,10 +117,35 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func routeToFallback(_ rawURLString: String, reason: String) {
-        logger.warning(
-            "Fallback URL handling: reason=\(reason, privacy: .public), url=\(rawURLString, privacy: .public)"
+    private func routeToFallback(
+        _ rawURLString: String,
+        reason: URLDispatcher.FallbackReason
+    ) {
+        let dispatcher = URLDispatcher(
+            availableBrowsers: availableBrowsers,
+            fallback: effectiveFallback
         )
+
+        do {
+            let dispatchResult = try dispatcher.dispatchFallback(rawURLString, reason: reason)
+            logger.notice(
+                """
+                Fallback URL handling: \
+                reason=\(reason.rawValue, privacy: .public), \
+                openedBrowserId=\(dispatchResult.openedBrowserId, privacy: .public), \
+                url=\(rawURLString, privacy: .public)
+                """
+            )
+        } catch {
+            logger.error(
+                """
+                Failed fallback URL handling: \
+                reason=\(reason.rawValue, privacy: .public), \
+                url=\(rawURLString, privacy: .public), \
+                error=\(String(describing: error), privacy: .public)
+                """
+            )
+        }
     }
 
     private func initializeRoutingPipeline() {
@@ -156,12 +185,28 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if resolution.requiresAttention {
-            logger.warning(
+            logger.notice(
                 """
                 Fallback requires attention: \
                 status=\(resolution.status.rawValue, privacy: .public), \
                 configuredBrowserId=\(resolution.configuredFallback.fallbackBrowserId, privacy: .public), \
                 effectiveBrowserId=\(resolution.effectiveFallback.fallbackBrowserId, privacy: .public)
+                """
+            )
+        }
+    }
+
+    private func refreshDefaultBrowserStatus(context: String) {
+        let resolution = defaultBrowserManager.checkStatus()
+        defaultBrowserResolution = resolution
+
+        if resolution.requiresGuide {
+            logger.notice(
+                """
+                Default browser requires guide: \
+                context=\(context, privacy: .public), \
+                status=\(resolution.status.rawValue, privacy: .public), \
+                guideURL=\(resolution.guideURL.absoluteString, privacy: .public)
                 """
             )
         }

@@ -311,13 +311,25 @@
       "area": "core-mvp",
       "title": "错误处理与边界条件",
       "user_visible_behavior": "对照 PRD 8个错误场景逐一实现：URL解析失败→Fallback、目标浏览器卸载→Fallback+通知、Fallback不可用→Safari、Profile目录删除→默认Profile、正则语法错误→禁止保存、非默认浏览器→引导、连续快速点击→串行队列、权限撤销→重新检测。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "8个错误场景均有对应防御逻辑",
         "每个场景有对应的单元测试",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Core/DefaultBrowserManager.swift，使用 NSWorkspace.urlForApplication(toOpen:) 检测 LinkFlow 是否为 http/https 默认浏览器，并暴露 currentDefault/notDefault/unableToDetermine 状态、requiresGuide 与系统设置引导 URL；AppDelegate 在启动和 becomeActive 时重新检测，覆盖非默认浏览器与权限/默认浏览器状态撤销场景。",
+        "2026-04-23: 新增 LinkFlow/App/SerialURLProcessor.swift，并让 AppDelegate 的 URL Apple Event 统一经串行队列处理；SerialURLProcessorTests 验证 100 个快速入队任务按顺序执行，无乱序。",
+        "2026-04-23: AppDelegate 在 URLParser 解析失败时改为调用 URLDispatcher.dispatchFallback(_:reason:) 执行真实 fallback 分发，不再只是日志占位。",
+        "2026-04-23: URLDispatcher 新增 FallbackReason.urlParsingFailed、DispatchResult.requiresUserAttention、原始 URL fallback 分发，以及 Chromium 指定 Profile 缺失时回落到默认 Profile 的逻辑；目标浏览器不可用和 fallback 不可用继续保留明确结果状态供后续通知/UI 消费。",
+        "2026-04-23: RuleStore.save 在写入前使用 try Regex(pattern) 校验 regex 规则；正则语法错误会抛出 ValidationError.invalidRegex 并阻止保存，保持原配置不变。",
+        "2026-04-23: 新增 LinkFlowTests/DefaultBrowserManagerTests.swift、SerialURLProcessorTests.swift、URLDispatcherBoundaryTests.swift，并更新 RuleStoreTests.swift 与 URLDispatcherTests.swift；覆盖 URL 解析失败、目标浏览器卸载、Fallback 不可用、Profile 目录删除、正则语法错误、非默认浏览器、连续快速点击、权限/默认浏览器状态撤销 8 个 PRD 错误场景。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 28 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，45 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，ps aux 验证 LinkFlow 进程存在；/usr/bin/log show --last 20s --info 确认本次启动仅有 Info/Default 级别 LinkFlow 日志，无错误级别日志；通过 AppleScript 退出后确认无残留 LinkFlow 进程。"
+      ],
       "notes": "贯穿 Phase 1 所有任务，需在各 Core 模块中实现。"
     },
     {
