@@ -11,6 +11,20 @@ PROJECT_NAME="LinkFlow.xcodeproj"
 SCHEME_NAME="LinkFlow"
 MIN_XCODE_VERSION="15.0"
 MIN_MACOS_VERSION="13.0"   # macOS Ventura — ARCHITECTURE.md §1.1 强制规约
+DERIVED_DATA_PATH=".build/DerivedData"
+
+version_ge() {
+    local required="$1"
+    local actual="$2"
+    local first
+
+    first=$(printf '%s\n' "$required" "$actual" | sort -n -t. -k1,1 -k2,2 -k3,3 | head -n1)
+    [ "$first" = "$required" ]
+}
+
+if ! xcodebuild -version >/dev/null 2>&1 && [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+    export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+fi
 
 echo "=== [LinkFlow] macOS 项目初始化 ==="
 echo ""
@@ -20,14 +34,14 @@ echo ""
 # ──────────────────────────────────────────────
 echo "[1/6] 正在检查系统环境..."
 XCODE_VER=$(xcodebuild -version | grep Xcode | cut -d' ' -f2)
-if [ "$(printf '%s\n' "$MIN_XCODE_VERSION" "$XCODE_VER" | sort -V | head -n1)" != "$MIN_XCODE_VERSION" ]; then
+if ! version_ge "$MIN_XCODE_VERSION" "$XCODE_VER"; then
     echo "错误: 本项目需要 Xcode $MIN_XCODE_VERSION 或更高版本，当前为 $XCODE_VER。"
     exit 1
 fi
 echo "✓ Xcode 环境正常 ($XCODE_VER)"
 
 MACOS_VER=$(sw_vers -productVersion)
-if [ "$(printf '%s\n' "$MIN_MACOS_VERSION" "$MACOS_VER" | sort -V | head -n1)" != "$MIN_MACOS_VERSION" ]; then
+if ! version_ge "$MIN_MACOS_VERSION" "$MACOS_VER"; then
     echo "错误: 本项目需要 macOS $MIN_MACOS_VERSION 或更高版本，当前为 $MACOS_VER。"
     exit 1
 fi
@@ -90,7 +104,7 @@ echo ""
 # 此步骤仅用于解析原生模块化路径。
 # ──────────────────────────────────────────────
 echo "[3/6] 正在解析原生依赖与模块路径..."
-xcodebuild -resolvePackageDependencies -project "$PROJECT_NAME" -scheme "$SCHEME_NAME" 2>/dev/null || true
+xcodebuild -resolvePackageDependencies -project "$PROJECT_NAME" -scheme "$SCHEME_NAME" -derivedDataPath "$DERIVED_DATA_PATH" 2>/dev/null || true
 echo "✓ 依赖解析完成 (零第三方依赖策略)。"
 echo ""
 
@@ -117,11 +131,13 @@ xcodebuild clean build \
     -project "$PROJECT_NAME" \
     -scheme "$SCHEME_NAME" \
     -destination 'platform=macOS' \
+    -derivedDataPath "$DERIVED_DATA_PATH" \
     ARCHS='arm64 x86_64' \
     | xcbeautify 2>/dev/null || xcodebuild clean build \
         -project "$PROJECT_NAME" \
         -scheme "$SCHEME_NAME" \
         -destination 'platform=macOS' \
+        -derivedDataPath "$DERIVED_DATA_PATH" \
         ARCHS='arm64 x86_64'
 
 echo "✓ 清洁构建通过 (Universal Binary: arm64 + x86_64)。"
@@ -132,7 +148,7 @@ echo ""
 # ARCHITECTURE.md §1.4: 构建目标包含 arm64 + x86_64
 # ──────────────────────────────────────────────
 echo "[6/6] 正在验证 Universal Binary 架构..."
-BUILD_PRODUCT=$(find ~/Library/Developer/Xcode/DerivedData -name "LinkFlow" -type f -path "*/Build/Products/*" 2>/dev/null | head -n1)
+BUILD_PRODUCT=$(find "$DERIVED_DATA_PATH" -name "LinkFlow" -type f -path "*/Build/Products/*" 2>/dev/null | head -n1)
 if [ -n "$BUILD_PRODUCT" ]; then
     ARCHS_INFO=$(lipo -info "$BUILD_PRODUCT" 2>/dev/null || echo "")
     if echo "$ARCHS_INFO" | grep -q "arm64" && echo "$ARCHS_INFO" | grep -q "x86_64"; then

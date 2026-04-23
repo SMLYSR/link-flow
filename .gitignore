@@ -5,11 +5,16 @@
 build/
 DerivedData/
 *.xcworkspace
+!*.xcodeproj/project.xcworkspace/
+!*.xcodeproj/project.xcworkspace/contents.xcworkspacedata
 !default.xcworkspace
 *.xcuserdatad
 *.xcuserstate
 *.xccheckout
 *.xcscheme
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/xcshareddata/xcschemes/
+!*.xcodeproj/xcshareddata/xcschemes/*.xcscheme
 !default.xcscheme
 *.xscheduleresults
 xcuserdata/
