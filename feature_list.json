@@ -180,14 +180,24 @@
       "area": "core-mvp",
       "title": "RuleStore 持久化",
       "user_visible_behavior": "JSON 文件存储到 ~/Library/Application Support/LinkFlow/rules.json，原子写入，@Observable(macOS14+)/Combine(macOS13) 通知机制，recentURLs 实现 FIFO 淘汰(最多50条)。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "单元测试: 保存+加载数据一致",
         "单元测试: FIFO 淘汰超过50条自动删除最旧记录",
         "单元测试: 空文件时创建默认配置",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Storage/RuleStore.swift，实现 ~/Library/Application Support/LinkFlow/rules.json 默认路径、JSON Codable 读写、.atomic 原子写入、缺失/空文件默认配置创建、内存镜像与 Combine PassthroughSubject 变更通知。",
+        "2026-04-23: RuleStore.addRecentURL 对 recentURLs 执行 FIFO 归一化，超过 50 条时保留最新 50 条。",
+        "2026-04-23: 新增 LinkFlowTests/RuleStoreTests.swift，覆盖 ST-01 保存加载一致、ST-03 FIFO 淘汰、ST-04 缺失文件默认配置、ST-04 空文件默认配置、ST-05 变更通知。",
+        "2026-04-23: 更新 LinkFlow.xcodeproj/project.pbxproj，新增 Storage group、RuleStore 源文件和 RuleStoreTests 测试文件到对应 target。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 15 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，15 tests、0 failures；RuleStoreTests 5/5、ModelCodableTests 4/4、URLParsingTests 6/6。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，ps aux 验证 LinkFlow 进程存在，随后通过 AppleScript 退出。"
+      ],
       "notes": "依赖: p1-006。参考 ARCHITECTURE 8.6 测试用例 ST-01~ST-05。"
     },
     {

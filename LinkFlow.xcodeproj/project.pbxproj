@@ -20,6 +20,8 @@
 		A1000000000000000000001A /* RecentURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002E /* RecentURL.swift */; };
 		A1000000000000000000001B /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002F /* AppConfiguration.swift */; };
 		A1000000000000000000001C /* ModelCodableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000090 /* ModelCodableTests.swift */; };
+		A1000000000000000000001D /* RuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000091 /* RuleStore.swift */; };
+		A1000000000000000000001E /* RuleStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000092 /* RuleStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,6 +52,8 @@
 		A1000000000000000000002E /* RecentURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentURL.swift; sourceTree = "<group>"; };
 		A1000000000000000000002F /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		A10000000000000000000090 /* ModelCodableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelCodableTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000091 /* RuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleStore.swift; sourceTree = "<group>"; };
+		A10000000000000000000092 /* RuleStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +88,7 @@
 			children = (
 				A10000000000000000000042 /* App */,
 				A10000000000000000000043 /* Core */,
+				A10000000000000000000045 /* Storage */,
 				A10000000000000000000044 /* Models */,
 				A10000000000000000000021 /* Info.plist */,
 				A10000000000000000000022 /* LinkFlow.entitlements */,
@@ -123,6 +128,14 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000045 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000091 /* RuleStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
 		A10000000000000000000046 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -137,6 +150,7 @@
 			children = (
 				A10000000000000000000028 /* URLParsingTests.swift */,
 				A10000000000000000000090 /* ModelCodableTests.swift */,
+				A10000000000000000000092 /* RuleStoreTests.swift */,
 			);
 			path = LinkFlowTests;
 			sourceTree = "<group>";
@@ -252,6 +266,7 @@
 				A10000000000000000000019 /* RuleGroup.swift in Sources */,
 				A1000000000000000000001A /* RecentURL.swift in Sources */,
 				A1000000000000000000001B /* AppConfiguration.swift in Sources */,
+				A1000000000000000000001D /* RuleStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -261,6 +276,7 @@
 			files = (
 				A10000000000000000000014 /* URLParsingTests.swift in Sources */,
 				A1000000000000000000001C /* ModelCodableTests.swift in Sources */,
+				A1000000000000000000001E /* RuleStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
