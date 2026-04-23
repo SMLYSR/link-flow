@@ -276,13 +276,23 @@
       "area": "core-mvp",
       "title": "硬编码浏览器白名单",
       "user_visible_behavior": "MVP 阶段用 Bundle ID 硬编码白名单(Chrome/Edge/Brave/Safari/Arc/Firefox)，无需自动探测即可完成 MVP。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "白名单包含6个主流浏览器的 Bundle ID",
         "可通过 Bundle ID 定位已安装的浏览器",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: 新增 LinkFlow/Core/BrowserScanner.swift，作为 MVP 早期版浏览器定位器，定义 Chrome/Edge/Brave/Safari/Arc/Firefox 六个硬编码 Bundle ID 与显示名称。",
+        "2026-04-23: BrowserScanner 通过 NSWorkspace.urlForApplication(withBundleIdentifier:) 按 Bundle ID 定位已安装浏览器，并返回 DetectedBrowser；未安装或未知 Bundle ID 会跳过，不执行 Phase 2 的 Launch Services 交集扫描或 Profile 解析。",
+        "2026-04-23: 新增 LinkFlowTests/BrowserScannerTests.swift，覆盖六个主流浏览器 Bundle ID 列表、已安装浏览器定位、未安装浏览器跳过、未知 Bundle ID 拒绝等 4 项测试。",
+        "2026-04-23: 更新 LinkFlow.xcodeproj/project.pbxproj，将 BrowserScanner.swift 与 BrowserScannerTests.swift 加入对应 target。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 21 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，33 tests、0 failures；BrowserScannerTests 4/4。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，ps aux 验证 LinkFlow 进程存在；通过 AppleScript 退出后确认无残留 LinkFlow 进程。"
+      ],
       "notes": "Phase 2 的 BrowserScanner 将替代此硬编码方案。"
     },
     {
