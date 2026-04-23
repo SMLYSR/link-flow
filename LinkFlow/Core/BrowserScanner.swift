@@ -1,63 +1,150 @@
 import AppKit
+import CoreServices
 import Foundation
 
-/// MVP 阶段的硬编码浏览器白名单定位器
+/// 使用 Launch Services 交集过滤探测系统浏览器
 internal final class BrowserScanner {
-    internal struct BrowserDefinition: Hashable {
+    internal struct ApplicationMetadata: Hashable {
         internal let bundleId: String
         internal let name: String
+        internal let iconData: Data?
     }
 
-    internal static let hardcodedDefinitions: [BrowserDefinition] = [
-        BrowserDefinition(bundleId: "com.google.Chrome", name: "Google Chrome"),
-        BrowserDefinition(bundleId: "com.microsoft.edgemac", name: "Microsoft Edge"),
-        BrowserDefinition(bundleId: "com.brave.Browser", name: "Brave Browser"),
-        BrowserDefinition(bundleId: FallbackConfig.safariBrowserId, name: "Safari"),
-        BrowserDefinition(bundleId: "company.thebrowser.Browser", name: "Arc"),
-        BrowserDefinition(bundleId: "org.mozilla.firefox", name: "Firefox")
-    ]
-
-    internal static var allowedBundleIds: [String] {
-        hardcodedDefinitions.map(\.bundleId)
-    }
-
-    private let definitions: [BrowserDefinition]
-    private let appLocator: BrowserAppLocating
+    private let discovery: BrowserApplicationDiscovering
+    private let metadataProvider: BrowserApplicationMetadataProviding
+    private let excludedBundleId: String
 
     internal init(
-        definitions: [BrowserDefinition] = BrowserScanner.hardcodedDefinitions,
-        appLocator: BrowserAppLocating = NSWorkspace.shared
+        discovery: BrowserApplicationDiscovering = LSBrowserDiscovery(),
+        metadataProvider: BrowserApplicationMetadataProviding = BundleBrowserApplicationMetadataProvider(),
+        excludedBundleId: String = Bundle.main.bundleIdentifier ?? "com.linkflow.app"
     ) {
-        self.definitions = definitions
-        self.appLocator = appLocator
+        self.discovery = discovery
+        self.metadataProvider = metadataProvider
+        self.excludedBundleId = excludedBundleId
     }
 
     internal func scanInstalledBrowsers() -> [DetectedBrowser] {
-        definitions.compactMap { definition in
-            browser(for: definition.bundleId)
+        let htmlApplicationKeys = Set(
+            discovery.applicationURLsSupportingHTMLDocuments().map {
+                Self.applicationKey(for: $0)
+            }
+        )
+        var seenBundleIds = Set<String>()
+
+        return discovery.applicationURLsSupportingHTTPS().compactMap { appURL in
+            guard htmlApplicationKeys.contains(Self.applicationKey(for: appURL)),
+                  let metadata = metadataProvider.metadata(for: appURL),
+                  metadata.bundleId != excludedBundleId,
+                  seenBundleIds.insert(metadata.bundleId).inserted else {
+                return nil
+            }
+
+            return DetectedBrowser(
+                id: metadata.bundleId,
+                name: metadata.name,
+                path: appURL,
+                icon: metadata.iconData
+            )
         }
     }
 
     internal func browser(for bundleId: String) -> DetectedBrowser? {
-        guard let definition = definitions.first(where: { $0.bundleId == bundleId }),
-              let path = appLocator.applicationURL(for: definition.bundleId) else {
-            return nil
-        }
+        scanInstalledBrowsers().first { $0.id == bundleId }
+    }
 
-        return DetectedBrowser(
-            id: definition.bundleId,
-            name: definition.name,
-            path: path
-        )
+    private static func applicationKey(for appURL: URL) -> String {
+        appURL.standardizedFileURL.path
     }
 }
 
-internal protocol BrowserAppLocating {
-    func applicationURL(for bundleIdentifier: String) -> URL?
+internal protocol BrowserApplicationDiscovering {
+    func applicationURLsSupportingHTTPS() -> [URL]
+    func applicationURLsSupportingHTMLDocuments() -> [URL]
 }
 
-extension NSWorkspace: BrowserAppLocating {
-    internal func applicationURL(for bundleIdentifier: String) -> URL? {
-        urlForApplication(withBundleIdentifier: bundleIdentifier)
+internal protocol BrowserApplicationMetadataProviding {
+    func metadata(for appURL: URL) -> BrowserScanner.ApplicationMetadata?
+}
+
+internal struct LSBrowserDiscovery: BrowserApplicationDiscovering {
+    private let httpsProbeURL = URL(string: "https://example.com")!
+    private let htmlProbeURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("linkflow-browser-scan.html")
+
+    internal func applicationURLsSupportingHTTPS() -> [URL] {
+        applicationURLs(for: httpsProbeURL)
+    }
+
+    internal func applicationURLsSupportingHTMLDocuments() -> [URL] {
+        ensureHTMLProbeExists()
+        return applicationURLs(for: htmlProbeURL)
+    }
+
+    private func applicationURLs(for url: URL) -> [URL] {
+        guard let applications = LSCopyApplicationURLsForURL(
+            url as CFURL,
+            .viewer
+        )?.takeRetainedValue() as? [URL] else {
+            return []
+        }
+
+        return applications
+    }
+
+    private func ensureHTMLProbeExists() {
+        guard FileManager.default.fileExists(atPath: htmlProbeURL.path) == false else {
+            return
+        }
+
+        let contents = Data("<!doctype html>".utf8)
+        try? contents.write(to: htmlProbeURL, options: .atomic)
+    }
+}
+
+internal struct BundleBrowserApplicationMetadataProvider: BrowserApplicationMetadataProviding {
+    internal func metadata(for appURL: URL) -> BrowserScanner.ApplicationMetadata? {
+        guard let bundle = Bundle(url: appURL),
+              let bundleId = bundle.bundleIdentifier else {
+            return nil
+        }
+
+        return BrowserScanner.ApplicationMetadata(
+            bundleId: bundleId,
+            name: displayName(for: bundle, appURL: appURL),
+            iconData: iconData(for: appURL)
+        )
+    }
+
+    private func displayName(for bundle: Bundle, appURL: URL) -> String {
+        if let localizedName = bundle.localizedInfoDictionary?["CFBundleDisplayName"]
+            as? String {
+            return localizedName
+        }
+
+        if let localizedName = bundle.localizedInfoDictionary?["CFBundleName"]
+            as? String {
+            return localizedName
+        }
+
+        if let displayName = bundle.infoDictionary?["CFBundleDisplayName"] as? String {
+            return displayName
+        }
+
+        if let bundleName = bundle.infoDictionary?["CFBundleName"] as? String {
+            return bundleName
+        }
+
+        return appURL.deletingPathExtension().lastPathComponent
+    }
+
+    private func iconData(for appURL: URL) -> Data? {
+        let image = NSWorkspace.shared.icon(forFile: appURL.path)
+        guard let tiffData = image.tiffRepresentation,
+              let representation = NSBitmapImageRep(data: tiffData) else {
+            return nil
+        }
+
+        return representation.representation(using: .png, properties: [:])
     }
 }

@@ -338,13 +338,24 @@
       "area": "browser-discovery",
       "title": "交集过滤扫描（BrowserScanner）",
       "user_visible_behavior": "使用 LSCopyApplicationURLsForURL 对比 https scheme 和 public.html 两个列表取交集，过滤 LinkFlow 自身，提取 Bundle ID/名称/图标/路径。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "单元测试: 仅返回同时支持 https 和 public.html 的应用",
         "单元测试: 结果不包含 LinkFlow 自身 Bundle ID",
         "编译通过且测试通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-23: LinkFlow/Core/BrowserScanner.swift 改为 Launch Services 交集扫描：使用 LSCopyApplicationURLsForURL 分别获取 https scheme 与 .html 文档支持应用，以 standardizedFileURL.path 取交集，并过滤 LinkFlow 自身 Bundle ID。",
+        "2026-04-23: BrowserScanner 通过 Bundle(url:) 提取 Bundle ID、显示名称，并通过 NSWorkspace.icon(forFile:) 读取应用图标 PNG 数据；保留 browser(for:) 作为基于真实扫描结果的 Bundle ID 查询入口。",
+        "2026-04-23: 为 HTML 文档扫描创建 /tmp/linkflow-browser-scan.html 探针文件；本机验证显示不存在实体 .html 探针时 Launch Services 返回空列表，创建后可返回 Chrome/Safari/Edge/Arc/LinkFlow 等支持者。",
+        "2026-04-23: 更新 LinkFlowTests/BrowserScannerTests.swift，覆盖 https/html 交集过滤、排除 LinkFlow 自身、过滤仅支持 html 的应用、按 Bundle ID 去重、browser(for:) 使用扫描结果；BrowserScannerTests 5/5 通过。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，28 个 Swift 文件，0 violations。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData -only-testing:LinkFlowTests/BrowserScannerTests 通过，5 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，46 tests、0 failures。",
+        "2026-04-23: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-23: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-23: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Info/Default 级别 LinkFlow 启动日志，无错误级别日志；AppleScript 退出后 ps aux | rg '[L]inkFlow' 确认无残留进程。"
+      ],
       "notes": "依赖: Phase 1 完成。参考 ARCHITECTURE 8.4 测试用例 BS-01~BS-03。替代 p1-011 硬编码方案。"
     },
     {
