@@ -20,7 +20,7 @@
 | **界面框架** | SwiftUI |
 | **生命周期** | AppKit App Delegate (非纯 SwiftUI Lifecycle) |
 | **最低部署版本** | macOS 13.0 (Ventura) |
-| **签名** | Development 签名 + Hardened Runtime |
+| **签名** | 本地 Ad-hoc 签名 + Hardened Runtime |
 
 ### 1.2 Entitlements 配置
 
@@ -66,7 +66,7 @@
 - [ ] Xcode 项目创建，Swift 5.9+，macOS 13.0+
 - [ ] `LinkFlow.entitlements` 已添加，沙盒已关闭
 - [ ] `Info.plist` 含 `CFBundleURLTypes` + `CFBundleDocumentTypes`
-- [ ] Hardened Runtime 已启用
+- [ ] Hardened Runtime 已启用(ad-hoc签名，无需开发者证书)
 - [ ] 构建目标包含 `arm64` + `x86_64` (Universal Binary)
 - [ ] 项目可编译通过 (空白状态)
 

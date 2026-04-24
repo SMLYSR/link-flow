@@ -70,7 +70,7 @@ LinkFlow/
 
 | # | 任务 | 文件 | 具体内容 | 产出 |
 |---|---|---|---|---|
-| 1.1 | 项目初始化 | `LinkFlow.xcodeproj` | 创建 Xcode 项目，配置 Swift 5.9+，添加 AppKit/SwiftUI 依赖，配置签名和 Hardened Runtime；**配置 `*.entitlements` 文件：关闭沙盒 (`com.apple.security.app-sandbox = NO`)、添加必要权限** | 可编译的空白 macOS 项目（非沙盒） |
+| 1.1 | 项目初始化 | `LinkFlow.xcodeproj` | 创建 Xcode 项目，配置 Swift 5.9+，添加 AppKit/SwiftUI 依赖，配置签名和 Hardened Runtime（本地开发无需开发者证书和签名）；**配置 `*.entitlements` 文件：关闭沙盒 (`com.apple.security.app-sandbox = NO`)、添加必要权限** | 可编译的空白 macOS 项目（非沙盒） |
 | 1.2 | Info.plist 浏览器注册 | `Info.plist` | 配置 `CFBundleURLTypes` (http/https)、`CFBundleDocumentTypes` (public.html)、`LSMinimumSystemVersion: 13.0` | LinkFlow 出现在系统默认浏览器列表中 |
 | 1.3 | LinkFlowApp 入口 + AppDelegate URL 拦截 | `LinkFlowApp.swift` + `AppDelegate.swift` | **`LinkFlowApp.swift`**: 使用 `@main` 标记，注册 `NSApplicationDelegateAdaptor` 桥接 AppDelegate，提供最小化窗口；**`AppDelegate.swift`**: 实现 `NSAppleEventManager` 注册 `kInternetEventClass`/`kAEGetURL`，实现 `handleGetURL` 方法 | 应用可启动并接收系统分发的 URL |
 | 1.4 | URL 事件串行队列 | `AppDelegate.swift` | 使用 `DispatchQueue.serial` 或 `AsyncStream` 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序 | 高并发 URL 事件有序处理 |
@@ -150,8 +150,7 @@ LinkFlow/
 | 4.5 | 特殊 URL 测试 | 空格、中文、编码字符、超长路径的 URL | 解析和分发均正确 |
 | 4.6 | 快速点击压力测试 | 连续 100 次 URL 分发（验证 Phase 1.4 串行队列的正确性） | 无丢失、无卡顿 |
 | 4.7 | 双架构测试 | Apple Silicon (M1-M4) + Intel Mac | 两平台验证 |
-| 4.8 | Notarization 公证 | 创建公证脚本，提交 Apple 公证服务（需 Hardened Runtime） | 应用可分发安装 |
-| 4.9 | DMG 打包 | 创建 DMG 安装包 | 可分发的最终产物 |
+| 4.8 | DMG 打包 | 创建 DMG 安装包 | 可分发的最终产物 |
 
 ---
 

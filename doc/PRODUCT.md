@@ -621,7 +621,7 @@ enum DesignTokens {
 | 分发方式 | 直接分发 (.dmg / .zip)，非 App Store |
 
 > [!CAUTION]
-> 由于需要读取 `~/Library/Application Support/` 下其他应用的 Profile 数据，LinkFlow **不能** 在 App Store 沙盒环境中运行。应通过开发者签名 + 公证 (Notarization) 方式分发。
+> 由于需要读取 `~/Library/Application Support/` 下其他应用的 Profile 数据，LinkFlow **不能** 在 App Store 沙盒环境中运行。本地开发
 
 ---
 
