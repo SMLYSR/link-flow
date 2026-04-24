@@ -832,13 +832,23 @@
       "area": "performance",
       "title": "UI 懒加载",
       "user_visible_behavior": "配置窗口仅在打开时实例化，关闭时释放资源，降低内存占用。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "配置窗口关闭后资源被释放",
         "Instruments 验证无内存泄漏"
       ],
-      "evidence": [],
-      "notes": "依赖: Phase 2 + Phase 3 完成。"
+      "evidence": [
+        "2026-04-24: 移除 LinkFlowApp 中常驻的 Settings scene，改为 App 层 SettingsWindowPresenter 按需创建 NSWindowController + NSHostingController；只有用户触发“设置…”或菜单栏“打开配置…”时才实例化 SettingsWindowRootView / SettingsWindow。",
+        "2026-04-24: SettingsWindowPresenter 在 windowWillClose 中显式清空 window delegate 与 contentViewController，并释放对 NSWindowController 的强引用；MenuBar 打开设置入口与 Cmd+, 均改走同一 presenter。",
+        "2026-04-24: 新增 LinkFlowTests/SettingsWindowPresenterTests.swift，验证未打开前不创建窗口、打开期间复用同一 window controller、关闭后释放、再次打开重新创建；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，103 tests、0 failures。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 71 个 Swift 文件，0 violations；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认进程存在；/usr/bin/log show --last 3m 未见 LinkFlow error/failed 日志。",
+        "2026-04-24: 直接使用 /Applications/Xcode.app/Contents/Developer/usr/bin/xctrace 对 LinkFlow.app 成功录制 10 秒 Leaks trace，输出 /tmp/linkflow-app-leaks.trace；随后改为独立验证方案，不向主代码加入 profiling 开关。",
+        "2026-04-24: 通过外部 AppleScript harness 驱动现有 Debug 版 LinkFlow.app 执行“Cmd+, 打开设置 -> Cmd+W 关闭 -> 再次 Cmd+, 打开 -> 再次 Cmd+W 关闭”，并用 /Applications/Xcode.app/Contents/Developer/usr/bin/xctrace record --template 'Leaks' --output /tmp/linkflow-settings-harness-noquit.trace --time-limit 18s --launch -- .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow 成功录制完整 Leaks trace。",
+        "2026-04-24: xctrace export --input /tmp/linkflow-settings-harness-noquit.trace --toc 成功，确认模板为 Leaks、目标进程为 LinkFlow、录制时长 18s；随后在 Instruments GUI 打开该 trace，Leaks 轨道仅出现绿色 Leak Checks 标记，未出现红色泄漏事件，作为“配置窗口关闭后无泄漏”的最终验证证据。",
+        "2026-04-24: 新的外部 harness 验证过程中未生成新的 LinkFlow 崩溃报告；旧的 LinkFlow-2026-04-24-165945.ips 属于更早一次 Instruments 注入 MenuBarExtra 场景的崩溃，不影响本次独立验证结论。"
+      ],
+      "notes": "依赖: Phase 2 + Phase 3 完成。实现、单元测试和独立 Instruments Leaks 验证均已完成；验证链与主代码保持分离，未向产品代码加入 profiling 专用逻辑。"
     },
     {
       "id": "p4-002",

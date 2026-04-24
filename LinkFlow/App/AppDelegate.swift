@@ -22,6 +22,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     let launchAtLoginManager: LaunchAtLoginManager
     let defaultBrowserGuidePrompter: () -> Bool
     let defaultBrowserGuideOpener: (URL) -> Void
+    internal lazy var settingsWindowPresenter = SettingsWindowPresenter(appDelegate: self)
 
     internal let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
@@ -312,6 +313,10 @@ internal extension AppDelegate {
             """
         )
         enqueueURLForProcessing(recentURL.url)
+    }
+
+    func showSettingsWindow() {
+        settingsWindowPresenter.show()
     }
 }
 

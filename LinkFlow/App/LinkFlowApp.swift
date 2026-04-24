@@ -12,35 +12,14 @@ internal struct LinkFlowApp: App {
             MenuBarIconContainer(appDelegate: appDelegate)
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsWindowContainer(appDelegate: appDelegate)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("设置…") {
+                    appDelegate.showSettingsWindow()
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
         }
-    }
-}
-
-private struct SettingsWindowContainer: View {
-    @ObservedObject var appDelegate: AppDelegate
-
-    var body: some View {
-        SettingsWindow(
-            configuration: appDelegate.currentConfiguration,
-            aboutAppInfo: appDelegate.aboutAppInfo,
-            defaultBrowserResolution: appDelegate.defaultBrowserResolution,
-            fallbackResolution: appDelegate.fallbackResolution,
-            launchAtLoginResolution: appDelegate.launchAtLoginResolution,
-            availableBrowsers: appDelegate.availableBrowsers,
-            onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:),
-            onReorderRules: appDelegate.setRuleOrder(_:),
-            onSaveRule: appDelegate.saveRule(_:completion:),
-            onSaveGroup: appDelegate.saveGroup(_:completion:),
-            onDeleteGroup: appDelegate.deleteGroup(_:completion:),
-            onSaveGeneralSettings: appDelegate.saveGeneralSettings(_:completion:),
-            onRefreshGeneralSettingsStatus: appDelegate.refreshGeneralSettingsStatus,
-            onOpenDefaultBrowserGuide: appDelegate.openDefaultBrowserGuide,
-            onSetLaunchAtLoginEnabled: appDelegate.setLaunchAtLoginEnabled(_:completion:),
-            onOpenLaunchAtLoginSystemSettings: appDelegate.openLaunchAtLoginSystemSettings
-        )
     }
 }
 
@@ -95,8 +74,7 @@ private struct MenuBarPopoverContainer: View {
     }
 
     private func openSettings() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        appDelegate.showSettingsWindow()
     }
 
     private func quitApplication() {
