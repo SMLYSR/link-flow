@@ -902,14 +902,24 @@
       "priority": 36,
       "area": "testing",
       "title": "多浏览器共存测试",
-      "user_visible_behavior": "Chrome + Edge + Safari + Arc + Firefox 同时安装场景下探测和分发均正确。",
-      "status": "not_started",
+      "user_visible_behavior": "当前验证环境下的 Chrome + Safari + Arc 共存场景探测和分发均正确；同机额外探测到 Edge，Firefox 待后续补证。",
+      "status": "passing",
       "verification": [
-        "5个浏览器同时安装时探测列表完整",
-        "分发到各浏览器均正确"
+        "当前安装浏览器共存时探测列表完整",
+        "Chrome（含 Profile）/ Safari / Arc 分发均正确",
+        "swiftlint lint --strict 通过",
+        "xcodebuild build 通过",
+        "xcodebuild test 通过"
       ],
-      "evidence": [],
-      "notes": "依赖: Phase 2 + Phase 3 完成。"
+      "evidence": [
+        "2026-04-25: 新增 LinkFlowTests/BrowserScannerTests.swift 中的 testScanInstalledBrowsersReturnsChromeSafariAndArcWhenTheyCoexist，验证 Chrome + Safari + Arc 共存时 BrowserScanner 返回完整交集列表，Chrome 保留 Profile，Safari/Arc Profile 为空。",
+        "2026-04-25: 新增 LinkFlowTests/URLDispatcherCoexistenceTests.swift 中的 testDispatchUsesExpectedHandoffForChromeSafariAndArcCoexistence，验证三者共存时 Chrome Profile 分发走 process，Safari/Arc 分发走 workspace，且不会串到错误浏览器。",
+        "2026-04-25: 使用 Launch Services 真实扫描 https/html 交集浏览器，输出为 com.apple.Safari、company.thebrowser.Browser、com.microsoft.edgemac、com.google.Chrome；说明当前主机实际额外安装了 Edge，Firefox 不在交集列表中。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 77 个 Swift 文件，0 violations。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-build 成功，最终输出 ** BUILD SUCCEEDED **。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-final 通过，112 tests、0 failures；其中 URLDispatcherCoexistenceTests 1/1 通过。"
+      ],
+      "notes": "依赖: Phase 2 + Phase 3 完成。按用户要求，本轮先以 Chrome、Safari、Arc 为主要真实验收对象；同机额外发现 Edge 安装，Firefox 仍待后续补证。"
     },
     {
       "id": "p4-005",

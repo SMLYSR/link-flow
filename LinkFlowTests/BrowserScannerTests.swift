@@ -139,6 +139,47 @@ final class BrowserScannerTests: XCTestCase {
         XCTAssertEqual(arc?.profiles, [])
     }
 
+    func testScanInstalledBrowsersReturnsChromeSafariAndArcWhenTheyCoexist() {
+        let chromeProfile = BrowserProfile(
+            id: "Profile 1",
+            displayName: "Work",
+            isDefault: true
+        )
+        let scanner = makeScanner(
+            httpsApplications: [chromeURL, safariURL, arcURL],
+            htmlApplications: [chromeURL, safariURL, arcURL],
+            profilesByBrowserId: [
+                "com.google.Chrome": [chromeProfile],
+                "company.thebrowser.Browser": [
+                    BrowserProfile(
+                        id: "Profile 9",
+                        displayName: "Should Stay Ignored",
+                        isDefault: true
+                    )
+                ]
+            ]
+        )
+
+        let browsers = scanner.scanInstalledBrowsers(iconLoadingMode: .deferred)
+
+        XCTAssertEqual(
+            browsers.map(\.id),
+            [
+                "com.google.Chrome",
+                FallbackConfig.safariBrowserId,
+                "company.thebrowser.Browser"
+            ]
+        )
+        XCTAssertEqual(
+            browsers.map(\.name),
+            ["Google Chrome", "Safari", "Arc"]
+        )
+        XCTAssertEqual(browsers[0].profiles, [chromeProfile])
+        XCTAssertEqual(browsers[1].profiles, [])
+        XCTAssertEqual(browsers[2].profiles, [])
+        XCTAssertTrue(browsers.allSatisfy { $0.icon == nil })
+    }
+
     private func makeScanner(
         httpsApplications: [URL],
         htmlApplications: [URL],

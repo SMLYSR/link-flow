@@ -228,44 +228,6 @@ final class URLDispatcherTests: XCTestCase {
         ])
     }
 
-    private func makeDispatcher(
-        browsers: [DetectedBrowser],
-        fallback: FallbackConfig = FallbackConfig(),
-        recorder: DispatchRecorder
-    ) -> URLDispatcher {
-        URLDispatcher(
-            availableBrowsers: browsers,
-            fallback: fallback,
-            fileChecker: recorder,
-            workspaceOpener: recorder,
-            processLauncher: recorder
-        )
-    }
-
-    private func makeRouteResult(
-        targetBrowserId: String,
-        targetProfileId: String? = nil,
-        isFallback: Bool = false
-    ) -> RouterEngine.RouteResult {
-        RouterEngine.RouteResult(
-            matchedRule: nil,
-            targetBrowserId: targetBrowserId,
-            targetProfileId: targetProfileId,
-            isFallback: isFallback
-        )
-    }
-
-    private func makeBrowser(
-        id: String,
-        name: String,
-        path: String
-    ) -> DetectedBrowser {
-        DetectedBrowser(
-            id: id,
-            name: name,
-            path: URL(fileURLWithPath: path)
-        )
-    }
 }
 
 private struct WorkspaceCall: Equatable {
@@ -275,14 +237,48 @@ private struct WorkspaceCall: Equatable {
 
 private struct StubInstalledBrowserResolver: InstalledBrowserResolving {
     let browser: DetectedBrowser?
-
     func browser(for bundleId: String) -> DetectedBrowser? {
         guard browser?.id == bundleId else {
             return nil
         }
-
         return browser
     }
+}
+private func makeDispatcher(
+    browsers: [DetectedBrowser],
+    fallback: FallbackConfig = FallbackConfig(),
+    recorder: DispatchRecorder
+) -> URLDispatcher {
+    URLDispatcher(
+        availableBrowsers: browsers,
+        fallback: fallback,
+        fileChecker: recorder,
+        workspaceOpener: recorder,
+        processLauncher: recorder
+    )
+}
+private func makeRouteResult(
+    targetBrowserId: String,
+    targetProfileId: String? = nil,
+    isFallback: Bool = false
+) -> RouterEngine.RouteResult {
+    RouterEngine.RouteResult(
+        matchedRule: nil,
+        targetBrowserId: targetBrowserId,
+        targetProfileId: targetProfileId,
+        isFallback: isFallback
+    )
+}
+private func makeBrowser(
+    id: String,
+    name: String,
+    path: String
+) -> DetectedBrowser {
+    DetectedBrowser(
+        id: id,
+        name: name,
+        path: URL(fileURLWithPath: path)
+    )
 }
 
 private final class DispatchRecorder: BrowserFileChecking,
@@ -291,21 +287,17 @@ private final class DispatchRecorder: BrowserFileChecking,
     private let existingPaths: Set<String>
     private(set) var workspaceCalls: [WorkspaceCall] = []
     private(set) var processArguments: [[String]] = []
-
     init(existingPaths: Set<String>) {
         self.existingPaths = existingPaths
     }
-
     func fileExists(atPath path: String) -> Bool {
         existingPaths.contains(path)
     }
-
     func open(_ url: URL, withApplicationAt applicationURL: URL) throws {
         workspaceCalls.append(
             WorkspaceCall(url: url, applicationURL: applicationURL)
         )
     }
-
     func launchOpen(arguments: [String]) throws {
         processArguments.append(arguments)
     }

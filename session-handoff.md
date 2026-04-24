@@ -41,6 +41,13 @@
   - 修复后再次做真实默认浏览器冷启动 live log 观测：`23:07:05.056` 记录 `Registered URL Apple Event handler: phase=willFinishLaunching`，`23:07:05.195` 就出现首个 `Queued URL Apple Event`，`23:07:05.392` 记录 `Cold start first dispatch completed ... durationMs=336.87`。这说明“首次点击只启动 App、不送首个 URL”的问题已经修复。
   - 继续拆分 phase timing 后，真实样本记录为 `urlQueued=67.50ms`、`dispatchStarted=68.50ms`、`deferredLaunchCompleted=92.94ms`、`dispatcherReturned=241.39ms`、`Cold start first dispatch completed=241.44ms`。本任务口径现已明确为“只验证 LinkFlow 从被系统拉起到开始执行 URL 转发是否 ≤100ms”；因此 `67.50ms / 68.50ms` 满足验收，后续第三方浏览器被系统唤起的耗时暂不纳入 `p4-003`。
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 再次通过，`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-003-handoff` 再次通过，110 tests、0 failures。
+- **p4-004 多浏览器共存测试**：已完成并验证通过。
+  - 新增 `LinkFlowTests/BrowserScannerTests.swift` 中的 `testScanInstalledBrowsersReturnsChromeSafariAndArcWhenTheyCoexist`，覆盖 Chrome + Safari + Arc 共存时的浏览器扫描交集结果；验证 Chrome 保留 Profile，Safari/Arc 不挂载 Profile。
+  - 新增 `LinkFlowTests/URLDispatcherCoexistenceTests.swift`，覆盖 `testDispatchUsesExpectedHandoffForChromeSafariAndArcCoexistence`；验证三者共存时 Chrome Profile 分发走 process，Safari/Arc 分发走 workspace，且不会串路。
+  - 真实机使用 Launch Services 扫描 `https/html` 交集浏览器，输出为 `com.apple.Safari`、`company.thebrowser.Browser`、`com.microsoft.edgemac`、`com.google.Chrome`；说明本机实际还安装了 Edge，Firefox 仍未出现在交集列表中。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 77 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-build` 成功，最终输出 `** BUILD SUCCEEDED **`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-final` 通过，112 tests、0 failures；`URLDispatcherCoexistenceTests` 1/1 通过。
 
 ## 剩余工作
 
@@ -48,7 +55,8 @@
 - **Phase 4**：
   - `p4-001`、`p4-002` 已切到 `passing`。
   - `p4-003` 已按新验收口径切到 `passing`：LinkFlow 自身从被系统拉起到开始执行 URL 转发的真实样本为 `67.50ms / 68.50ms`，满足 `<=100ms`；第三方浏览器实际被系统唤起的耗时不再纳入此任务。
-  - 下一项可继续顺序推进 `p4-004`。
+  - `p4-004` 已按当前机器的真实安装环境切到 `passing`：Chrome/Safari/Arc 共存路径已补自动化测试并通过，主机实际额外检测到 Edge，Firefox 留待后续环境补证。
+  - 下一项可继续顺序推进 `p4-005`。
 
 ## 决策记录
 
@@ -61,6 +69,7 @@
 - 当前环境里最可靠的 URL 触发方式仍是用户真实点击或 Finder 打开 `.webloc`；`NSWorkspace.shared.open(url)`、`/usr/bin/open` 等命令行入口能拉起默认浏览器应用，但不稳定地把 cold-start `GURL` 一并交付。
 - 旧样本表明问题点曾经在 LinkFlow 收到事件之前：第一次点击阶段只发生了应用启动，未见 `Queued URL Apple Event`；后续点击/迟到交付到达时，LinkFlow 的解析和分发日志完整，说明 Core 路径本身可用。
 - 新样本表明把 Apple Event 注册前移后，首个 URL 已能在第一次点击时及时进入 `Queued URL Apple Event`；后续拆分 timing 进一步确认 LinkFlow 自身的“启动到开始转发”已压到 `68.50ms`，剩余约 `173ms` 视为第三方浏览器被系统唤起成本，当前不纳入产品验收。
+- `p4-004` 本轮按用户要求以 Chrome / Safari / Arc 为主要真实验收对象；但实际 Launch Services 扫描发现同机还存在 Edge，因此文档里不能再写“本机只有 3 个浏览器”，需如实记录为“四个交集浏览器、Firefox 缺失”。
 
 ## 修改文件
 
@@ -74,6 +83,7 @@
 - `LinkFlowTests/AppDelegateLaunchLifecycleTests.swift`
 - `LinkFlowTests/BrowserScannerTests.swift`
 - `LinkFlowTests/ColdStartPerformanceTrackerTests.swift`
+- `LinkFlowTests/URLDispatcherCoexistenceTests.swift`
 - `LinkFlowTests/URLDispatcherTests.swift`
 - `LinkFlow/App/LinkFlowApp.swift`
 - `LinkFlow/App/SettingsWindowPresenter.swift`
@@ -91,6 +101,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：顺序推进 `p4-004 多浏览器共存测试`。
-- **为什么它是下一步**：`p4-001 ~ p4-003` 已按当前产品口径完成，Phase 4 可以继续向后推进验证项。
-- **最优动作**：在主开发分支上开始 `p4-004`，只围绕多浏览器共存场景的探测与分发正确性收集证据，不回头扩大 `p4-003` 范围。
+- **最高优先级待处理项**：顺序推进 `p4-005 特殊 URL 测试`。
+- **为什么它是下一步**：`p4-004` 已在当前机器环境下完成验证并切到 `passing`，Phase 4 可以继续向后推进 URL 兼容性验证。
+- **最优动作**：在主开发分支上开始 `p4-005`，围绕空格、中文、编码字符、超长路径 URL 的解析与分发正确性收集证据。

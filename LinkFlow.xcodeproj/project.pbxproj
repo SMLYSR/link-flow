@@ -26,6 +26,7 @@
 		A10000000000000000000095 /* RouterEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000094 /* RouterEngineTests.swift */; };
 		A10000000000000000000097 /* URLDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000096 /* URLDispatcher.swift */; };
 		A10000000000000000000099 /* URLDispatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000098 /* URLDispatcherTests.swift */; };
+		A10000000000000000000113 /* URLDispatcherCoexistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000112 /* URLDispatcherCoexistenceTests.swift */; };
 		A1000000000000000000009B /* BrowserScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* BrowserScanner.swift */; };
 		A1000000000000000000009D /* BrowserScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009C /* BrowserScannerTests.swift */; };
 		A1000000000000000000009F /* FallbackResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009E /* FallbackResolver.swift */; };
@@ -119,6 +120,7 @@
 		A10000000000000000000094 /* RouterEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterEngineTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000096 /* URLDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcher.swift; sourceTree = "<group>"; };
 		A10000000000000000000098 /* URLDispatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcherTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000112 /* URLDispatcherCoexistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcherCoexistenceTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000009A /* BrowserScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserScanner.swift; sourceTree = "<group>"; };
 		A1000000000000000000009C /* BrowserScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserScannerTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000009E /* FallbackResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FallbackResolver.swift; sourceTree = "<group>"; };
@@ -360,6 +362,7 @@
 				A10000000000000000000092 /* RuleStoreTests.swift */,
 				A10000000000000000000094 /* RouterEngineTests.swift */,
 				A10000000000000000000098 /* URLDispatcherTests.swift */,
+				A10000000000000000000112 /* URLDispatcherCoexistenceTests.swift */,
 				A100000000000000000000AA /* URLDispatcherBoundaryTests.swift */,
 				A1000000000000000000009C /* BrowserScannerTests.swift */,
 				A100000000000000000000AF /* ProfileParserTests.swift */,
@@ -547,6 +550,7 @@
 				A1000000000000000000001E /* RuleStoreTests.swift in Sources */,
 				A10000000000000000000095 /* RouterEngineTests.swift in Sources */,
 				A10000000000000000000099 /* URLDispatcherTests.swift in Sources */,
+				A10000000000000000000113 /* URLDispatcherCoexistenceTests.swift in Sources */,
 				A100000000000000000000AB /* URLDispatcherBoundaryTests.swift in Sources */,
 				A1000000000000000000009D /* BrowserScannerTests.swift in Sources */,
 				A100000000000000000000AE /* ProfileParserTests.swift in Sources */,
