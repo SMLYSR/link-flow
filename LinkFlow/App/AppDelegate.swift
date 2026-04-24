@@ -71,43 +71,6 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         enqueueURLForProcessing(urlString)
     }
 
-    internal func setInterceptionEnabled(_ isEnabled: Bool) {
-        guard currentConfiguration.isInterceptionEnabled != isEnabled else {
-            return
-        }
-
-        urlEventProcessor.enqueue { [weak self] in
-            guard let self, let ruleStore = self.ruleStore else {
-                return
-            }
-
-            do {
-                try ruleStore.update { configuration in
-                    configuration.isInterceptionEnabled = isEnabled
-                }
-            } catch {
-                self.logger.error(
-                    """
-                    Failed to update interception state: \
-                    enabled=\(isEnabled, privacy: .public), \
-                    error=\(String(describing: error), privacy: .public)
-                    """
-                )
-            }
-        }
-    }
-
-    internal func reopenRecentURL(_ recentURL: RecentURL) {
-        logger.info(
-            """
-            Reopening recent URL: \
-            url=\(recentURL.url, privacy: .public), \
-            targetBrowser=\(recentURL.targetBrowserName, privacy: .public)
-            """
-        )
-        enqueueURLForProcessing(recentURL.url)
-    }
-
     private func processQueuedURL(_ rawURLString: String) {
         publishLastReceivedURL(rawURLString)
 
@@ -264,6 +227,77 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 """
             )
         }
+    }
+}
+
+internal extension AppDelegate {
+    func setInterceptionEnabled(_ isEnabled: Bool) {
+        guard currentConfiguration.isInterceptionEnabled != isEnabled else {
+            return
+        }
+
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                try ruleStore.update { configuration in
+                    configuration.isInterceptionEnabled = isEnabled
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to update interception state: \
+                    enabled=\(isEnabled, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+            }
+        }
+    }
+
+    func setRuleEnabled(_ ruleID: RoutingRule.ID, isEnabled: Bool) {
+        guard let existingRule = currentConfiguration.rules.first(where: { $0.id == ruleID }),
+              existingRule.isEnabled != isEnabled else {
+            return
+        }
+
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                try ruleStore.update { configuration in
+                    guard let index = configuration.rules.firstIndex(where: { $0.id == ruleID }) else {
+                        return
+                    }
+
+                    configuration.rules[index].isEnabled = isEnabled
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to update rule state: \
+                    ruleID=\(ruleID.uuidString, privacy: .public), \
+                    enabled=\(isEnabled, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+            }
+        }
+    }
+
+    func reopenRecentURL(_ recentURL: RecentURL) {
+        logger.info(
+            """
+            Reopening recent URL: \
+            url=\(recentURL.url, privacy: .public), \
+            targetBrowser=\(recentURL.targetBrowserName, privacy: .public)
+            """
+        )
+        enqueueURLForProcessing(recentURL.url)
     }
 }
 

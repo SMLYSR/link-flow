@@ -588,14 +588,25 @@
       "area": "ui-settings",
       "title": "规则卡片（RuleCardView）",
       "user_visible_behavior": "Notion Block 风格卡片，显示规则名/匹配模式/模式串/目标浏览器，右侧启用 Toggle。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "卡片正确渲染规则信息",
         "启用 Toggle 可切换规则状态",
         "Notion 风格视觉效果",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleCardView.swift，将设置窗口中栏规则列表替换为独立规则卡片组件；卡片使用圆角 14pt、细边框、左侧强调色竖条、胶囊标签与柔和阴影，贴近 PRD 要求的 Notion Block 风格。",
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleCardViewModel.swift，集中映射规则名称、匹配模式中文标签、模式串、目标浏览器/Profile 文案、启用状态与优先级文案；Safari/Chrome/Edge/Brave/Arc 显示友好名称，未知浏览器回退为 bundle id 末段名称。",
+        "2026-04-24: LinkFlow/Views/Settings/SettingsWindow.swift 改为用 RuleCardView 渲染 navigationState.displayedRules；每张卡片右侧提供 Toggle，并通过回调把启用/停用动作上送，不提前实现拖拽、删除或完整 Inline Editing。",
+        "2026-04-24: LinkFlow/App/LinkFlowApp.swift 与 LinkFlow/App/AppDelegate.swift 新增规则启用状态更新链路；Toggle 变更会进入既有 SerialURLProcessor 串行队列，并通过 RuleStore.update 持久化到 AppConfiguration.rules，保证 UI 开关与配置文件状态一致。",
+        "2026-04-24: 新增 LinkFlowTests/RuleCardViewModelTests.swift，覆盖已知浏览器 + Profile 文案映射、正则模式标签、未知浏览器回退名称、启用/停用状态文案与优先级显示，证明规则卡片核心信息渲染逻辑正确。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，将 RuleCardView.swift、RuleCardViewModel.swift、RuleCardViewModelTests.swift 加入对应 target。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 43 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，73 tests、0 failures；新增 RuleCardViewModelTests 2/2 通过。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 后，ps aux 可见 (LinkFlow) 进程，确认调试版应用可正常启动；随后通过 AppleScript 退出。"
+      ],
       "notes": "依赖: p3-201, p1-006"
     },
     {

@@ -2,6 +2,7 @@ import SwiftUI
 
 internal struct SettingsWindow: View {
     internal let configuration: AppConfiguration
+    internal let onToggleRuleEnabled: (RoutingRule.ID, Bool) -> Void
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: SettingsSidebarSelection? = .allRules
@@ -59,7 +60,9 @@ internal struct SettingsWindow: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(navigationState.displayedRules) { rule in
-                            ruleRow(rule)
+                            RuleCardView(rule: rule) { isEnabled in
+                                onToggleRuleEnabled(rule.id, isEnabled)
+                            }
                         }
                     }
                     .padding(.vertical, 4)
@@ -127,42 +130,6 @@ private extension SettingsWindow {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func ruleRow(_ rule: RoutingRule) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: rule.isEnabled ? "checkmark.circle.fill" : "pause.circle")
-                    .foregroundStyle(rule.isEnabled ? Color.accentColor : Color.secondary)
-
-                Text(rule.name)
-                    .font(.system(.headline, design: .rounded))
-                    .lineLimit(1)
-
-                Spacer(minLength: 12)
-
-                Text(rule.matchMode.rawValue)
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundStyle(.secondary)
-            }
-
-            Text(rule.pattern)
-                .font(.system(.callout, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            Text(rule.targetBrowserId)
-                .font(.system(.caption, design: .rounded))
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.16), lineWidth: 1)
-        )
     }
 
     private func detailMetric(title: String, value: String, systemImageName: String) -> some View {

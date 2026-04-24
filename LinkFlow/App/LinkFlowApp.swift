@@ -23,7 +23,10 @@ private struct SettingsWindowContainer: View {
     @ObservedObject var appDelegate: AppDelegate
 
     var body: some View {
-        SettingsWindow(configuration: appDelegate.currentConfiguration)
+        SettingsWindow(
+            configuration: appDelegate.currentConfiguration,
+            onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:)
+        )
     }
 }
 
