@@ -552,7 +552,8 @@
         "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，SettingsWindow 编译进 app target。",
         "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，68 tests、0 failures。",
         "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
-        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，pgrep 确认 LinkFlow 进程运行；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。"
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，pgrep 确认 LinkFlow 进程运行；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。",
+        "2026-04-24: 重新通过 Computer Use 验证 Settings 窗口访问成功；可访问性树显示窗口标题为「全部规则」，包含 SidebarNavigationSplitView、Sidebar 列表（全部规则/开发/社交/金融/通用设置/关于）、content 容器和 detail 容器；截图确认三栏布局正常显示。"
       ],
       "notes": "依赖: Phase 1 完成"
     },

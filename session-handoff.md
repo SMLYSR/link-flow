@@ -19,6 +19,7 @@
 - **完整测试验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData` 通过，68 tests、0 failures。
 - **清洁构建验证**：`bash init.sh` 通过，`xcodebuild clean build` 成功，Universal Binary 验证通过 `arm64 + x86_64`。
 - **启动验证**：`/usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app` 启动成功，`pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow'` 确认调试版进程运行；`/usr/bin/log show --last 20s --info --predicate 'subsystem == "com.linkflow.app"'` 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。
+- **截图验证**：重新通过 Computer Use 访问 `LinkFlow` 成功，窗口标题为「全部规则」，截图与可访问性树均确认三栏 `SidebarNavigationSplitView` 正常显示：左侧 Sidebar、中间规则摘要、右侧规则详情。
 
 ## 剩余工作
 
@@ -43,7 +44,7 @@
 ## 阻塞点
 
 - 无当前开发阻塞。
-- Computer Use 对纯菜单栏 app 的 LinkFlow/SystemUIServer 可访问性树探测出现超时，因此本轮未取得配置窗口截图；构建、测试和启动验证均通过。
+- 物理 `screencapture` 仍会截到 Codex 前台窗口；但 Computer Use 已成功 Raise 并直接捕获 LinkFlow Settings 窗口截图，可作为本轮 UI 验证证据。
 
 ## 下一步最佳动作
 
