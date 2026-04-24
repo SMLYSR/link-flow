@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 internal extension AppDelegate {
     func setRuleEnabled(_ ruleID: RoutingRule.ID, isEnabled: Bool) {
@@ -165,5 +166,97 @@ internal extension AppDelegate {
                 }
             }
         }
+    }
+
+    func saveGeneralSettings(
+        _ draft: GeneralSettingsDraft,
+        completion: @escaping (Result<AppConfiguration, Error>) -> Void
+    ) {
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                let updatedConfiguration = draft.applying(to: ruleStore.configuration)
+                try ruleStore.save(updatedConfiguration)
+
+                DispatchQueue.main.async {
+                    completion(.success(updatedConfiguration))
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to save general settings: \
+                    fallbackBrowserId=\(draft.fallbackBrowserId, privacy: .public), \
+                    interceptionEnabled=\(draft.isInterceptionEnabled, privacy: .public), \
+                    recentURLLimit=\(draft.recentURLLimit, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    func refreshGeneralSettingsStatus() {
+        refreshDefaultBrowserStatusForUI()
+        refreshLaunchAtLoginStatusForUI()
+    }
+
+    func openDefaultBrowserGuide() {
+        let guideURL = defaultBrowserResolution?.guideURL ?? DefaultBrowserManager.defaultGuideURL
+        NSWorkspace.shared.open(guideURL)
+    }
+
+    func setLaunchAtLoginEnabled(
+        _ isEnabled: Bool,
+        completion: @escaping (Result<LaunchAtLoginManager.Resolution, Error>) -> Void
+    ) {
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self else {
+                return
+            }
+
+            do {
+                let resolution = try self.launchAtLoginManager.setEnabled(isEnabled)
+                self.publishLaunchAtLoginResolution(resolution)
+
+                DispatchQueue.main.async {
+                    completion(.success(resolution))
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to update launch-at-login state: \
+                    enabled=\(isEnabled, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    func openLaunchAtLoginSystemSettings() {
+        launchAtLoginManager.openSystemSettingsLoginItems()
+    }
+}
+
+private extension AppDelegate {
+    func refreshDefaultBrowserStatusForUI() {
+        let resolution = defaultBrowserManager.checkStatus()
+        publishDefaultBrowserResolution(resolution)
+    }
+
+    func refreshLaunchAtLoginStatusForUI() {
+        let resolution = launchAtLoginManager.checkStatus()
+        publishLaunchAtLoginResolution(resolution)
     }
 }

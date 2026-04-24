@@ -26,6 +26,7 @@ final class RuleStoreTests: XCTestCase {
             fallback: FallbackConfig(fallbackBrowserId: "com.apple.Safari"),
             ruleGroups: [],
             isInterceptionEnabled: false,
+            recentURLLimit: 50,
             recentURLs: []
         )
 
@@ -52,6 +53,30 @@ final class RuleStoreTests: XCTestCase {
         XCTAssertEqual(store.configuration.recentURLs.count, 50)
         XCTAssertEqual(store.configuration.recentURLs.first?.url, "https://example.com/5")
         XCTAssertEqual(store.configuration.recentURLs.last?.url, "https://example.com/54")
+    }
+
+    func testRecentURLLimitCanBeLoweredAndTrimsExistingEntries() throws {
+        let url = try temporaryRulesURL()
+        let store = try RuleStore(configurationURL: url)
+
+        for index in 0..<12 {
+            try store.addRecentURL(
+                RecentURL(
+                    url: "https://example.com/\(index)",
+                    targetBrowserName: "Safari",
+                    timestamp: Date(timeIntervalSince1970: TimeInterval(index))
+                )
+            )
+        }
+
+        try store.update { configuration in
+            configuration.recentURLLimit = 5
+        }
+
+        XCTAssertEqual(store.configuration.recentURLLimit, 5)
+        XCTAssertEqual(store.configuration.recentURLs.count, 5)
+        XCTAssertEqual(store.configuration.recentURLs.first?.url, "https://example.com/7")
+        XCTAssertEqual(store.configuration.recentURLs.last?.url, "https://example.com/11")
     }
 
     func testST04_missingFileCreatesDefaultConfiguration() throws {

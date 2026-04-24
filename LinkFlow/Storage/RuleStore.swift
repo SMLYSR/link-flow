@@ -7,7 +7,7 @@ internal final class RuleStore: ObservableObject {
         case invalidRegex(ruleId: UUID, ruleName: String, pattern: String)
     }
 
-    internal static let defaultRecentLimit = 50
+    internal static let defaultRecentLimit = AppConfiguration.defaultRecentURLLimit
 
     @Published internal private(set) var configuration: AppConfiguration
     internal let configurationDidChange = PassthroughSubject<AppConfiguration, Never>()
@@ -84,9 +84,11 @@ internal final class RuleStore: ObservableObject {
 
     private func normalizedConfiguration(_ configuration: AppConfiguration) -> AppConfiguration {
         var normalized = configuration
+        normalized.recentURLLimit = max(1, normalized.recentURLLimit)
 
-        if normalized.recentURLs.count > recentLimit {
-            normalized.recentURLs = Array(normalized.recentURLs.suffix(recentLimit))
+        let effectiveRecentLimit = min(recentLimit, normalized.recentURLLimit)
+        if normalized.recentURLs.count > effectiveRecentLimit {
+            normalized.recentURLs = Array(normalized.recentURLs.suffix(effectiveRecentLimit))
         }
 
         return normalized

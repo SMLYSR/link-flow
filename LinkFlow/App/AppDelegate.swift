@@ -3,11 +3,12 @@ import Combine
 import OSLog
 
 internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
-    internal private(set) var lastReceivedURL: String?
-    @Published internal private(set) var fallbackResolution: FallbackResolver.Resolution?
-    @Published internal private(set) var currentConfiguration = AppConfiguration()
-    @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
-    @Published internal private(set) var availableBrowsers: [DetectedBrowser] = []
+    internal var lastReceivedURL: String?
+    @Published internal var fallbackResolution: FallbackResolver.Resolution?
+    @Published internal var currentConfiguration = AppConfiguration()
+    @Published internal var defaultBrowserResolution: DefaultBrowserManager.Resolution?
+    @Published internal var launchAtLoginResolution: LaunchAtLoginManager.Resolution?
+    @Published internal var availableBrowsers: [DetectedBrowser] = []
 
     internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
@@ -16,7 +17,8 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     private var effectiveFallback = FallbackConfig()
     private let browserScanner = BrowserScanner()
     private let fallbackResolver = FallbackResolver()
-    private let defaultBrowserManager: DefaultBrowserStatusChecking
+    let defaultBrowserManager: DefaultBrowserStatusChecking
+    let launchAtLoginManager: LaunchAtLoginManager
 
     internal let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
@@ -25,11 +27,16 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
 
     internal override init() {
         defaultBrowserManager = DefaultBrowserManager()
+        launchAtLoginManager = LaunchAtLoginManager()
         super.init()
     }
 
-    internal init(defaultBrowserManager: DefaultBrowserStatusChecking) {
+    internal init(
+        defaultBrowserManager: DefaultBrowserStatusChecking,
+        launchAtLoginManager: LaunchAtLoginManager = LaunchAtLoginManager()
+    ) {
         self.defaultBrowserManager = defaultBrowserManager
+        self.launchAtLoginManager = launchAtLoginManager
         super.init()
     }
 
@@ -43,11 +50,13 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
 
         logger.info("Registered URL Apple Event handler")
         refreshDefaultBrowserStatus(context: "launch")
+        refreshLaunchAtLoginStatus(context: "launch")
         initializeRoutingPipeline()
     }
 
     internal func applicationDidBecomeActive(_ notification: Notification) {
         refreshDefaultBrowserStatus(context: "becomeActive")
+        refreshLaunchAtLoginStatus(context: "becomeActive")
     }
 
     internal func applicationWillTerminate(_ notification: Notification) {
@@ -216,7 +225,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
 
     private func refreshDefaultBrowserStatus(context: String) {
         let resolution = defaultBrowserManager.checkStatus()
-        defaultBrowserResolution = resolution
+        publishDefaultBrowserResolution(resolution)
 
         if resolution.requiresGuide {
             logger.notice(
@@ -226,6 +235,17 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 status=\(resolution.status.rawValue, privacy: .public), \
                 guideURL=\(resolution.guideURL.absoluteString, privacy: .public)
                 """
+            )
+        }
+    }
+
+    private func refreshLaunchAtLoginStatus(context: String) {
+        let resolution = launchAtLoginManager.checkStatus()
+        publishLaunchAtLoginResolution(resolution)
+
+        if resolution.requiresSystemSettingsApproval {
+            logger.notice(
+                "Launch at login requires approval: context=\(context, privacy: .public)"
             )
         }
     }
@@ -307,54 +327,4 @@ private extension AppDelegate {
         }
     }
 
-    func browserName(for browserId: String) -> String {
-        if let browser = availableBrowsers.first(where: { $0.id == browserId }) {
-            return browser.name
-        }
-
-        if browserId == FallbackConfig.safariBrowserId {
-            return "Safari"
-        }
-
-        return browserId
-    }
-
-    func publishCurrentConfiguration(_ configuration: AppConfiguration) {
-        if Thread.isMainThread {
-            currentConfiguration = configuration
-            return
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            self?.currentConfiguration = configuration
-        }
-    }
-
-    func publishFallbackResolution(_ resolution: FallbackResolver.Resolution) {
-        if Thread.isMainThread {
-            fallbackResolution = resolution
-            return
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            self?.fallbackResolution = resolution
-        }
-    }
-
-    func publishLastReceivedURL(_ rawURLString: String) {
-        DispatchQueue.main.async { [weak self] in
-            self?.lastReceivedURL = rawURLString
-        }
-    }
-
-    func publishAvailableBrowsers(_ browsers: [DetectedBrowser]) {
-        if Thread.isMainThread {
-            availableBrowsers = browsers
-            return
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            self?.availableBrowsers = browsers
-        }
-    }
 }

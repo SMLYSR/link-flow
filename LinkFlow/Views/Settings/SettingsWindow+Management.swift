@@ -128,6 +128,10 @@ extension SettingsWindow {
     }
 
     func synchronizeEditorContext() {
+        if synchronizeGeneralSettingsIfNeeded() {
+            return
+        }
+
         guard supportsRuleEditing else {
             resetDetailState()
             return
@@ -161,6 +165,8 @@ extension SettingsWindow {
         editorErrorMessage = nil
         groupEditorDraft = nil
         groupEditorErrorMessage = nil
+        generalSettingsDraft = nil
+        generalSettingsErrorMessage = nil
         editorDraft = makeRuleDraft(for: rule)
     }
 
@@ -169,6 +175,8 @@ extension SettingsWindow {
         editorErrorMessage = nil
         groupEditorDraft = nil
         groupEditorErrorMessage = nil
+        generalSettingsDraft = nil
+        generalSettingsErrorMessage = nil
         editorDraft = RuleEditorDraft.makeDraft(
             configuration: configuration,
             preferredGroupID: selectedGroupID,
@@ -185,6 +193,8 @@ extension SettingsWindow {
         editorDraft = nil
         editorErrorMessage = nil
         groupEditorErrorMessage = nil
+        generalSettingsDraft = nil
+        generalSettingsErrorMessage = nil
         groupEditorDraft = RuleGroupEditorDraft.makeDraft()
     }
 
@@ -197,6 +207,8 @@ extension SettingsWindow {
         editorDraft = nil
         editorErrorMessage = nil
         groupEditorErrorMessage = nil
+        generalSettingsDraft = nil
+        generalSettingsErrorMessage = nil
         groupEditorDraft = RuleGroupEditorDraft.makeDraft(for: selectedGroup)
     }
 
@@ -290,7 +302,11 @@ extension SettingsWindow {
             }
         }
 
-        return "保存规则时发生错误，请稍后重试。"
+        if error.localizedDescription.isEmpty {
+            return "保存时发生错误，请稍后重试。"
+        }
+
+        return "保存时发生错误，请稍后重试。 \(error.localizedDescription)"
     }
 
     func groupSaveErrorMessage(for error: Error) -> String {
@@ -372,5 +388,8 @@ extension SettingsWindow {
         editorErrorMessage = nil
         groupEditorDraft = nil
         groupEditorErrorMessage = nil
+        generalSettingsDraft = nil
+        generalSettingsErrorMessage = nil
+        launchAtLoginErrorMessage = nil
     }
 }

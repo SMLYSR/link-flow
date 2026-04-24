@@ -65,6 +65,7 @@ final class ModelCodableTests: XCTestCase {
             fallback: FallbackConfig(fallbackBrowserId: "com.apple.Safari"),
             ruleGroups: [group],
             isInterceptionEnabled: false,
+            recentURLLimit: 80,
             recentURLs: [recent]
         )
 
@@ -73,6 +74,7 @@ final class ModelCodableTests: XCTestCase {
         XCTAssertEqual(decoded, configuration)
         XCTAssertEqual(decoded.rules.first?.matchMode, .regex)
         XCTAssertFalse(decoded.isInterceptionEnabled)
+        XCTAssertEqual(decoded.recentURLLimit, 80)
     }
 
     func testDefaultConfigurationUsesSafariFallbackAndInterceptionEnabled() {
@@ -80,8 +82,31 @@ final class ModelCodableTests: XCTestCase {
 
         XCTAssertEqual(configuration.fallback.fallbackBrowserId, FallbackConfig.safariBrowserId)
         XCTAssertTrue(configuration.isInterceptionEnabled)
+        XCTAssertEqual(configuration.recentURLLimit, AppConfiguration.defaultRecentURLLimit)
         XCTAssertTrue(configuration.rules.isEmpty)
         XCTAssertTrue(configuration.recentURLs.isEmpty)
+    }
+
+    func testAppConfigurationDecodingFallsBackToDefaultRecentLimit() throws {
+        let json = """
+        {
+          "fallback" : {
+            "fallbackBrowserId" : "com.apple.Safari"
+          },
+          "isInterceptionEnabled" : true,
+          "recentURLs" : [],
+          "ruleGroups" : [],
+          "rules" : []
+        }
+        """
+
+        let decoder = JSONDecoder()
+        let configuration = try decoder.decode(
+            AppConfiguration.self,
+            from: Data(json.utf8)
+        )
+
+        XCTAssertEqual(configuration.recentURLLimit, AppConfiguration.defaultRecentURLLimit)
     }
 
     private func roundTrip<T: Codable>(_ value: T, as type: T.Type) throws -> T {

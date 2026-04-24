@@ -2,6 +2,9 @@ import SwiftUI
 
 internal struct SettingsWindow: View {
     internal let configuration: AppConfiguration
+    internal let defaultBrowserResolution: DefaultBrowserManager.Resolution?
+    internal let fallbackResolution: FallbackResolver.Resolution?
+    internal let launchAtLoginResolution: LaunchAtLoginManager.Resolution?
     internal let availableBrowsers: [DetectedBrowser]
     internal let onToggleRuleEnabled: (RoutingRule.ID, Bool) -> Void
     internal let onReorderRules: ([RoutingRule]) -> Void
@@ -17,6 +20,17 @@ internal struct SettingsWindow: View {
         RuleGroup.ID,
         @escaping (Result<RuleGroupEditorDraft.DeleteResult, Error>) -> Void
     ) -> Void
+    internal let onSaveGeneralSettings: (
+        GeneralSettingsDraft,
+        @escaping (Result<AppConfiguration, Error>) -> Void
+    ) -> Void
+    internal let onRefreshGeneralSettingsStatus: () -> Void
+    internal let onOpenDefaultBrowserGuide: () -> Void
+    internal let onSetLaunchAtLoginEnabled: (
+        Bool,
+        @escaping (Result<LaunchAtLoginManager.Resolution, Error>) -> Void
+    ) -> Void
+    internal let onOpenLaunchAtLoginSystemSettings: () -> Void
 
     @State var columnVisibility: NavigationSplitViewVisibility = .all
     @State var selection: SettingsSidebarSelection? = .allRules
@@ -27,6 +41,11 @@ internal struct SettingsWindow: View {
     @State var groupEditorDraft: RuleGroupEditorDraft?
     @State var groupEditorErrorMessage: String?
     @State var isSavingGroup = false
+    @State var generalSettingsDraft: GeneralSettingsDraft?
+    @State var generalSettingsErrorMessage: String?
+    @State var isSavingGeneralSettings = false
+    @State var isUpdatingLaunchAtLogin = false
+    @State var launchAtLoginErrorMessage: String?
 
     var navigationState: SettingsNavigationState {
         SettingsNavigationState(
@@ -61,78 +80,109 @@ internal struct SettingsWindow: View {
         .onChange(of: configuration) { _ in
             synchronizeEditorContext()
         }
+        .onChange(of: availableBrowsers) { _ in
+            synchronizeEditorContext()
+        }
+        .onAppear(perform: onRefreshGeneralSettingsStatus)
     }
 
     private var ruleSummary: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(navigationState.navigationTitle)
-                        .font(.system(.title2, design: .rounded))
-                        .fontWeight(.semibold)
-                    Text(navigationState.summarySubtitle)
-                        .font(.system(.subheadline, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 16)
-
-                if supportsGroupManagement {
-                    Button {
-                        startCreatingGroup()
-                    } label: {
-                        Label("新建分组", systemImage: "folder.badge.plus")
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                if selectedGroup != nil {
-                    Button {
-                        startEditingSelectedGroup()
-                    } label: {
-                        Label("编辑分组", systemImage: "slider.horizontal.3")
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                if supportsRuleEditing {
-                    Button {
-                        startCreatingRule()
-                    } label: {
-                        Label("新建规则", systemImage: "plus")
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-
-                Text("\(navigationState.displayedRules.count)")
-                    .font(.system(.title3, design: .rounded))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            if navigationState.displayedRules.isEmpty {
-                emptyRulesState
+        Group {
+            if selection == .general {
+                settingsOverviewPane
             } else {
-                RuleListView(
-                    allRules: configuration.rules,
-                    displayedRules: navigationState.displayedRules,
-                    selectedRuleID: selectedRuleID,
-                    onToggleRuleEnabled: onToggleRuleEnabled,
-                    onSelectRule: selectRule(withID:),
-                    onReorderRules: onReorderRules
-                )
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(navigationState.navigationTitle)
+                                .font(.system(.title2, design: .rounded))
+                                .fontWeight(.semibold)
+                            Text(navigationState.summarySubtitle)
+                                .font(.system(.subheadline, design: .rounded))
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer(minLength: 16)
+
+                        if supportsGroupManagement {
+                            Button {
+                                startCreatingGroup()
+                            } label: {
+                                Label("新建分组", systemImage: "folder.badge.plus")
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
+                        if selectedGroup != nil {
+                            Button {
+                                startEditingSelectedGroup()
+                            } label: {
+                                Label("编辑分组", systemImage: "slider.horizontal.3")
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
+                        if supportsRuleEditing {
+                            Button {
+                                startCreatingRule()
+                            } label: {
+                                Label("新建规则", systemImage: "plus")
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+
+                        Text("\(navigationState.displayedRules.count)")
+                            .font(.system(.title3, design: .rounded))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Divider()
+
+                    if navigationState.displayedRules.isEmpty {
+                        emptyRulesState
+                    } else {
+                        RuleListView(
+                            allRules: configuration.rules,
+                            displayedRules: navigationState.displayedRules,
+                            selectedRuleID: selectedRuleID,
+                            onToggleRuleEnabled: onToggleRuleEnabled,
+                            onSelectRule: selectRule(withID:),
+                            onReorderRules: onReorderRules
+                        )
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(nsColor: .textBackgroundColor))
             }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .textBackgroundColor))
     }
 
     private var detailPane: some View {
         Group {
-            if let groupEditorDraft {
+            if selection == .general, let generalSettingsDraft {
+                GeneralSettingsView(
+                    configuration: configuration,
+                    availableBrowsers: availableBrowsers,
+                    defaultBrowserResolution: defaultBrowserResolution,
+                    fallbackResolution: fallbackResolution,
+                    launchAtLoginResolution: launchAtLoginResolution,
+                    draft: Binding(
+                        get: { generalSettingsDraft },
+                        set: { self.generalSettingsDraft = $0 }
+                    ),
+                    isSavingSettings: isSavingGeneralSettings,
+                    settingsErrorMessage: generalSettingsErrorMessage,
+                    isUpdatingLaunchAtLogin: isUpdatingLaunchAtLogin,
+                    launchAtLoginErrorMessage: launchAtLoginErrorMessage,
+                    onSave: saveGeneralSettings,
+                    onRefreshDefaultBrowserStatus: onRefreshGeneralSettingsStatus,
+                    onOpenDefaultBrowserGuide: onOpenDefaultBrowserGuide,
+                    onSetLaunchAtLoginEnabled: setLaunchAtLoginEnabled(_:),
+                    onOpenLoginItemsSystemSettings: onOpenLaunchAtLoginSystemSettings
+                )
+            } else if let groupEditorDraft {
                 RuleGroupEditorView(
                     ruleCount: currentGroupRuleCount,
                     draft: Binding(

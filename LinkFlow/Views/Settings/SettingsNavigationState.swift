@@ -42,7 +42,7 @@ internal struct SettingsNavigationState {
         case let .group(groupID):
             return selectedGroup(id: groupID)?.ruleIds.isEmpty == false ? "此分组中的规则" : "这个分组里还没有规则"
         case .general:
-            return "通用设置"
+            return "系统级行为与兜底策略"
         case .about:
             return "应用信息"
         case .allRules, nil:
@@ -68,7 +68,7 @@ internal struct SettingsNavigationState {
         case let .group(groupID):
             return selectedGroup(id: groupID)?.ruleIds.isEmpty == false ? "分组导航已生效" : "等待后续规则分组功能接入"
         case .general:
-            return "当前配置状态"
+            return "默认浏览器、Fallback 与登录项"
         case .about:
             return "版本与运行信息"
         case .allRules, nil:
@@ -81,7 +81,7 @@ internal struct SettingsNavigationState {
         case let .group(groupID):
             return selectedGroup(id: groupID)?.ruleIds.isEmpty == false ? "暂无可显示规则" : "分组暂时为空"
         case .general:
-            return "通用设置即将接入"
+            return "暂无可展示内容"
         case .about:
             return "关于页即将接入"
         case .allRules, nil:
@@ -96,7 +96,7 @@ internal struct SettingsNavigationState {
                 ? "这个分组中的规则将在后续规则列表步骤里展示。"
                 : "你已经可以从侧边栏切换到这个分组，规则内容会在后续步骤接入。"
         case .general:
-            return "侧边栏导航已经接入，通用设置内容会在 p3-208 实现。"
+            return "如果这里是空白，通常意味着当前没有可用浏览器可供选择。"
         case .about:
             return "侧边栏导航已经接入，关于页内容会在 p3-209 实现。"
         case .allRules, nil:

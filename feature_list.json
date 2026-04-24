@@ -715,14 +715,22 @@
       "area": "ui-settings",
       "title": "通用设置页（GeneralSettingsView）",
       "user_visible_behavior": "默认浏览器状态+引导按钮 / Fallback浏览器Picker / 全局开关Toggle / 开机自启Toggle / 历史记录上限Stepper。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "设置页所有控件可正常交互",
         "Fallback 浏览器可选择",
         "开机自启 Toggle 调用 SMAppService API",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/GeneralSettingsDraft.swift 与 GeneralSettingsView.swift，并接入 SettingsWindow.swift、SettingsWindow+GeneralSettings.swift、SettingsWindow+Management.swift、LinkFlow/App/LinkFlowApp.swift；通用设置页现在展示默认浏览器状态、兜底浏览器/Profile 选择、全局拦截开关、开机自启开关与历史记录上限 Stepper。",
+        "2026-04-24: 更新 LinkFlow/App/AppDelegate.swift、AppDelegate+RuleSettings.swift、AppDelegate+Publishing.swift，新增通用设置保存链路、默认浏览器/登录项状态刷新、打开默认浏览器引导和登录项系统设置、SMAppService 开机自启切换中转，保持 Views 层不直接调用系统 API。",
+        "2026-04-24: 更新 LinkFlow/Models/AppConfiguration.swift 与 LinkFlow/Storage/RuleStore.swift，新增 recentURLLimit 持久化字段；降低历史记录上限时会自动裁剪 recentURLs，旧配置解码时默认回填 50。",
+        "2026-04-24: 新增 LinkFlowTests/GeneralSettingsDraftTests.swift（4 项），并扩展 ModelCodableTests、RuleStoreTests、SettingsNavigationStateTests，覆盖 fallback/profile 选择、recentURLLimit 回写与旧配置兼容；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 58 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，92 tests、0 failures；新增 GeneralSettingsDraftTests 4/4、RuleStoreTests 7/7、ModelCodableTests 5/5。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动调试版应用成功；此前 pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 48624 运行；/usr/bin/log show --last 3m --predicate 'process == \"LinkFlow\" AND (eventMessage CONTAINS[c] \"error\" OR eventMessage CONTAINS[c] \"failed\")' 未发现异常日志，随后通过 AppleScript 正常退出。"
+      ],
       "notes": "依赖: p3-201。开机自启软依赖 p2-005。"
     },
     {

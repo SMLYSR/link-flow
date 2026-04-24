@@ -75,7 +75,9 @@ final class SettingsNavigationStateTests: XCTestCase {
         )
 
         XCTAssertEqual(generalState.navigationTitle, "通用设置")
-        XCTAssertEqual(generalState.emptyStateTitle, "通用设置即将接入")
+        XCTAssertEqual(generalState.summarySubtitle, "系统级行为与兜底策略")
+        XCTAssertEqual(generalState.detailSubtitle, "默认浏览器、Fallback 与登录项")
+        XCTAssertEqual(generalState.emptyStateTitle, "暂无可展示内容")
         XCTAssertEqual(generalState.emptyStateSymbolName, "slider.horizontal.3")
         XCTAssertEqual(generalState.displayedRules.count, 0)
 
