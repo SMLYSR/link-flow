@@ -4,6 +4,11 @@ import Foundation
 
 /// 使用 Launch Services 交集过滤探测系统浏览器
 internal final class BrowserScanner {
+    internal enum IconLoadingMode {
+        case eager
+        case deferred
+    }
+
     internal struct ApplicationMetadata: Hashable {
         internal let bundleId: String
         internal let name: String
@@ -33,7 +38,9 @@ internal final class BrowserScanner {
         self.excludedBundleId = excludedBundleId
     }
 
-    internal func scanInstalledBrowsers() -> [DetectedBrowser] {
+    internal func scanInstalledBrowsers(
+        iconLoadingMode: IconLoadingMode = .eager
+    ) -> [DetectedBrowser] {
         let htmlApplicationKeys = Set(
             discovery.applicationURLsSupportingHTMLDocuments().map {
                 Self.applicationKey(for: $0)
@@ -53,14 +60,14 @@ internal final class BrowserScanner {
                 id: metadata.bundleId,
                 name: metadata.name,
                 path: appURL,
-                icon: metadata.iconData,
+                icon: iconLoadingMode == .eager ? metadata.iconData : nil,
                 profiles: profiles(for: metadata.bundleId)
             )
         }
     }
 
     internal func browser(for bundleId: String) -> DetectedBrowser? {
-        scanInstalledBrowsers().first { $0.id == bundleId }
+        scanInstalledBrowsers(iconLoadingMode: .deferred).first { $0.id == bundleId }
     }
 
     private static func applicationKey(for appURL: URL) -> String {

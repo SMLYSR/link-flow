@@ -29,6 +29,21 @@ final class BrowserScannerTests: XCTestCase {
         XCTAssertEqual(browsers.first?.icon, Data([1, 2, 3]))
     }
 
+    func testScanInstalledBrowsersCanDeferIconLoadingForIdleMemoryBudget() {
+        let scanner = makeScanner(
+            httpsApplications: [chromeURL, safariURL],
+            htmlApplications: [chromeURL, safariURL]
+        )
+
+        let browsers = scanner.scanInstalledBrowsers(iconLoadingMode: .deferred)
+
+        XCTAssertEqual(browsers.map(\.id), [
+            "com.google.Chrome",
+            FallbackConfig.safariBrowserId
+        ])
+        XCTAssertTrue(browsers.allSatisfy { $0.icon == nil })
+    }
+
     func testScanInstalledBrowsersExcludesLinkFlowItself() {
         let scanner = makeScanner(
             httpsApplications: [linkFlowURL, chromeURL],

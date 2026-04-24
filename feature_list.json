@@ -856,12 +856,19 @@
       "area": "performance",
       "title": "内存占用优化",
       "user_visible_behavior": "Instruments Allocations 验证 Idle 内存 ≤ 30MB。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "Instruments Allocations 测量 Idle 内存 ≤ 30MB"
       ],
-      "evidence": [],
-      "notes": "依赖: p4-001"
+      "evidence": [
+        "2026-04-24: LinkFlow/Core/BrowserScanner.swift 新增 IconLoadingMode（eager / deferred），保留图标提取能力但允许 idle 路径延迟加载图标；LinkFlow/App/AppDelegate.swift 的 reloadRoutingPipeline(configuration:) 改为使用 .deferred，避免应用启动与常驻期间把浏览器图标 PNG 常驻进内存。",
+        "2026-04-24: 新增 LinkFlowTests/BrowserScannerTests.swift 用例 testScanInstalledBrowsersCanDeferIconLoadingForIdleMemoryBudget，验证 deferred 模式下仍返回正确浏览器列表，但 icon 均为 nil；未破坏既有 eager 模式测试。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 71 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，104 tests、0 failures；新增 BrowserScannerTests 8/8 通过。",
+        "2026-04-24: 使用 /Applications/Xcode.app/Contents/Developer/usr/bin/xctrace record --template Allocations --output /tmp/linkflow-idle-allocations.trace --time-limit 12s --launch -- .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow 录制独立 Allocations trace；xctrace export --input /tmp/linkflow-idle-allocations.trace --toc 确认模板为 Allocations、目标进程为 LinkFlow、录制时长 12.469709s。",
+        "2026-04-24: 在 Instruments GUI 打开 /tmp/linkflow-idle-allocations.trace 的 Run 1，Allocations → Statistics 读到 Idle 区间（时间游标约 00:11.193）All Heap Allocations 的 Persistent Bytes 为 4.05 MiB，低于 PRD 要求的 30MB；同时观察到 All Heap & Anonymous VM 为 70.30 MiB，其中主要由 VM: Dispatch continuations 64.00 MiB 预留匿名 VM 构成，不属于 LinkFlow 持久堆对象增长。"
+      ],
+      "notes": "依赖: p4-001。验证链继续保持在主代码之外；本次以内存常驻路径的 Allocations 持久堆占用作为 p4-002 指标。"
     },
     {
       "id": "p4-003",

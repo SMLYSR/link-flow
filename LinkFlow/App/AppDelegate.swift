@@ -205,7 +205,9 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     }
 
     private func reloadRoutingPipeline(configuration: AppConfiguration) {
-        let availableBrowsers = browserScanner.scanInstalledBrowsers()
+        let availableBrowsers = browserScanner.scanInstalledBrowsers(
+            iconLoadingMode: .deferred
+        )
         publishAvailableBrowsers(availableBrowsers)
         let resolution = fallbackResolver.resolve(
             configuration: configuration,

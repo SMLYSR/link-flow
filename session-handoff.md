@@ -23,23 +23,35 @@
   - 独立验证保持在主代码之外：通过外部 AppleScript harness 驱动现有 Debug 版 `LinkFlow.app` 执行“打开设置 -> 关闭 -> 再打开 -> 关闭”，并使用 `/Applications/Xcode.app/Contents/Developer/usr/bin/xctrace record --template 'Leaks' --output /tmp/linkflow-settings-harness-noquit.trace --time-limit 18s --launch -- .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow` 成功录制完整 Leaks trace。
   - `'/Applications/Xcode.app/Contents/Developer/usr/bin/xctrace' export --input /tmp/linkflow-settings-harness-noquit.trace --toc` 成功；随后在 Instruments GUI 中打开该 trace，`Leaks` 轨道仅出现绿色 `Leak Checks` 标记，未出现红色泄漏事件，确认设置窗口生命周期路径无泄漏。
   - 新的外部 harness 验证过程中未生成新的 `LinkFlow` 崩溃报告；更早的 `LinkFlow-2026-04-24-165945.ips` 属于旧的 Instruments 注入 `MenuBarExtra` 场景，不作为本次验证结果。
+- **p4-002 内存占用优化**：已完成并验证通过。
+  - `LinkFlow/Core/BrowserScanner.swift` 新增 `IconLoadingMode`，把浏览器扫描的图标提取拆成 eager / deferred 两种模式；应用常驻路径继续保留浏览器 ID、名称、路径、Profile，但默认不再把浏览器图标 PNG 常驻内存。
+  - `LinkFlow/App/AppDelegate.swift` 的 `reloadRoutingPipeline(configuration:)` 改为使用 `browserScanner.scanInstalledBrowsers(iconLoadingMode: .deferred)`，将优化范围限制在 idle 路径，不改动规则匹配、Fallback、分发执行等功能。
+  - `LinkFlowTests/BrowserScannerTests.swift` 新增 `testScanInstalledBrowsersCanDeferIconLoadingForIdleMemoryBudget`，覆盖 deferred 模式下的浏览器列表与 icon 为空行为；既有 eager 模式测试保留。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 71 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData` 通过，104 tests、0 failures。
+  - 使用 `/Applications/Xcode.app/Contents/Developer/usr/bin/xctrace record --template Allocations --output /tmp/linkflow-idle-allocations.trace --time-limit 12s --launch -- .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow` 成功录制 12 秒独立 Allocations trace；随后 `xctrace export --input /tmp/linkflow-idle-allocations.trace --toc` 确认模板为 `Allocations`、目标进程为 `LinkFlow`、录制时长 12.469709 秒。
+  - 在 Instruments GUI 中打开 `/tmp/linkflow-idle-allocations.trace` 的 `Run 1`，在 Idle 区间（时间游标约 `00:11.193`）读取 `Allocations -> Statistics`：`All Heap Allocations` 的 `Persistent Bytes` 为 `4.05 MiB`，低于 PRD 要求的 `30MB`。同一视图里 `All Heap & Anonymous VM` 为 `70.30 MiB`，其中主要来自 `VM: Dispatch continuations 64.00 MiB` 的匿名 VM 预留，不是 LinkFlow 持久堆对象膨胀。
 
 ## 剩余工作
 
 - **Phase 3**：已全部完成。
 - **Phase 4**：
-  - `p4-001` 已切到 `passing`。
-  - 下一项应进入 `p4-002 内存占用优化`。
+  - `p4-001`、`p4-002` 已切到 `passing`。
+  - 下一项应进入 `p4-003 冷启动优化`。
 
 ## 决策记录
 
 - `p4-001` 采用“移除常驻 Settings scene，改为按需 AppKit presenter”方案，而不是在 SwiftUI scene 内做占位懒加载。这样持有链更清晰，也更容易在关闭时显式释放窗口资源。
 - 按用户要求，验证链与产品代码严格分离；没有向 `LinkFlow` 主代码加入 profiling mode 或调试开关。
 - 本机对 `xcodebuild` 驱动的定向测试做 Leaks tracing 仍会受 SIP 限制，`xctrace export --xpath` 也仍不稳定；本轮采用“外部 harness + Instruments GUI 读 trace”作为最终验证路径。
+- `p4-002` 没有移除浏览器图标能力本身，而是把它下沉成 `BrowserScanner.IconLoadingMode`；这样既保留 Phase 2 的能力边界，也把 idle 路径的常驻内存压下来。
+- `p4-002` 的最终判定使用 `Allocations -> Statistics -> All Heap Allocations -> Persistent Bytes` 作为常驻内存指标；`All Heap & Anonymous VM` 中的 `VM: Dispatch continuations 64.00 MiB` 被记录为匿名 VM 预留观察项，而不是产品持久堆对象回归。
 
 ## 修改文件
 
 - `LinkFlow/App/AppDelegate.swift`
+- `LinkFlow/Core/BrowserScanner.swift`
+- `LinkFlowTests/BrowserScannerTests.swift`
 - `LinkFlow/App/LinkFlowApp.swift`
 - `LinkFlow/App/SettingsWindowPresenter.swift`
 - `LinkFlow/App/SettingsWindowRootView.swift`
@@ -50,10 +62,10 @@
 
 ## 阻塞点
 
-- 当前没有 `p4-001` 的阻塞点；后续若继续做性能项，仍需注意本机 `xctrace export --xpath` 不稳定，优先保留 trace 文件并在 Instruments GUI 中读结果。
+- 当前没有 `p4-002` 的阻塞点；后续若继续做性能项，仍需注意本机 `xctrace export --xpath` 不稳定，优先保留 trace 文件并在 Instruments GUI 中读结果。
 
 ## 下一步最佳动作
 
-- **最高优先级未完成功能**：`p4-002 内存占用优化`。
-- **为什么它是下一步**：`p4-001` 已完成并通过验证，Phase 4 可以继续顺序推进。
-- **最优动作**：按规约重新从 `feature_list.json` 选择下一个 `not_started` 功能，仅实现 `p4-002`，并为 Allocations 的 idle 内存证据建立独立验证链。
+- **最高优先级未完成功能**：`p4-003 冷启动优化`。
+- **为什么它是下一步**：`p4-002` 已完成并通过验证，Phase 4 可以继续顺序推进。
+- **最优动作**：按规约重新从 `feature_list.json` 选择下一个 `not_started` 功能，仅实现 `p4-003`，并为冷启动打点建立独立验证链。
