@@ -2,6 +2,7 @@ import SwiftUI
 
 internal struct SettingsWindow: View {
     internal let configuration: AppConfiguration
+    internal let aboutAppInfo: AboutAppInfo
     internal let defaultBrowserResolution: DefaultBrowserManager.Resolution?
     internal let fallbackResolution: FallbackResolver.Resolution?
     internal let launchAtLoginResolution: LaunchAtLoginManager.Resolution?
@@ -90,6 +91,8 @@ internal struct SettingsWindow: View {
         Group {
             if selection == .general {
                 settingsOverviewPane
+            } else if selection == .about {
+                aboutOverviewPane
             } else {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(alignment: .firstTextBaseline) {
@@ -182,6 +185,8 @@ internal struct SettingsWindow: View {
                     onSetLaunchAtLoginEnabled: setLaunchAtLoginEnabled(_:),
                     onOpenLoginItemsSystemSettings: onOpenLaunchAtLoginSystemSettings
                 )
+            } else if selection == .about {
+                AboutView(appInfo: aboutAppInfo)
             } else if let groupEditorDraft {
                 RuleGroupEditorView(
                     ruleCount: currentGroupRuleCount,

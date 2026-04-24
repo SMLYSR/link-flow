@@ -9,6 +9,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     @Published internal var defaultBrowserResolution: DefaultBrowserManager.Resolution?
     @Published internal var launchAtLoginResolution: LaunchAtLoginManager.Resolution?
     @Published internal var availableBrowsers: [DetectedBrowser] = []
+    @Published internal var aboutAppInfo = AboutAppInfoProvider.load()
 
     internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()

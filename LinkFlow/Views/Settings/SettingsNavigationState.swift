@@ -44,7 +44,7 @@ internal struct SettingsNavigationState {
         case .general:
             return "系统级行为与兜底策略"
         case .about:
-            return "应用信息"
+            return "应用名、版本与产品简介"
         case .allRules, nil:
             return "按优先级排序"
         }
@@ -70,7 +70,7 @@ internal struct SettingsNavigationState {
         case .general:
             return "默认浏览器、Fallback 与登录项"
         case .about:
-            return "版本与运行信息"
+            return "应用图标、版本与产品简介"
         case .allRules, nil:
             return "选择规则后显示详情"
         }
@@ -83,7 +83,7 @@ internal struct SettingsNavigationState {
         case .general:
             return "暂无可展示内容"
         case .about:
-            return "关于页即将接入"
+            return "关于 LinkFlow"
         case .allRules, nil:
             return "暂无规则"
         }
@@ -98,7 +98,7 @@ internal struct SettingsNavigationState {
         case .general:
             return "如果这里是空白，通常意味着当前没有可用浏览器可供选择。"
         case .about:
-            return "侧边栏导航已经接入，关于页内容会在 p3-209 实现。"
+            return "详情区会显示应用图标、版本号和产品简介。"
         case .allRules, nil:
             return "规则列表会在后续步骤接入。"
         }

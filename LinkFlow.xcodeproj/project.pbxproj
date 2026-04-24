@@ -65,6 +65,11 @@
 		A100000000000000000000E5 /* GeneralSettingsDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E6 /* GeneralSettingsDraftTests.swift */; };
 		A100000000000000000000E7 /* AppDelegate+Publishing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E8 /* AppDelegate+Publishing.swift */; };
 		A100000000000000000000E9 /* SettingsWindow+GeneralSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EA /* SettingsWindow+GeneralSettings.swift */; };
+		A100000000000000000000EB /* AboutAppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EC /* AboutAppInfo.swift */; };
+		A100000000000000000000ED /* AboutAppInfoProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EE /* AboutAppInfoProvider.swift */; };
+		A100000000000000000000EF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* AboutView.swift */; };
+		A100000000000000000000F1 /* SettingsWindow+About.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* SettingsWindow+About.swift */; };
+		A100000000000000000000F3 /* AboutAppInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* AboutAppInfoTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -140,6 +145,11 @@
 		A100000000000000000000E6 /* GeneralSettingsDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsDraftTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000E8 /* AppDelegate+Publishing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate+Publishing.swift"; sourceTree = "<group>"; };
 		A100000000000000000000EA /* SettingsWindow+GeneralSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+GeneralSettings.swift"; sourceTree = "<group>"; };
+		A100000000000000000000EC /* AboutAppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutAppInfo.swift; sourceTree = "<group>"; };
+		A100000000000000000000EE /* AboutAppInfoProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutAppInfoProvider.swift; sourceTree = "<group>"; };
+		A100000000000000000000F0 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		A100000000000000000000F2 /* SettingsWindow+About.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+About.swift"; sourceTree = "<group>"; };
+		A100000000000000000000F4 /* AboutAppInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutAppInfoTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -188,6 +198,7 @@
 			children = (
 				A10000000000000000000020 /* LinkFlowApp.swift */,
 				A10000000000000000000024 /* AppDelegate.swift */,
+				A100000000000000000000EE /* AboutAppInfoProvider.swift */,
 				A100000000000000000000D2 /* AppDelegate+RuleSettings.swift */,
 				A100000000000000000000E8 /* AppDelegate+Publishing.swift */,
 				A100000000000000000000A4 /* SerialURLProcessor.swift */,
@@ -213,6 +224,7 @@
 		A10000000000000000000044 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000EC /* AboutAppInfo.swift */,
 				A10000000000000000000026 /* ParsedURL.swift */,
 				A10000000000000000000029 /* RoutingRule.swift */,
 				A1000000000000000000002A /* DetectedBrowser.swift */,
@@ -255,6 +267,7 @@
 		A100000000000000000000C0 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000F0 /* AboutView.swift */,
 				A100000000000000000000CA /* RuleCardViewModel.swift */,
 				A100000000000000000000C8 /* RuleCardView.swift */,
 				A100000000000000000000E2 /* GeneralSettingsDraft.swift */,
@@ -266,6 +279,7 @@
 				A100000000000000000000CE /* RuleListView.swift */,
 				A100000000000000000000C4 /* SettingsNavigationState.swift */,
 				A100000000000000000000C2 /* SidebarView.swift */,
+				A100000000000000000000F2 /* SettingsWindow+About.swift */,
 				A100000000000000000000EA /* SettingsWindow+GeneralSettings.swift */,
 				A100000000000000000000E0 /* SettingsWindow+Management.swift */,
 				A100000000000000000000BF /* SettingsWindow.swift */,
@@ -285,6 +299,7 @@
 		A10000000000000000000047 /* LinkFlowTests */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000F4 /* AboutAppInfoTests.swift */,
 				A10000000000000000000028 /* URLParsingTests.swift */,
 				A10000000000000000000090 /* ModelCodableTests.swift */,
 				A10000000000000000000092 /* RuleStoreTests.swift */,
@@ -410,6 +425,7 @@
 			files = (
 				A10000000000000000000010 /* LinkFlowApp.swift in Sources */,
 				A10000000000000000000011 /* AppDelegate.swift in Sources */,
+				A100000000000000000000ED /* AboutAppInfoProvider.swift in Sources */,
 				A100000000000000000000D1 /* AppDelegate+RuleSettings.swift in Sources */,
 				A100000000000000000000E7 /* AppDelegate+Publishing.swift in Sources */,
 				A100000000000000000000A5 /* SerialURLProcessor.swift in Sources */,
@@ -418,6 +434,7 @@
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
 				A100000000000000000000C9 /* RuleCardViewModel.swift in Sources */,
 				A100000000000000000000C7 /* RuleCardView.swift in Sources */,
+				A100000000000000000000EF /* AboutView.swift in Sources */,
 				A100000000000000000000E1 /* GeneralSettingsDraft.swift in Sources */,
 				A100000000000000000000E3 /* GeneralSettingsView.swift in Sources */,
 				A100000000000000000000D3 /* RuleEditorDraft.swift in Sources */,
@@ -427,10 +444,12 @@
 				A100000000000000000000CD /* RuleListView.swift in Sources */,
 				A100000000000000000000C3 /* SettingsNavigationState.swift in Sources */,
 				A100000000000000000000C1 /* SidebarView.swift in Sources */,
+				A100000000000000000000F1 /* SettingsWindow+About.swift in Sources */,
 				A100000000000000000000E9 /* SettingsWindow+GeneralSettings.swift in Sources */,
 				A100000000000000000000DF /* SettingsWindow+Management.swift in Sources */,
 				A100000000000000000000BE /* SettingsWindow.swift in Sources */,
 				A10000000000000000000012 /* URLParser.swift in Sources */,
+				A100000000000000000000EB /* AboutAppInfo.swift in Sources */,
 				A10000000000000000000013 /* ParsedURL.swift in Sources */,
 				A10000000000000000000015 /* RoutingRule.swift in Sources */,
 				A10000000000000000000016 /* DetectedBrowser.swift in Sources */,
@@ -454,6 +473,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A100000000000000000000F3 /* AboutAppInfoTests.swift in Sources */,
 				A10000000000000000000014 /* URLParsingTests.swift in Sources */,
 				A1000000000000000000001C /* ModelCodableTests.swift in Sources */,
 				A1000000000000000000001E /* RuleStoreTests.swift in Sources */,

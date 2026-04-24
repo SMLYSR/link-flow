@@ -739,12 +739,20 @@
       "area": "ui-settings",
       "title": "关于页（AboutView）",
       "user_visible_behavior": "应用名、版本号、图标、简介展示。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "关于页正确显示应用信息",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Models/AboutAppInfo.swift、LinkFlow/App/AboutAppInfoProvider.swift 与 LinkFlow/Views/Settings/AboutView.swift；由 App 层从 Bundle 读取应用名、版本号与构建号，View 层展示 AppIcon、版本文案和产品简介，保持 Views 不直接调用系统 API。",
+        "2026-04-24: LinkFlow/Views/Settings/SettingsWindow.swift 与 SettingsWindow+About.swift 已将侧边栏“关于”从占位态接成真实摘要列和详情页；LinkFlow/Views/Settings/SettingsNavigationState.swift 不再显示“即将接入”文案。",
+        "2026-04-24: 新增 LinkFlowTests/AboutAppInfoTests.swift 并更新 LinkFlowTests/SettingsNavigationStateTests.swift；覆盖版本文案拼接和关于页导航文案。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 63 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: xcodebuild test 首次在当前沙箱内失败，日志明确为 testmanagerd 的 Sandbox restriction；随后按 AGENTS 规约切到非沙箱环境重跑 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData，94 tests、0 failures。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动调试版应用成功；随后 pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 4966 运行；/usr/bin/log show --last 3m --predicate 'process == \"LinkFlow\" AND (eventMessage CONTAINS[c] \"error\" OR eventMessage CONTAINS[c] \"failed\")' 未发现异常日志。"
+      ],
       "notes": "依赖: p3-201"
     },
     {

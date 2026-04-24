@@ -25,6 +25,7 @@ private struct SettingsWindowContainer: View {
     var body: some View {
         SettingsWindow(
             configuration: appDelegate.currentConfiguration,
+            aboutAppInfo: appDelegate.aboutAppInfo,
             defaultBrowserResolution: appDelegate.defaultBrowserResolution,
             fallbackResolution: appDelegate.fallbackResolution,
             launchAtLoginResolution: appDelegate.launchAtLoginResolution,

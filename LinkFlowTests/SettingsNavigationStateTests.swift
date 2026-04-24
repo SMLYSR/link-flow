@@ -83,7 +83,9 @@ final class SettingsNavigationStateTests: XCTestCase {
 
         XCTAssertEqual(aboutState.navigationTitle, "关于")
         XCTAssertEqual(aboutState.detailTitle, "关于 LinkFlow")
-        XCTAssertEqual(aboutState.emptyStateTitle, "关于页即将接入")
+        XCTAssertEqual(aboutState.summarySubtitle, "应用名、版本与产品简介")
+        XCTAssertEqual(aboutState.detailSubtitle, "应用图标、版本与产品简介")
+        XCTAssertEqual(aboutState.emptyStateTitle, "关于 LinkFlow")
         XCTAssertEqual(aboutState.emptyStateSymbolName, "info.circle")
     }
 }
