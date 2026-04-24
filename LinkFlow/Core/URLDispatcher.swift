@@ -46,6 +46,7 @@ internal final class URLDispatcher {
     private let processLauncher: BrowserProcessLaunching
     private let browserResolver: InstalledBrowserResolving
     private let logger: Logger
+    private let phaseRecorder: ((String) -> Void)?
 
     internal init(
         availableBrowsers: [DetectedBrowser],
@@ -54,6 +55,7 @@ internal final class URLDispatcher {
         workspaceOpener: WorkspaceURLOpening = DefaultWorkspaceURLOpener(),
         processLauncher: BrowserProcessLaunching = OpenProcessLauncher(),
         browserResolver: InstalledBrowserResolving = WorkspaceInstalledBrowserResolver(),
+        phaseRecorder: ((String) -> Void)? = nil,
         logger: Logger = Logger(
             subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
             category: "URLDispatcher"
@@ -67,6 +69,7 @@ internal final class URLDispatcher {
         self.workspaceOpener = workspaceOpener
         self.processLauncher = processLauncher
         self.browserResolver = browserResolver
+        self.phaseRecorder = phaseRecorder
         self.logger = logger
     }
 
@@ -181,7 +184,9 @@ internal final class URLDispatcher {
                 "--profile-directory=\(effectiveProfileId)",
                 url.absoluteString
             ]
+            phaseRecorder?("browserHandoffInvoked")
             try processLauncher.launchOpen(arguments: arguments)
+            phaseRecorder?("browserHandoffReturned")
 
             return DispatchResult(
                 requestedBrowserId: context.requestedBrowserId,
@@ -193,7 +198,9 @@ internal final class URLDispatcher {
             )
         }
 
+        phaseRecorder?("browserHandoffInvoked")
         try workspaceOpener.open(url, withApplicationAt: browser.path)
+        phaseRecorder?("browserHandoffReturned")
 
         return DispatchResult(
             requestedBrowserId: context.requestedBrowserId,

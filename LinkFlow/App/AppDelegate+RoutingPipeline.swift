@@ -8,6 +8,7 @@ internal extension AppDelegate {
     }
 
     func dispatchParsedURL(_ rawURLString: String) {
+        coldStartPerformanceTracker.markPhaseIfNeeded("dispatchStarted")
         let routingSnapshot = currentRoutingSnapshot(for: rawURLString)
 
         guard let routeResult = routingSnapshot.routeResult else {
@@ -23,7 +24,8 @@ internal extension AppDelegate {
         let dispatcher = URLDispatcher(
             availableBrowsers: routingSnapshot.availableBrowsers,
             fallback: routingSnapshot.fallback,
-            browserResolver: installedBrowserResolver
+            browserResolver: installedBrowserResolver,
+            phaseRecorder: coldStartPerformanceTracker.markPhaseIfNeeded(_:)
         )
 
         do {
@@ -31,6 +33,7 @@ internal extension AppDelegate {
                 rawURLString,
                 routeResult: routeResult
             )
+            coldStartPerformanceTracker.markPhaseIfNeeded("dispatcherReturned")
             coldStartPerformanceTracker.completeIfNeeded(
                 openedBrowserId: dispatchResult.openedBrowserId,
                 usedFallback: dispatchResult.usedFallback
@@ -60,8 +63,10 @@ internal extension AppDelegate {
     }
 
     func refreshDeferredLaunchState() {
+        coldStartPerformanceTracker.markPhaseIfNeeded("deferredLaunchStarted")
         refreshDefaultBrowserStatus(context: "launch")
         refreshLaunchAtLoginStatus(context: "launch")
+        coldStartPerformanceTracker.markPhaseIfNeeded("deferredLaunchCompleted")
     }
 
     func updateRoutingConfiguration(_ configuration: AppConfiguration) {
