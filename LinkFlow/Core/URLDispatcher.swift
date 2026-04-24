@@ -44,6 +44,7 @@ internal final class URLDispatcher {
     private let fileChecker: BrowserFileChecking
     private let workspaceOpener: WorkspaceURLOpening
     private let processLauncher: BrowserProcessLaunching
+    private let browserResolver: InstalledBrowserResolving
     private let logger: Logger
 
     internal init(
@@ -52,6 +53,7 @@ internal final class URLDispatcher {
         fileChecker: BrowserFileChecking = FileManager.default,
         workspaceOpener: WorkspaceURLOpening = DefaultWorkspaceURLOpener(),
         processLauncher: BrowserProcessLaunching = OpenProcessLauncher(),
+        browserResolver: InstalledBrowserResolving = WorkspaceInstalledBrowserResolver(),
         logger: Logger = Logger(
             subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
             category: "URLDispatcher"
@@ -64,6 +66,7 @@ internal final class URLDispatcher {
         self.fileChecker = fileChecker
         self.workspaceOpener = workspaceOpener
         self.processLauncher = processLauncher
+        self.browserResolver = browserResolver
         self.logger = logger
     }
 
@@ -244,7 +247,7 @@ internal final class URLDispatcher {
     }
 
     private func availableBrowser(for browserId: String) -> DetectedBrowser? {
-        guard let browser = browsersById[browserId],
+        guard let browser = browsersById[browserId] ?? browserResolver.browser(for: browserId),
               fileChecker.fileExists(atPath: browser.path.path) else {
             return nil
         }
@@ -277,7 +280,6 @@ internal final class URLDispatcher {
             URLDispatcher.braveBrowserId
         ].contains(browserId)
     }
-
 }
 
 private extension URLDispatcher {

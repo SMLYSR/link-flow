@@ -31,13 +31,21 @@
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData` 通过，104 tests、0 failures。
   - 使用 `/Applications/Xcode.app/Contents/Developer/usr/bin/xctrace record --template Allocations --output /tmp/linkflow-idle-allocations.trace --time-limit 12s --launch -- .build/DerivedData/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow` 成功录制 12 秒独立 Allocations trace；随后 `xctrace export --input /tmp/linkflow-idle-allocations.trace --toc` 确认模板为 `Allocations`、目标进程为 `LinkFlow`、录制时长 12.469709 秒。
   - 在 Instruments GUI 中打开 `/tmp/linkflow-idle-allocations.trace` 的 `Run 1`，在 Idle 区间（时间游标约 `00:11.193`）读取 `Allocations -> Statistics`：`All Heap Allocations` 的 `Persistent Bytes` 为 `4.05 MiB`，低于 PRD 要求的 `30MB`。同一视图里 `All Heap & Anonymous VM` 为 `70.30 MiB`，其中主要来自 `VM: Dispatch continuations 64.00 MiB` 的匿名 VM 预留，不是 LinkFlow 持久堆对象膨胀。
+- **p4-003 冷启动优化**：代码实现完成，但当前记为 `blocked`。
+  - 新增 `LinkFlow/App/ColdStartPerformanceTracker.swift`，用 `OSSignposter` 为 `Cold Start To First Dispatch` 建立启动区间打点，并在首次分发完成时记录 `durationMs` 日志。
+  - `LinkFlow/App/AppDelegate.swift` 与 `LinkFlow/App/AppDelegate+RoutingPipeline.swift` 将默认浏览器检测、开机自启检测、全量浏览器扫描、fallback 解析移出 launch 主路径；launch 同步阶段现在只保留 Apple Event 注册与最小 RouterEngine 配置装配。
+  - 新增 `LinkFlow/Core/InstalledBrowserResolver.swift`，并让 `LinkFlow/Core/URLDispatcher.swift` 在缓存浏览器列表尚未填充时按 bundle id 直查目标浏览器，避免首次分发依赖冷启动期间先完成整机浏览器扫描。
+  - 新增 `LinkFlowTests/ColdStartPerformanceTrackerTests.swift`，并在 `LinkFlowTests/URLDispatcherTests.swift` 补了 `testDispatchCanResolveTargetBrowserWithoutPreloadedInventory`；`swiftlint lint --strict` 通过，`xcodebuild build` 成功，`xcodebuild test` 通过，107 tests、0 failures。
+  - 已确认系统 `https` 默认处理器为 `com.linkflow.app`，并通过真实手动点击链路验证运行态分发正常：`~/Library/Application Support/LinkFlow/rules.json` 新增 `https://www.youtube.com/watch?v=imImLh6w3PQ` 最近记录，日志记录 `Queued URL Apple Event`、`Parsed URL Apple Event` 与 `Dispatched URL Apple Event`，目标浏览器为 Safari。
+  - 当前阻塞点已收敛到系统级 cold-start 事件交付行为：一次真实样本中，`22:35:12.553` 先记录 `Registered URL Apple Event handler`，直到 `22:35:30.108` 才首次出现 `Queued URL Apple Event`；同一次样本的 `Cold start first dispatch completed` 记录 `durationMs=17564.62`，说明第一次点击只拉起了 LinkFlow，`kAEGetURL` 没有随启动及时送达，而是第二次点击/后续交付才进入应用。
 
 ## 剩余工作
 
 - **Phase 3**：已全部完成。
 - **Phase 4**：
   - `p4-001`、`p4-002` 已切到 `passing`。
-  - 下一项应进入 `p4-003 冷启动优化`。
+  - `p4-003` 代码已落地，但状态为 `blocked`；当前不是“测不到”，而是已经测到本机真实 cold-start 样本的 `durationMs=17564.62`，未达到 PRD 的 `<=50ms`。
+  - 下一项是否继续，需要先确认是接受 `p4-003` 暂时阻塞，还是切换到别的验证/环境方案。
 
 ## 决策记录
 
@@ -46,12 +54,22 @@
 - 本机对 `xcodebuild` 驱动的定向测试做 Leaks tracing 仍会受 SIP 限制，`xctrace export --xpath` 也仍不稳定；本轮采用“外部 harness + Instruments GUI 读 trace”作为最终验证路径。
 - `p4-002` 没有移除浏览器图标能力本身，而是把它下沉成 `BrowserScanner.IconLoadingMode`；这样既保留 Phase 2 的能力边界，也把 idle 路径的常驻内存压下来。
 - `p4-002` 的最终判定使用 `Allocations -> Statistics -> All Heap Allocations -> Persistent Bytes` 作为常驻内存指标；`All Heap & Anonymous VM` 中的 `VM: Dispatch continuations 64.00 MiB` 被记录为匿名 VM 预留观察项，而不是产品持久堆对象回归。
+- `p4-003` 采用“缩短 launch 主路径 + 首次分发按 bundle id 直查浏览器 + signpost 独立打点”的方案，而没有把更多 profiling 开关塞进产品代码。
+- 当前环境里最可靠的 URL 触发方式仍是用户真实点击或 Finder 打开 `.webloc`；`NSWorkspace.shared.open(url)`、`/usr/bin/open` 等命令行入口能拉起默认浏览器应用，但不稳定地把 cold-start `GURL` 一并交付。
+- 这次真实样本表明问题点在 LinkFlow 收到事件之前：第一次点击阶段只发生了应用启动，未见 `Queued URL Apple Event`；后续点击/迟到交付到达时，LinkFlow 的解析和分发日志完整，说明 Core 路径本身可用。
 
 ## 修改文件
 
 - `LinkFlow/App/AppDelegate.swift`
+- `LinkFlow/App/AppDelegate+Publishing.swift`
+- `LinkFlow/App/AppDelegate+RoutingPipeline.swift`
+- `LinkFlow/App/ColdStartPerformanceTracker.swift`
 - `LinkFlow/Core/BrowserScanner.swift`
+- `LinkFlow/Core/InstalledBrowserResolver.swift`
+- `LinkFlow/Core/URLDispatcher.swift`
 - `LinkFlowTests/BrowserScannerTests.swift`
+- `LinkFlowTests/ColdStartPerformanceTrackerTests.swift`
+- `LinkFlowTests/URLDispatcherTests.swift`
 - `LinkFlow/App/LinkFlowApp.swift`
 - `LinkFlow/App/SettingsWindowPresenter.swift`
 - `LinkFlow/App/SettingsWindowRootView.swift`
@@ -62,10 +80,11 @@
 
 ## 阻塞点
 
-- 当前没有 `p4-002` 的阻塞点；后续若继续做性能项，仍需注意本机 `xctrace export --xpath` 不稳定，优先保留 trace 文件并在 Instruments GUI 中读结果。
+- `p4-003` 的阻塞点已从“验证环境不足”演进为“已在真实默认浏览器环境中复现系统级 cold-start 事件迟到”：本机第一次点击时会先启动 LinkFlow，但不会及时送达 `kAEGetURL`；直到后续点击或迟到交付时才出现 `Queued URL Apple Event`，从而把 cold-start 首次分发样本拉长到 `17564.62ms`。
+- 后续若继续做性能项，仍需注意本机 `xctrace export --xpath` 不稳定，优先保留 `.trace` 原件并在 Instruments GUI 中读结果。
 
 ## 下一步最佳动作
 
-- **最高优先级未完成功能**：`p4-003 冷启动优化`。
-- **为什么它是下一步**：`p4-002` 已完成并通过验证，Phase 4 可以继续顺序推进。
-- **最优动作**：按规约重新从 `feature_list.json` 选择下一个 `not_started` 功能，仅实现 `p4-003`，并为冷启动打点建立独立验证链。
+- **最高优先级待处理项**：清理 `p4-003` 的验证阻塞。
+- **为什么它是下一步**：功能代码、lint、build、tests 已经完成，且当前真实样本已经说明瓶颈出在系统首次 `GURL` 交付而不是应用内部分发；下一步应讨论是修复/规避这一系统交付路径，还是调整指标与验证口径。
+- **最优动作**：围绕“第一次点击只启动 App、未同步送达 `kAEGetURL`”设计解决方案，再决定是否继续保留当前 signpost 口径，或改为从“收到首个 URL 事件”开始计时以衡量应用内冷启动处理时延。

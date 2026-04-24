@@ -200,6 +200,34 @@ final class URLDispatcherTests: XCTestCase {
         ])
     }
 
+    func testDispatchCanResolveTargetBrowserWithoutPreloadedInventory() throws {
+        let chrome = makeBrowser(
+            id: "com.google.Chrome",
+            name: "Chrome",
+            path: "/Applications/Google Chrome.app"
+        )
+        let recorder = DispatchRecorder(existingPaths: [chrome.path.path])
+        let dispatcher = URLDispatcher(
+            availableBrowsers: [],
+            fallback: FallbackConfig(),
+            fileChecker: recorder,
+            workspaceOpener: recorder,
+            processLauncher: recorder,
+            browserResolver: StubInstalledBrowserResolver(browser: chrome)
+        )
+
+        let result = try dispatcher.dispatch(
+            testURLString,
+            routeResult: makeRouteResult(targetBrowserId: chrome.id)
+        )
+
+        XCTAssertEqual(result.openedBrowserId, chrome.id)
+        XCTAssertEqual(result.method, .workspace)
+        XCTAssertEqual(recorder.workspaceCalls, [
+            WorkspaceCall(url: URL(string: testURLString)!, applicationURL: chrome.path)
+        ])
+    }
+
     private func makeDispatcher(
         browsers: [DetectedBrowser],
         fallback: FallbackConfig = FallbackConfig(),
@@ -243,6 +271,18 @@ final class URLDispatcherTests: XCTestCase {
 private struct WorkspaceCall: Equatable {
     let url: URL
     let applicationURL: URL
+}
+
+private struct StubInstalledBrowserResolver: InstalledBrowserResolving {
+    let browser: DetectedBrowser?
+
+    func browser(for bundleId: String) -> DetectedBrowser? {
+        guard browser?.id == bundleId else {
+            return nil
+        }
+
+        return browser
+    }
 }
 
 private final class DispatchRecorder: BrowserFileChecking,

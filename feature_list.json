@@ -876,12 +876,20 @@
       "area": "performance",
       "title": "冷启动优化",
       "user_visible_behavior": "os_signpost 打点验证冷启动时间 ≤ 50ms。",
-      "status": "not_started",
+      "status": "blocked",
       "verification": [
         "os_signpost 测量冷启动 ≤ 50ms"
       ],
-      "evidence": [],
-      "notes": "依赖: p4-001"
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/App/ColdStartPerformanceTracker.swift，使用 OSSignposter 为“Cold Start To First Dispatch”打点，并在首次成功分发时记录 durationMs 日志；该 tracker 仅在第一次分发完成时收口，避免重复 URL 干扰测量。",
+        "2026-04-24: LinkFlow/App/AppDelegate.swift 与 LinkFlow/App/AppDelegate+RoutingPipeline.swift 将默认浏览器检测、开机自启检测、整机浏览器扫描与 fallback 解析移出 launch 主路径；launch 同步阶段只保留 URL Apple Event 注册与最小 RouterEngine 配置加载，浏览器库存和状态检查改为 deferred 执行。",
+        "2026-04-24: LinkFlow/Core/InstalledBrowserResolver.swift + LinkFlow/Core/URLDispatcher.swift 新增按 bundle id 直查目标浏览器能力，使首次分发不再依赖冷启动期间先完成全量 scanInstalledBrowsers()；LinkFlowTests/URLDispatcherTests.swift 新增 testDispatchCanResolveTargetBrowserWithoutPreloadedInventory 覆盖该回退路径。",
+        "2026-04-24: LinkFlowTests/ColdStartPerformanceTrackerTests.swift 新增 2 个用例，验证 signpost tracker 只记录第一次完成并保留初始起点；测试日志记录 durationMs=12.00 与 18.00，证明测量代码本身可用。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 75 个 Swift 文件，0 violations；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，107 tests、0 failures。",
+        "2026-04-24: 已确认系统 https 默认处理器为 com.linkflow.app，并通过真实手动点击链路复现 URL 分发：~/Library/Application Support/LinkFlow/rules.json 新增 https://www.youtube.com/watch?v=imImLh6w3PQ 最近记录，/usr/bin/log show --last 5m --info 记录 Queued URL Apple Event、Parsed URL Apple Event 与 Dispatched URL Apple Event，说明 LinkFlow 在运行态下可正常接收并转发 URL 到 Safari。",
+        "2026-04-24: 对真实 cold-start 样本做 live log 观测后，22:35:12.553 先记录 Registered URL Apple Event handler，直到 22:35:30.108 才首次出现 Queued URL Apple Event；同一次样本的 Cold start first dispatch completed 记录 durationMs=17564.62，说明本机系统链路在第一次点击时只拉起了 LinkFlow，未把 kAEGetURL 与启动同步送达，导致首次 URL 迟到约 17.56s，未满足 ≤50ms。"
+      ],
+      "notes": "依赖: p4-001。功能代码、lint、build、tests 均已完成；当前 blocker 已从“环境无法复现”收敛为“本机系统默认浏览器链路在第一次点击时会先启动 LinkFlow 而不及时送达 kAEGetURL”，因此 cold-start 实测样本被记录为 durationMs=17564.62，尚未达到 ≤50ms。"
     },
     {
       "id": "p4-004",

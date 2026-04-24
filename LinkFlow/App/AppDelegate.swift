@@ -14,10 +14,18 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
     internal var ruleStore: RuleStore?
-    private var routerEngine: RouterEngine?
-    private var effectiveFallback = FallbackConfig()
-    private let browserScanner = BrowserScanner()
-    private let fallbackResolver = FallbackResolver()
+    var routerEngine: RouterEngine?
+    var effectiveFallback = FallbackConfig()
+    var installedBrowsers: [DetectedBrowser] = []
+    let browserScanner = BrowserScanner()
+    let fallbackResolver = FallbackResolver()
+    let installedBrowserResolver: InstalledBrowserResolving
+    let coldStartPerformanceTracker: ColdStartPerformanceTracking
+    let deferredLaunchScheduler: (@escaping () -> Void) -> Void
+    let routingStateQueue = DispatchQueue(
+        label: "com.linkflow.app.routing-state",
+        qos: .userInitiated
+    )
     let defaultBrowserManager: DefaultBrowserStatusChecking
     let launchAtLoginManager: LaunchAtLoginManager
     let defaultBrowserGuidePrompter: () -> Bool
@@ -32,6 +40,9 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     internal override init() {
         defaultBrowserManager = DefaultBrowserManager()
         launchAtLoginManager = LaunchAtLoginManager()
+        installedBrowserResolver = WorkspaceInstalledBrowserResolver()
+        coldStartPerformanceTracker = ColdStartPerformanceTracker()
+        deferredLaunchScheduler = AppDelegate.makeDeferredLaunchScheduler()
         defaultBrowserGuidePrompter = AppDelegate.presentDefaultBrowserGuideConfirmation
         defaultBrowserGuideOpener = { guideURL in
             NSWorkspace.shared.open(guideURL)
@@ -42,6 +53,9 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     internal init(
         defaultBrowserManager: DefaultBrowserStatusChecking,
         launchAtLoginManager: LaunchAtLoginManager = LaunchAtLoginManager(),
+        installedBrowserResolver: InstalledBrowserResolving = WorkspaceInstalledBrowserResolver(),
+        coldStartPerformanceTracker: ColdStartPerformanceTracking = ColdStartPerformanceTracker(),
+        deferredLaunchScheduler: @escaping (@escaping () -> Void) -> Void = AppDelegate.makeDeferredLaunchScheduler(),
         defaultBrowserGuidePrompter: @escaping () -> Bool = AppDelegate.presentDefaultBrowserGuideConfirmation,
         defaultBrowserGuideOpener: @escaping (URL) -> Void = { guideURL in
             NSWorkspace.shared.open(guideURL)
@@ -49,12 +63,16 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     ) {
         self.defaultBrowserManager = defaultBrowserManager
         self.launchAtLoginManager = launchAtLoginManager
+        self.installedBrowserResolver = installedBrowserResolver
+        self.coldStartPerformanceTracker = coldStartPerformanceTracker
+        self.deferredLaunchScheduler = deferredLaunchScheduler
         self.defaultBrowserGuidePrompter = defaultBrowserGuidePrompter
         self.defaultBrowserGuideOpener = defaultBrowserGuideOpener
         super.init()
     }
 
     internal func applicationDidFinishLaunching(_ notification: Notification) {
+        coldStartPerformanceTracker.beginIfNeeded()
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleGetURL(event:replyEvent:)),
@@ -63,9 +81,10 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         )
 
         logger.info("Registered URL Apple Event handler")
-        refreshDefaultBrowserStatus(context: "launch")
-        refreshLaunchAtLoginStatus(context: "launch")
         initializeRoutingPipeline()
+        deferredLaunchScheduler { [weak self] in
+            self?.refreshDeferredLaunchState()
+        }
     }
 
     internal func applicationDidBecomeActive(_ notification: Notification) {
@@ -110,57 +129,27 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
             """
         )
 
-        guard let routerEngine else {
-            routeToFallback(rawURLString, reason: .routeFallback)
-            return
-        }
-
-        let routeResult = routerEngine.route(rawURLString)
-        let dispatcher = URLDispatcher(
-            availableBrowsers: availableBrowsers,
-            fallback: effectiveFallback
-        )
-
-        do {
-            let dispatchResult = try dispatcher.dispatch(
-                rawURLString,
-                routeResult: routeResult
-            )
-            appendRecentURL(
-                rawURLString,
-                matchedRuleName: routeResult.matchedRule?.name,
-                openedBrowserId: dispatchResult.openedBrowserId
-            )
-            logger.info(
-                """
-                Dispatched URL Apple Event: \
-                openedBrowserId=\(dispatchResult.openedBrowserId, privacy: .public), \
-                usedFallback=\(dispatchResult.usedFallback, privacy: .public), \
-                fallbackReason=\(dispatchResult.fallbackReason?.rawValue ?? "none", privacy: .public)
-                """
-            )
-        } catch {
-            logger.error(
-                """
-                Failed to dispatch URL: \
-                url=\(rawURLString, privacy: .public), \
-                error=\(String(describing: error), privacy: .public)
-                """
-            )
-        }
+        dispatchParsedURL(rawURLString)
     }
 
-    private func routeToFallback(
+    func routeToFallback(
         _ rawURLString: String,
-        reason: URLDispatcher.FallbackReason
+        reason: URLDispatcher.FallbackReason,
+        availableBrowsers: [DetectedBrowser]? = nil,
+        fallback: FallbackConfig? = nil
     ) {
         let dispatcher = URLDispatcher(
-            availableBrowsers: availableBrowsers,
-            fallback: effectiveFallback
+            availableBrowsers: availableBrowsers ?? currentInstalledBrowsers(),
+            fallback: fallback ?? currentEffectiveFallback(),
+            browserResolver: installedBrowserResolver
         )
 
         do {
             let dispatchResult = try dispatcher.dispatchFallback(rawURLString, reason: reason)
+            coldStartPerformanceTracker.completeIfNeeded(
+                openedBrowserId: dispatchResult.openedBrowserId,
+                usedFallback: dispatchResult.usedFallback
+            )
             appendRecentURL(
                 rawURLString,
                 matchedRuleName: nil,
@@ -205,41 +194,14 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     }
 
     private func reloadRoutingPipeline(configuration: AppConfiguration) {
-        let availableBrowsers = browserScanner.scanInstalledBrowsers(
-            iconLoadingMode: .deferred
-        )
-        publishAvailableBrowsers(availableBrowsers)
-        let resolution = fallbackResolver.resolve(
-            configuration: configuration,
-            availableBrowsers: availableBrowsers
-        )
-        publishFallbackResolution(resolution)
-        effectiveFallback = resolution.effectiveFallback
-
-        var effectiveConfiguration = configuration
-        effectiveConfiguration.fallback = resolution.effectiveFallback
-
-        if let routerEngine {
-            routerEngine.update(configuration: effectiveConfiguration)
-        } else {
-            routerEngine = RouterEngine(configuration: effectiveConfiguration)
-        }
-
-        if resolution.requiresAttention {
-            logger.notice(
-                """
-                Fallback requires attention: \
-                status=\(resolution.status.rawValue, privacy: .public), \
-                configuredBrowserId=\(resolution.configuredFallback.fallbackBrowserId, privacy: .public), \
-                effectiveBrowserId=\(resolution.effectiveFallback.fallbackBrowserId, privacy: .public)
-                """
-            )
-        }
-
+        updateRoutingConfiguration(configuration)
         publishCurrentConfiguration(configuration)
+        deferredLaunchScheduler { [weak self] in
+            self?.refreshBrowserInventoryAndFallback(configuration: configuration)
+        }
     }
 
-    private func refreshDefaultBrowserStatus(context: String) {
+    func refreshDefaultBrowserStatus(context: String) {
         let resolution = defaultBrowserManager.checkStatus()
         publishDefaultBrowserResolution(resolution)
 
@@ -255,7 +217,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         }
     }
 
-    private func refreshLaunchAtLoginStatus(context: String) {
+    func refreshLaunchAtLoginStatus(context: String) {
         let resolution = launchAtLoginManager.checkStatus()
         publishLaunchAtLoginResolution(resolution)
 
@@ -276,6 +238,12 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         alert.addButton(withTitle: "打开系统设置")
         alert.addButton(withTitle: "取消")
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private static func makeDeferredLaunchScheduler() -> (@escaping () -> Void) -> Void {
+        { task in
+            DispatchQueue.global(qos: .utility).async(execute: task)
+        }
     }
 }
 
@@ -322,7 +290,7 @@ internal extension AppDelegate {
     }
 }
 
-private extension AppDelegate {
+internal extension AppDelegate {
     func enqueueURLForProcessing(_ rawURLString: String) {
         logger.info("Queued URL Apple Event: \(rawURLString, privacy: .public)")
         urlEventProcessor.enqueue { [weak self] in
@@ -358,5 +326,4 @@ private extension AppDelegate {
             )
         }
     }
-
 }

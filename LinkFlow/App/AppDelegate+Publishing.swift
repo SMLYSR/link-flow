@@ -6,6 +6,10 @@ internal extension AppDelegate {
             return browser.name
         }
 
+        if let browser = installedBrowserResolver.browser(for: browserId) {
+            return browser.name
+        }
+
         if browserId == FallbackConfig.safariBrowserId {
             return "Safari"
         }

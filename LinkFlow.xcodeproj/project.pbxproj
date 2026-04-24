@@ -78,6 +78,10 @@
 		A10000000000000000000102 /* SettingsWindowPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000103 /* SettingsWindowPresenter.swift */; };
 		A10000000000000000000104 /* SettingsWindowRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000105 /* SettingsWindowRootView.swift */; };
 		A10000000000000000000106 /* SettingsWindowPresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000107 /* SettingsWindowPresenterTests.swift */; };
+		A10000000000000000000108 /* ColdStartPerformanceTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000109 /* ColdStartPerformanceTracker.swift */; };
+		A1000000000000000000010A /* ColdStartPerformanceTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000010B /* ColdStartPerformanceTrackerTests.swift */; };
+		A1000000000000000000010C /* InstalledBrowserResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000010D /* InstalledBrowserResolver.swift */; };
+		A1000000000000000000010E /* AppDelegate+RoutingPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000010F /* AppDelegate+RoutingPipeline.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -166,6 +170,10 @@
 		A10000000000000000000103 /* SettingsWindowPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowPresenter.swift; sourceTree = "<group>"; };
 		A10000000000000000000105 /* SettingsWindowRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowRootView.swift; sourceTree = "<group>"; };
 		A10000000000000000000107 /* SettingsWindowPresenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowPresenterTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000109 /* ColdStartPerformanceTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColdStartPerformanceTracker.swift; sourceTree = "<group>"; };
+		A1000000000000000000010B /* ColdStartPerformanceTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColdStartPerformanceTrackerTests.swift; sourceTree = "<group>"; };
+		A1000000000000000000010D /* InstalledBrowserResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledBrowserResolver.swift; sourceTree = "<group>"; };
+		A1000000000000000000010F /* AppDelegate+RoutingPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate+RoutingPipeline.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -215,10 +223,12 @@
 			children = (
 				A10000000000000000000020 /* LinkFlowApp.swift */,
 				A10000000000000000000024 /* AppDelegate.swift */,
+				A10000000000000000000109 /* ColdStartPerformanceTracker.swift */,
 				A100000000000000000000EE /* AboutAppInfoProvider.swift */,
 				A10000000000000000000103 /* SettingsWindowPresenter.swift */,
 				A10000000000000000000105 /* SettingsWindowRootView.swift */,
 				A100000000000000000000D2 /* AppDelegate+RuleSettings.swift */,
+				A1000000000000000000010F /* AppDelegate+RoutingPipeline.swift */,
 				A100000000000000000000E8 /* AppDelegate+Publishing.swift */,
 				A100000000000000000000A4 /* SerialURLProcessor.swift */,
 			);
@@ -232,6 +242,7 @@
 				A10000000000000000000093 /* RouterEngine.swift */,
 				A10000000000000000000096 /* URLDispatcher.swift */,
 				A1000000000000000000009A /* BrowserScanner.swift */,
+				A1000000000000000000010D /* InstalledBrowserResolver.swift */,
 				A100000000000000000000AD /* ProfileParser.swift */,
 				A1000000000000000000009E /* FallbackResolver.swift */,
 				A100000000000000000000A2 /* DefaultBrowserManager.swift */,
@@ -339,6 +350,7 @@
 			children = (
 				A100000000000000000000F4 /* AboutAppInfoTests.swift */,
 				A100000000000000000000FA /* DesignTokensTests.swift */,
+				A1000000000000000000010B /* ColdStartPerformanceTrackerTests.swift */,
 				A10000000000000000000107 /* SettingsWindowPresenterTests.swift */,
 				A10000000000000000000028 /* URLParsingTests.swift */,
 				A10000000000000000000090 /* ModelCodableTests.swift */,
@@ -465,10 +477,12 @@
 			files = (
 				A10000000000000000000010 /* LinkFlowApp.swift in Sources */,
 				A10000000000000000000011 /* AppDelegate.swift in Sources */,
+				A10000000000000000000108 /* ColdStartPerformanceTracker.swift in Sources */,
 				A100000000000000000000ED /* AboutAppInfoProvider.swift in Sources */,
 				A10000000000000000000102 /* SettingsWindowPresenter.swift in Sources */,
 				A10000000000000000000104 /* SettingsWindowRootView.swift in Sources */,
 				A100000000000000000000D1 /* AppDelegate+RuleSettings.swift in Sources */,
+				A1000000000000000000010E /* AppDelegate+RoutingPipeline.swift in Sources */,
 				A100000000000000000000E7 /* AppDelegate+Publishing.swift in Sources */,
 				A100000000000000000000A5 /* SerialURLProcessor.swift in Sources */,
 				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
@@ -505,6 +519,7 @@
 				A1000000000000000000001F /* RouterEngine.swift in Sources */,
 				A10000000000000000000097 /* URLDispatcher.swift in Sources */,
 				A1000000000000000000009B /* BrowserScanner.swift in Sources */,
+				A1000000000000000000010C /* InstalledBrowserResolver.swift in Sources */,
 				A100000000000000000000AC /* ProfileParser.swift in Sources */,
 				A1000000000000000000009F /* FallbackResolver.swift in Sources */,
 				A100000000000000000000A3 /* DefaultBrowserManager.swift in Sources */,
@@ -521,6 +536,7 @@
 			files = (
 				A100000000000000000000F3 /* AboutAppInfoTests.swift in Sources */,
 				A100000000000000000000F9 /* DesignTokensTests.swift in Sources */,
+				A1000000000000000000010A /* ColdStartPerformanceTrackerTests.swift in Sources */,
 				A10000000000000000000106 /* SettingsWindowPresenterTests.swift in Sources */,
 				A10000000000000000000014 /* URLParsingTests.swift in Sources */,
 				A1000000000000000000001C /* ModelCodableTests.swift in Sources */,
