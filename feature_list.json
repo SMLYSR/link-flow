@@ -784,14 +784,22 @@
       "area": "ui-design",
       "title": "默认浏览器引导（DefaultBrowserGuide）",
       "user_visible_behavior": "启动检测非默认状态→显示引导卡片→NSAlert预确认→跳转系统设置 deep link。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "非默认浏览器时显示引导卡片",
         "点击引导按钮弹出 NSAlert 确认",
         "确认后跳转系统设置",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Onboarding/DefaultBrowserGuide.swift，封装默认浏览器引导卡片；当 LinkFlow 不是默认浏览器或状态未知时，会展示说明文案、当前默认浏览器提示、‘设为默认浏览器’与‘刷新状态’操作。",
+        "2026-04-24: LinkFlow/Views/MenuBar/MenuBarView.swift、LinkFlow/Views/Settings/GeneralSettingsView.swift 与 LinkFlow/Views/Settings/SettingsWindow+GeneralSettings.swift 已接入 DefaultBrowserGuide，非默认浏览器状态下主界面与设置页都会显示引导卡片。",
+        "2026-04-24: LinkFlow/App/AppDelegate.swift 与 AppDelegate+RuleSettings.swift 增加默认浏览器引导预确认闭环；点击引导按钮后先弹出 NSAlert，用户确认后才通过 deep link 打开 x-apple.systempreferences:com.apple.Desktop-Settings.extension，保持 Views 层不直接调用系统 API。",
+        "2026-04-24: 扩展 LinkFlowTests/DefaultBrowserManagerTests.swift，新增确认后打开系统设置、取消后不打开系统设置两项测试；完整非沙箱测试套件通过，98 tests、0 failures。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 67 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动调试版应用成功；随后 pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 30710 运行；/usr/bin/log show --last 3m --predicate 'process == \"LinkFlow\" AND (eventMessage CONTAINS[c] \"error\" OR eventMessage CONTAINS[c] \"failed\")' 未发现异常日志。"
+      ],
       "notes": "依赖: p2-004, p3-301"
     },
     {

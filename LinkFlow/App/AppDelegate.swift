@@ -20,6 +20,8 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     private let fallbackResolver = FallbackResolver()
     let defaultBrowserManager: DefaultBrowserStatusChecking
     let launchAtLoginManager: LaunchAtLoginManager
+    let defaultBrowserGuidePrompter: () -> Bool
+    let defaultBrowserGuideOpener: (URL) -> Void
 
     internal let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
@@ -29,15 +31,25 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     internal override init() {
         defaultBrowserManager = DefaultBrowserManager()
         launchAtLoginManager = LaunchAtLoginManager()
+        defaultBrowserGuidePrompter = AppDelegate.presentDefaultBrowserGuideConfirmation
+        defaultBrowserGuideOpener = { guideURL in
+            NSWorkspace.shared.open(guideURL)
+        }
         super.init()
     }
 
     internal init(
         defaultBrowserManager: DefaultBrowserStatusChecking,
-        launchAtLoginManager: LaunchAtLoginManager = LaunchAtLoginManager()
+        launchAtLoginManager: LaunchAtLoginManager = LaunchAtLoginManager(),
+        defaultBrowserGuidePrompter: @escaping () -> Bool = AppDelegate.presentDefaultBrowserGuideConfirmation,
+        defaultBrowserGuideOpener: @escaping (URL) -> Void = { guideURL in
+            NSWorkspace.shared.open(guideURL)
+        }
     ) {
         self.defaultBrowserManager = defaultBrowserManager
         self.launchAtLoginManager = launchAtLoginManager
+        self.defaultBrowserGuidePrompter = defaultBrowserGuidePrompter
+        self.defaultBrowserGuideOpener = defaultBrowserGuideOpener
         super.init()
     }
 
@@ -249,6 +261,18 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 "Launch at login requires approval: context=\(context, privacy: .public)"
             )
         }
+    }
+
+    private static func presentDefaultBrowserGuideConfirmation() -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+
+        let alert = NSAlert()
+        alert.messageText = "将 LinkFlow 设为默认浏览器"
+        alert.informativeText = "接下来系统会打开“桌面与程序坞”设置，请在默认网页浏览器一项里选择 LinkFlow。"
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "打开系统设置")
+        alert.addButton(withTitle: "取消")
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }
 

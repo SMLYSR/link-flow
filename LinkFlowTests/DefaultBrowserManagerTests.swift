@@ -125,6 +125,53 @@ final class DefaultBrowserManagerTests: XCTestCase {
         wait(for: [expectation], timeout: 1.0)
         XCTAssertEqual(publishedStatuses, [.currentDefault, .notDefault])
     }
+
+    func testOpenDefaultBrowserGuideOpensResolvedURLAfterConfirmation() {
+        let guideURL = URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension")!
+        let delegate = AppDelegate(
+            defaultBrowserManager: TrackingDefaultBrowserManager(resolutions: [
+                DefaultBrowserManager.Resolution(
+                    status: .notDefault,
+                    currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+                    guideURL: guideURL
+                )
+            ]),
+            defaultBrowserGuidePrompter: { true },
+            defaultBrowserGuideOpener: { openedURL in
+                XCTAssertEqual(openedURL, guideURL)
+            }
+        )
+        delegate.defaultBrowserResolution = DefaultBrowserManager.Resolution(
+            status: .notDefault,
+            currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+            guideURL: guideURL
+        )
+
+        delegate.openDefaultBrowserGuide()
+    }
+
+    func testOpenDefaultBrowserGuideDoesNotOpenURLWhenConfirmationCancelled() {
+        let delegate = AppDelegate(
+            defaultBrowserManager: TrackingDefaultBrowserManager(resolutions: [
+                DefaultBrowserManager.Resolution(
+                    status: .notDefault,
+                    currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+                    guideURL: DefaultBrowserManager.defaultGuideURL
+                )
+            ]),
+            defaultBrowserGuidePrompter: { false },
+            defaultBrowserGuideOpener: { _ in
+                XCTFail("System Settings should not open when the user cancels the confirmation alert")
+            }
+        )
+        delegate.defaultBrowserResolution = DefaultBrowserManager.Resolution(
+            status: .notDefault,
+            currentDefaultBrowserURL: URL(fileURLWithPath: "/Applications/Safari.app"),
+            guideURL: DefaultBrowserManager.defaultGuideURL
+        )
+
+        delegate.openDefaultBrowserGuide()
+    }
 }
 
 private struct StubDefaultBrowserResolver: DefaultBrowserResolving {

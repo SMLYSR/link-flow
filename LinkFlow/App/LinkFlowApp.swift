@@ -63,6 +63,18 @@ private struct MenuBarIconContainer: View {
 private struct MenuBarPopoverContainer: View {
     @ObservedObject var appDelegate: AppDelegate
 
+    private var currentDefaultBrowserName: String? {
+        guard let currentDefaultBrowserURL = appDelegate.defaultBrowserResolution?.currentDefaultBrowserURL else {
+            return nil
+        }
+
+        let browserName = currentDefaultBrowserURL
+            .deletingPathExtension()
+            .lastPathComponent
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return browserName.isEmpty ? nil : browserName
+    }
+
     private var recentURLs: [RecentURL] {
         Array(appDelegate.currentConfiguration.recentURLs.suffix(5).reversed())
     }
@@ -70,9 +82,13 @@ private struct MenuBarPopoverContainer: View {
     var body: some View {
         MenuBarView(
             configuration: appDelegate.currentConfiguration,
+            defaultBrowserResolution: appDelegate.defaultBrowserResolution,
+            currentDefaultBrowserName: currentDefaultBrowserName,
             recentURLs: recentURLs,
             onToggleInterception: appDelegate.setInterceptionEnabled(_:),
             onReopenRecent: appDelegate.reopenRecentURL(_:),
+            onRefreshDefaultBrowserStatus: appDelegate.refreshGeneralSettingsStatus,
+            onOpenDefaultBrowserGuide: appDelegate.openDefaultBrowserGuide,
             onOpenSettings: openSettings,
             onQuit: quitApplication
         )

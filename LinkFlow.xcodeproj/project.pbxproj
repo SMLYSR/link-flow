@@ -73,6 +73,7 @@
 		A100000000000000000000F5 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F6 /* DesignTokens.swift */; };
 		A100000000000000000000F7 /* ColorExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F8 /* ColorExtensions.swift */; };
 		A100000000000000000000F9 /* DesignTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FA /* DesignTokensTests.swift */; };
+		A100000000000000000000FC /* DefaultBrowserGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FD /* DefaultBrowserGuide.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,6 +157,7 @@
 		A100000000000000000000F6 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		A100000000000000000000F8 /* ColorExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorExtensions.swift; sourceTree = "<group>"; };
 		A100000000000000000000FA /* DesignTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000FD /* DefaultBrowserGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBrowserGuide.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -256,6 +258,7 @@
 			isa = PBXGroup;
 			children = (
 				A100000000000000000000B9 /* MenuBar */,
+				A100000000000000000000FE /* Onboarding */,
 				A100000000000000000000C0 /* Settings */,
 			);
 			path = Views;
@@ -269,6 +272,14 @@
 				A100000000000000000000B7 /* RecentURLRow.swift */,
 			);
 			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		A100000000000000000000FE /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000FD /* DefaultBrowserGuide.swift */,
+			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
 		A100000000000000000000FB /* DesignSystem */ = {
@@ -449,6 +460,7 @@
 				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
 				A100000000000000000000B4 /* MenuBarView.swift in Sources */,
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
+				A100000000000000000000FC /* DefaultBrowserGuide.swift in Sources */,
 				A100000000000000000000C9 /* RuleCardViewModel.swift in Sources */,
 				A100000000000000000000C7 /* RuleCardView.swift in Sources */,
 				A100000000000000000000EF /* AboutView.swift in Sources */,

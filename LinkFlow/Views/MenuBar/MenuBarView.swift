@@ -2,9 +2,13 @@ import SwiftUI
 
 internal struct MenuBarView: View {
     internal let configuration: AppConfiguration
+    internal let defaultBrowserResolution: DefaultBrowserManager.Resolution?
+    internal let currentDefaultBrowserName: String?
     internal let recentURLs: [RecentURL]
     internal let onToggleInterception: (Bool) -> Void
     internal let onReopenRecent: (RecentURL) -> Void
+    internal let onRefreshDefaultBrowserStatus: () -> Void
+    internal let onOpenDefaultBrowserGuide: () -> Void
     internal let onOpenSettings: () -> Void
     internal let onQuit: () -> Void
 
@@ -26,6 +30,10 @@ internal struct MenuBarView: View {
     internal var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             header
+            if defaultBrowserResolution?.requiresGuide != false {
+                Divider()
+                defaultBrowserGuideSection
+            }
             Divider()
             recentSection
             Divider()
@@ -89,6 +97,15 @@ internal struct MenuBarView: View {
                 )
             }
         }
+    }
+
+    private var defaultBrowserGuideSection: some View {
+        DefaultBrowserGuide(
+            resolution: defaultBrowserResolution,
+            currentDefaultBrowserName: currentDefaultBrowserName,
+            onOpenGuide: onOpenDefaultBrowserGuide,
+            onRefresh: onRefreshDefaultBrowserStatus
+        )
     }
 
     private var footer: some View {

@@ -14,6 +14,15 @@ extension SettingsWindow {
 
             Divider()
 
+            if defaultBrowserResolution?.requiresGuide != false {
+                DefaultBrowserGuide(
+                    resolution: defaultBrowserResolution,
+                    currentDefaultBrowserName: currentDefaultBrowserName,
+                    onOpenGuide: onOpenDefaultBrowserGuide,
+                    onRefresh: onRefreshGeneralSettingsStatus
+                )
+            }
+
             VStack(alignment: .leading, spacing: 12) {
                 detailMetric(
                     title: "默认浏览器",
@@ -65,6 +74,18 @@ extension SettingsWindow {
         }
 
         return configuration.fallback.fallbackBrowserId
+    }
+
+    var currentDefaultBrowserName: String? {
+        guard let currentDefaultBrowserURL = defaultBrowserResolution?.currentDefaultBrowserURL else {
+            return nil
+        }
+
+        let browserName = currentDefaultBrowserURL
+            .deletingPathExtension()
+            .lastPathComponent
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return browserName.isEmpty ? nil : browserName
     }
 
     func synchronizeGeneralSettingsIfNeeded() -> Bool {

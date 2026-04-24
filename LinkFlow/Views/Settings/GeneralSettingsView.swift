@@ -47,36 +47,34 @@ private extension GeneralSettingsView {
 
     var defaultBrowserCard: some View {
         settingsCard(title: "默认浏览器状态", systemImageName: "safari") {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(defaultBrowserStatusColor)
-                        .frame(width: 10, height: 10)
+            if defaultBrowserResolution?.requiresGuide != false {
+                DefaultBrowserGuide(
+                    resolution: defaultBrowserResolution,
+                    currentDefaultBrowserName: currentDefaultBrowserName,
+                    onOpenGuide: onOpenDefaultBrowserGuide,
+                    onRefresh: onRefreshDefaultBrowserStatus
+                )
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        Circle()
+                            .fill(defaultBrowserStatusColor)
+                            .frame(width: 10, height: 10)
 
-                    Text(defaultBrowserStatusText)
-                        .font(.system(.headline, design: .rounded))
+                        Text(defaultBrowserStatusText)
+                            .font(.system(.headline, design: .rounded))
 
-                    Spacer(minLength: 0)
-                }
+                        Spacer(minLength: 0)
+                    }
 
-                if let browserName = currentDefaultBrowserName {
-                    Text("系统当前默认浏览器：\(browserName)")
-                        .font(.system(.footnote, design: .rounded))
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("暂时无法解析系统当前默认浏览器。")
-                        .font(.system(.footnote, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-
-                HStack {
-                    if defaultBrowserResolution?.requiresGuide != false {
-                        Button {
-                            onOpenDefaultBrowserGuide()
-                        } label: {
-                            Label("设为默认浏览器", systemImage: "arrow.up.forward.app")
-                        }
-                        .buttonStyle(.borderedProminent)
+                    if let browserName = currentDefaultBrowserName {
+                        Text("系统当前默认浏览器：\(browserName)")
+                            .font(.system(.footnote, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("暂时无法解析系统当前默认浏览器。")
+                            .font(.system(.footnote, design: .rounded))
+                            .foregroundStyle(.secondary)
                     }
 
                     Button {

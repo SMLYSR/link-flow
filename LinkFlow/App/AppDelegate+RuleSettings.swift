@@ -209,7 +209,13 @@ internal extension AppDelegate {
 
     func openDefaultBrowserGuide() {
         let guideURL = defaultBrowserResolution?.guideURL ?? DefaultBrowserManager.defaultGuideURL
-        NSWorkspace.shared.open(guideURL)
+        guard defaultBrowserGuidePrompter() else {
+            logger.info("Default browser guide was cancelled before opening System Settings")
+            return
+        }
+
+        defaultBrowserGuideOpener(guideURL)
+        logger.info("Opened default browser guide: guideURL=\(guideURL.absoluteString, privacy: .public)")
     }
 
     func setLaunchAtLoginEnabled(
