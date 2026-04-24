@@ -25,6 +25,8 @@ internal struct RuleEditorView: View {
         availableBrowsers.first { $0.id == draft.targetBrowserId }
     }
 
+    @State private var testURL = ""
+
     internal var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -69,15 +71,31 @@ private extension RuleEditorView {
             }
 
             formField(title: "模式串") {
-                TextField(
-                    draft.matchMode == .prefix
-                        ? "https://github.com/"
-                        : "https://.*github\\.com/.*",
-                    text: $draft.pattern,
-                    axis: .vertical
-                )
-                .textFieldStyle(.roundedBorder)
-                .lineLimit(2...4)
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(
+                        draft.matchMode == .prefix
+                            ? "https://github.com/"
+                            : ".*test.*",
+                        text: $draft.pattern,
+                        axis: .vertical
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(2...4)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(patternBorderColor, lineWidth: 1)
+                    }
+
+                    if let regexMessage = regexValidationMessage {
+                        Label(regexMessage, systemImage: "exclamationmark.circle")
+                            .font(.system(.footnote, design: .rounded))
+                            .foregroundStyle(.red)
+                    } else if draft.matchMode == .regex {
+                        Label("正则语法有效，可继续保存或测试 URL。", systemImage: "checkmark.circle")
+                            .font(.system(.footnote, design: .rounded))
+                            .foregroundStyle(.green)
+                    }
+                }
             }
 
             formField(title: "目标浏览器") {
@@ -122,6 +140,8 @@ private extension RuleEditorView {
                 .pickerStyle(.menu)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            testURLSection
         }
         .padding(20)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -158,6 +178,52 @@ private extension RuleEditorView {
         }
 
         return "当前浏览器不提供可选 Profile"
+    }
+
+    var regexValidationMessage: String? {
+        draft.matchMode == .regex ? draft.regexValidation.message : nil
+    }
+
+    var patternBorderColor: Color {
+        guard draft.matchMode == .regex else {
+            return Color.clear
+        }
+
+        return draft.regexValidation.isValid ? Color.green.opacity(0.45) : Color.red.opacity(0.7)
+    }
+
+    var testURLFeedback: RuleEditorDraft.TestURLFeedback? {
+        draft.testURLFeedback(for: testURL)
+    }
+
+    @ViewBuilder
+    var testURLSection: some View {
+        if draft.matchMode == .regex {
+            formField(title: "测试 URL") {
+                VStack(alignment: .leading, spacing: 8) {
+                    TextField(
+                        "输入一个 URL，立即查看当前正则是否会命中",
+                        text: $testURL,
+                        axis: .vertical
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(2...3)
+
+                    if let testURLFeedback {
+                        Label(
+                            testURLFeedback.message,
+                            systemImage: testURLFeedback.isMatch ? "checkmark.circle" : "xmark.circle"
+                        )
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundStyle(testURLFeedback.isMatch ? .green : .secondary)
+                    } else {
+                        Text("输入测试 URL 后会在这里显示匹配结果。")
+                            .font(.system(.footnote, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
     }
 
     func formField<Content: View>(

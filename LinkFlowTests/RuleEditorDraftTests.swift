@@ -104,4 +104,65 @@ final class RuleEditorDraftTests: XCTestCase {
 
         XCTAssertNil(draft.targetProfileId)
     }
+
+    func testRegexValidationRejectsInvalidPattern() {
+        let draft = RuleEditorDraft(
+            name: "Regex",
+            matchMode: .regex,
+            pattern: "[invalid",
+            targetBrowserId: "com.google.Chrome"
+        )
+
+        XCTAssertFalse(draft.regexValidation.isValid)
+        XCTAssertNotNil(draft.regexValidation.message)
+        XCTAssertFalse(draft.isSaveEnabled)
+    }
+
+    func testRegexValidationAcceptsValidPattern() {
+        let draft = RuleEditorDraft(
+            name: "Regex",
+            matchMode: .regex,
+            pattern: ".*test.*",
+            targetBrowserId: "com.google.Chrome"
+        )
+
+        XCTAssertTrue(draft.regexValidation.isValid)
+        XCTAssertNil(draft.regexValidation.message)
+        XCTAssertTrue(draft.isSaveEnabled)
+    }
+
+    func testRegexTestURLFeedbackMatchesAndMisses() {
+        let draft = RuleEditorDraft(
+            name: "Regex",
+            matchMode: .regex,
+            pattern: ".*jira.*PR-\\d+.*",
+            targetBrowserId: "com.google.Chrome"
+        )
+
+        let matchFeedback = draft.testURLFeedback(
+            for: "https://jira.company.com/browse/PR-456"
+        )
+        let missFeedback = draft.testURLFeedback(
+            for: "https://example.com/no-match"
+        )
+
+        XCTAssertEqual(matchFeedback?.isMatch, true)
+        XCTAssertEqual(matchFeedback?.message, "这个 URL 会命中当前正则规则。")
+        XCTAssertEqual(missFeedback?.isMatch, false)
+        XCTAssertEqual(missFeedback?.message, "这个 URL 不会命中当前正则规则。")
+    }
+
+    func testRegexTestURLFeedbackRequiresValidPattern() {
+        let draft = RuleEditorDraft(
+            name: "Regex",
+            matchMode: .regex,
+            pattern: "[invalid",
+            targetBrowserId: "com.google.Chrome"
+        )
+
+        let feedback = draft.testURLFeedback(for: "https://example.com/test")
+
+        XCTAssertEqual(feedback?.isMatch, false)
+        XCTAssertEqual(feedback?.message, "修复正则语法后才能测试匹配结果。")
+    }
 }

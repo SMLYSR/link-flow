@@ -1,6 +1,18 @@
 import Foundation
 
 internal struct RuleEditorDraft: Equatable {
+    internal struct RegexValidation: Equatable {
+        internal let isValid: Bool
+        internal let message: String?
+
+        internal static let valid = RegexValidation(isValid: true, message: nil)
+    }
+
+    internal struct TestURLFeedback: Equatable {
+        internal let isMatch: Bool
+        internal let message: String
+    }
+
     internal struct SaveResult: Equatable {
         internal let ruleID: RoutingRule.ID
         internal let configuration: AppConfiguration
@@ -64,7 +76,32 @@ internal struct RuleEditorDraft: Equatable {
     internal var isSaveEnabled: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             !pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            !targetBrowserId.isEmpty
+            !targetBrowserId.isEmpty &&
+            regexValidation.isValid
+    }
+
+    internal var regexValidation: RegexValidation {
+        guard matchMode == .regex else {
+            return .valid
+        }
+
+        let trimmedPattern = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPattern.isEmpty else {
+            return RegexValidation(
+                isValid: false,
+                message: "请输入正则表达式。"
+            )
+        }
+
+        do {
+            _ = try Regex(trimmedPattern)
+            return .valid
+        } catch {
+            return RegexValidation(
+                isValid: false,
+                message: "正则语法无效，请检查括号、转义和字符类。"
+            )
+        }
     }
 
     internal mutating func reconcileSelection(availableBrowsers: [DetectedBrowser]) {
@@ -113,6 +150,44 @@ internal struct RuleEditorDraft: Equatable {
         }
 
         return SaveResult(ruleID: savedRuleID, configuration: updatedConfiguration)
+    }
+
+    internal func testURLFeedback(for testURL: String) -> TestURLFeedback? {
+        let trimmedURL = testURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedURL.isEmpty else {
+            return nil
+        }
+
+        switch matchMode {
+        case .prefix:
+            let isMatch = trimmedURL.hasPrefix(pattern)
+            return TestURLFeedback(
+                isMatch: isMatch,
+                message: isMatch ? "这个 URL 会命中当前前缀规则。" : "这个 URL 不会命中当前前缀规则。"
+            )
+        case .regex:
+            guard regexValidation.isValid else {
+                return TestURLFeedback(
+                    isMatch: false,
+                    message: "修复正则语法后才能测试匹配结果。"
+                )
+            }
+
+            do {
+                let regex = try Regex(pattern.trimmingCharacters(in: .whitespacesAndNewlines))
+                let isMatch = trimmedURL.wholeMatch(of: regex) != nil ||
+                    trimmedURL.firstMatch(of: regex) != nil
+                return TestURLFeedback(
+                    isMatch: isMatch,
+                    message: isMatch ? "这个 URL 会命中当前正则规则。" : "这个 URL 不会命中当前正则规则。"
+                )
+            } catch {
+                return TestURLFeedback(
+                    isMatch: false,
+                    message: "修复正则语法后才能测试匹配结果。"
+                )
+            }
+        }
     }
 }
 

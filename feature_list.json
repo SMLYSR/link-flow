@@ -669,14 +669,20 @@
       "area": "ui-settings",
       "title": "正则实时验证",
       "user_visible_behavior": "使用 try Regex(pattern) 实时校验语法，无效时红色边框+错误信息，提供测试URL输入框即时反馈。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "输入无效正则时显示红色提示",
         "输入有效正则时正常保存",
         "测试URL输入框即时反馈匹配结果",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 更新 LinkFlow/Views/Settings/RuleEditorDraft.swift，为正则模式新增 regexValidation 与 testURLFeedback(for:)，使用 try Regex(pattern) 实时校验语法；无效正则会禁用保存并返回中文错误文案，测试 URL 为空/命中/未命中/语法错误均有即时反馈。",
+        "2026-04-24: 更新 LinkFlow/Views/Settings/RuleEditorView.swift，在模式串输入框下方新增实时语法状态提示；正则无效时显示红色边框与错误信息，有效时显示绿色成功提示，并新增测试 URL 输入框即时展示匹配结果。",
+        "2026-04-24: 更新 LinkFlowTests/RuleEditorDraftTests.swift，新增无效正则拒绝、有效正则通过、测试 URL 命中/未命中、语法错误阻止测试 4 个用例；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 49 个 Swift 文件、0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，83 tests、0 failures。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。"
+      ],
       "notes": "依赖: p3-205"
     },
     {
