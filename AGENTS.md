@@ -34,11 +34,16 @@ LinkFlow 是一个极轻量级的 macOS 系统级 URL 编排器。它伪装为�
 6. **只有在此之后** 才能转到下一个功能。
 
 ## 约定
-
-- 严格按照产品文档和架构设计文档进行开发，面对不清楚或者冲突矛盾的需求或设计时主动提问，不能自己埋头错误实现。
+- 严格按照产品文档 (`doc/PRODUCT.md`) 和架构设计文档 (`doc/ARCHITECTURE.md`) 进行开发。面对不清楚或者冲突矛盾的需求或设计时**主动提问**，不能自己埋头错误实现。
+- **页面渲染和数据调用分开**，严禁使用阻塞 IO；保证页面渲染和数据获取不阻塞主线程。
+- 所有 `Core/` 层的逻辑必须是纯业务逻辑，不得 import SwiftUI。
+- 所有 `Views/` 层的视图不得直接调用系统 API (NSWorkspace/Process/Launch Services)，须通过 `Core/` 层中转。
+- 正则表达式必须使用 `try Regex(pattern)` 运行时构造，禁止字面量语法和 NSRegularExpression。
+- URL 事件必须通过串行队列处理，保证顺序分发、不丢失。
 - **Pre-emptive Check**:在执行任何涉及 `xcodebuild test`、`XCTest` 或跨进程通信的任务前，必须默认当前环境处于 **Non-Sandboxed** 状态。
 - **Elevation First**: 如果检测到任务涉及 `testmanagerd` 或系统权限（TCC/SIP），直接使用提权命令（如 `sudo` 或在非沙箱 Shell 中运行）
 - **Environment Assertion**: 始终假设本工具是关闭沙盒运行的。在构建测试方案时，跳过所有关于沙盒合规性的检查代码。
+- **禁止并行执行会写共享状态的命令**：`git add`、`git commit`、`git rm`、`git mv` 等会写 `.git/index` 的命令必须严格串行执行；`xcodebuild build/test` 也不得并行复用同一个 `DerivedData` 目录。若需并发验证，必须为每个任务使用独立输出目录或先后串行运行，避免出现 `.git/index.lock`、`build.db locked` 等伪故障。
 
 ## 仓库文档结构
 
@@ -127,18 +132,6 @@ LinkFlow/
 - Phase 3 中的 `p3-205` (规则编辑器) 的浏览器/Profile Picker **软依赖** Phase 2，未完成时可用 Phase 1 的硬编码白名单数据
 - Phase 3 中的 `p3-208` (通用设置页) 的开机自启 Toggle **软依赖** `p2-005` (SMAppService API)
 - 完整依赖图请参考 `WORK_PLAN.md` §四
-
----
-
-## 约定
-
-- 严格按照产品文档 (`doc/PRODUCT.md`) 和架构设计文档 (`doc/ARCHITECTURE.md`) 进行开发。面对不清楚或者冲突矛盾的需求或设计时**主动提问**，不能自己埋头错误实现。
-- **页面渲染和数据调用分开**，严禁使用阻塞 IO；保证页面渲染和数据获取不阻塞主线程。
-- 所有 `Core/` 层的逻辑必须是纯业务逻辑，不得 import SwiftUI。
-- 所有 `Views/` 层的视图不得直接调用系统 API (NSWorkspace/Process/Launch Services)，须通过 `Core/` 层中转。
-- 正则表达式必须使用 `try Regex(pattern)` 运行时构造，禁止字面量语法和 NSRegularExpression。
-- URL 事件必须通过串行队列处理，保证顺序分发、不丢失。
-
 
 ## 测试方案
 
