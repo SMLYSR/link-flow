@@ -1,6 +1,6 @@
 {
   "project": "LinkFlow — macOS 系统级 URL 编排器",
-  "last_updated": "2026-04-24",
+  "last_updated": "2026-04-25",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -927,12 +927,19 @@
       "area": "testing",
       "title": "特殊 URL 测试",
       "user_visible_behavior": "空格、中文、编码字符、超长路径的 URL 解析和分发均正确。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "特殊字符 URL 解析正确",
         "分发到目标浏览器正确打开"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-25: LinkFlowTests/URLParsingTests.swift 新增特殊 URL 覆盖，验证原始中文+空格 URL 可解析为 path=/路径 with space/子页面，混合编码查询参数按当前 URLComponents 行为稳定保留 encoded 片段，超长路径 URL 解析正确。",
+        "2026-04-25: 新增 LinkFlowTests/URLDispatcherSpecialURLTests.swift，覆盖特殊 URL 通过 NSWorkspace 分发到 Safari 时会得到正确 percent-encoded URL，以及超长 URL 通过 Chromium profile CLI 分发时参数保持完整。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 78 个 Swift 文件，0 violations。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-rerun 通过，116 tests、0 failures；其中 URLParsingTests 8/8、URLDispatcherSpecialURLTests 2/2、URLDispatcherTests 7/7 全部通过。",
+        "2026-04-25: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-build 成功，输出 ** BUILD SUCCEEDED **。",
+        "2026-04-25: 真实默认浏览器链路手动点击特殊 URL https://example.com/%E8%B7%AF%E5%BE%84%20with%20space/%E5%AD%90%E9%A1%B5%E9%9D%A2?q=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC&tag=%E5%B7%B2%E7%BC%96%E7%A0%81%2520%E5%80%BC 后，/usr/bin/log show --last 5m --info 确认 LinkFlow 记录 Queued URL Apple Event、Parsed URL Apple Event(path=/路径 with space/子页面) 与 Fallback URL handling(openedBrowserId=com.apple.Safari)；~/Library/Application Support/LinkFlow/rules.json 的 recentURLs 同时记录了该 URL。"
+      ],
       "notes": "依赖: Phase 1 完成。"
     },
     {

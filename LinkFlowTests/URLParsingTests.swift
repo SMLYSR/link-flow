@@ -45,4 +45,28 @@ final class URLParsingTests: XCTestCase {
         XCTAssertEqual(parsed?.host, "files.example.com")
         XCTAssertEqual(parsed?.path, "/")
     }
+
+    func testParseRawURLContainingChineseAndSpaces() {
+        let parsed = URLParser.parse(
+            "https://example.com/路径 with space/子页面?q=中文 空格&tag=已编码%20值"
+        )
+
+        XCTAssertEqual(parsed?.scheme, "https")
+        XCTAssertEqual(parsed?.host, "example.com")
+        XCTAssertEqual(parsed?.path, "/路径 with space/子页面")
+        XCTAssertEqual(parsed?.queryItems?.first(where: { $0.name == "q" })?.value, "中文 空格")
+        XCTAssertEqual(
+            parsed?.queryItems?.first(where: { $0.name == "tag" })?.value,
+            "已编码%20值"
+        )
+    }
+
+    func testParseLongPathURL() {
+        let longSegment = String(repeating: "segment-", count: 256)
+        let parsed = URLParser.parse("https://example.com/\(longSegment)tail")
+
+        XCTAssertEqual(parsed?.scheme, "https")
+        XCTAssertEqual(parsed?.host, "example.com")
+        XCTAssertEqual(parsed?.path, "/\(longSegment)tail")
+    }
 }

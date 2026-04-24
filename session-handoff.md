@@ -48,6 +48,14 @@
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 77 个 Swift 文件，0 violations。
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-build` 成功，最终输出 `** BUILD SUCCEEDED **`。
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-004-final` 通过，112 tests、0 failures；`URLDispatcherCoexistenceTests` 1/1 通过。
+- **p4-005 特殊 URL 测试**：已完成并验证通过。
+  - `LinkFlowTests/URLParsingTests.swift` 新增特殊 URL 用例，覆盖“原始中文 + 空格 + 混合编码查询参数”以及超长路径 URL；验证解析结果稳定，path 正确为 `/路径 with space/子页面`，长路径不截断。
+  - 新增 `LinkFlowTests/URLDispatcherSpecialURLTests.swift`，覆盖特殊 URL 通过 Safari workspace 分发时会转成正确的 percent-encoded URL，以及超长 URL 通过 Chromium profile CLI 分发时参数保持完整。
+  - 为满足 SwiftLint 的类型长度约束，`LinkFlowTests/URLDispatcherTests.swift` 中的特殊 URL 用例已拆分到独立文件，产品代码未做额外行为改动。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 78 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-rerun` 通过，116 tests、0 failures；其中 `URLParsingTests` 8/8、`URLDispatcherSpecialURLTests` 2/2、`URLDispatcherTests` 7/7 全部通过。
+  - 真实默认浏览器链路也已手动补证：在 LinkFlow 未运行状态下点击 `https://example.com/%E8%B7%AF%E5%BE%84%20with%20space/%E5%AD%90%E9%A1%B5%E9%9D%A2?q=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC&tag=%E5%B7%B2%E7%BC%96%E7%A0%81%2520%E5%80%BC`，`/usr/bin/log show --last 5m --info` 确认 `Queued URL Apple Event`、`Parsed URL Apple Event: path=/路径 with space/子页面`、`Fallback URL handling: openedBrowserId=com.apple.Safari`；`~/Library/Application Support/LinkFlow/rules.json` 的 `recentURLs` 同时新增该 URL 记录。
 
 ## 剩余工作
 
@@ -56,7 +64,8 @@
   - `p4-001`、`p4-002` 已切到 `passing`。
   - `p4-003` 已按新验收口径切到 `passing`：LinkFlow 自身从被系统拉起到开始执行 URL 转发的真实样本为 `67.50ms / 68.50ms`，满足 `<=100ms`；第三方浏览器实际被系统唤起的耗时不再纳入此任务。
   - `p4-004` 已按当前机器的真实安装环境切到 `passing`：Chrome/Safari/Arc 共存路径已补自动化测试并通过，主机实际额外检测到 Edge，Firefox 留待后续环境补证。
-  - 下一项可继续顺序推进 `p4-005`。
+  - `p4-005` 已切到 `passing`：特殊 URL 的解析、自动化分发、以及真实默认浏览器点击链路都已补证。
+  - 下一项可继续顺序推进 `p4-006`。
 
 ## 决策记录
 
@@ -70,6 +79,7 @@
 - 旧样本表明问题点曾经在 LinkFlow 收到事件之前：第一次点击阶段只发生了应用启动，未见 `Queued URL Apple Event`；后续点击/迟到交付到达时，LinkFlow 的解析和分发日志完整，说明 Core 路径本身可用。
 - 新样本表明把 Apple Event 注册前移后，首个 URL 已能在第一次点击时及时进入 `Queued URL Apple Event`；后续拆分 timing 进一步确认 LinkFlow 自身的“启动到开始转发”已压到 `68.50ms`，剩余约 `173ms` 视为第三方浏览器被系统唤起成本，当前不纳入产品验收。
 - `p4-004` 本轮按用户要求以 Chrome / Safari / Arc 为主要真实验收对象；但实际 Launch Services 扫描发现同机还存在 Edge，因此文档里不能再写“本机只有 3 个浏览器”，需如实记录为“四个交集浏览器、Firefox 缺失”。
+- `p4-005` 的真实点击补证说明当前特殊 URL 兼容性没有额外产品缺口；本轮新增的主要是测试与证据，而不是产品逻辑修补。
 
 ## 修改文件
 
@@ -84,7 +94,9 @@
 - `LinkFlowTests/BrowserScannerTests.swift`
 - `LinkFlowTests/ColdStartPerformanceTrackerTests.swift`
 - `LinkFlowTests/URLDispatcherCoexistenceTests.swift`
+- `LinkFlowTests/URLDispatcherSpecialURLTests.swift`
 - `LinkFlowTests/URLDispatcherTests.swift`
+- `LinkFlowTests/URLParsingTests.swift`
 - `LinkFlow/App/LinkFlowApp.swift`
 - `LinkFlow/App/SettingsWindowPresenter.swift`
 - `LinkFlow/App/SettingsWindowRootView.swift`
@@ -101,6 +113,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：顺序推进 `p4-005 特殊 URL 测试`。
-- **为什么它是下一步**：`p4-004` 已在当前机器环境下完成验证并切到 `passing`，Phase 4 可以继续向后推进 URL 兼容性验证。
-- **最优动作**：在主开发分支上开始 `p4-005`，围绕空格、中文、编码字符、超长路径 URL 的解析与分发正确性收集证据。
+- **最高优先级待处理项**：顺序推进 `p4-006 快速点击压力测试`。
+- **为什么它是下一步**：`p4-005` 已完成自动化 + 真实点击双重验证并切到 `passing`，Phase 4 可以继续验证串行队列在高频 URL 输入下的稳定性。
+- **最优动作**：在主开发分支上开始 `p4-006`，围绕连续 100 次 URL 分发的无丢失、无乱序收集证据。
