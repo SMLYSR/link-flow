@@ -43,6 +43,7 @@
 		A100000000000000000000B5 /* RecentURLRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B7 /* RecentURLRow.swift */; };
 		A100000000000000000000BA /* MenuBarIconState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BC /* MenuBarIconState.swift */; };
 		A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BD /* MenuBarIconStateTests.swift */; };
+		A100000000000000000000BE /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BF /* SettingsWindow.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,6 +97,7 @@
 		A100000000000000000000B7 /* RecentURLRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentURLRow.swift; sourceTree = "<group>"; };
 		A100000000000000000000BC /* MenuBarIconState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconState.swift; sourceTree = "<group>"; };
 		A100000000000000000000BD /* MenuBarIconStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconStateTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000BF /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -191,6 +193,7 @@
 			isa = PBXGroup;
 			children = (
 				A100000000000000000000B9 /* MenuBar */,
+				A100000000000000000000C0 /* Settings */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -203,6 +206,14 @@
 				A100000000000000000000B7 /* RecentURLRow.swift */,
 			);
 			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		A100000000000000000000C0 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000BF /* SettingsWindow.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000046 /* Products */ = {
@@ -340,6 +351,7 @@
 				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
 				A100000000000000000000B4 /* MenuBarView.swift in Sources */,
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
+				A100000000000000000000BE /* SettingsWindow.swift in Sources */,
 				A10000000000000000000012 /* URLParser.swift in Sources */,
 				A10000000000000000000013 /* ParsedURL.swift in Sources */,
 				A10000000000000000000015 /* RoutingRule.swift in Sources */,

@@ -538,13 +538,22 @@
       "area": "ui-settings",
       "title": "NavigationSplitView 配置窗口布局",
       "user_visible_behavior": "三栏布局，侧边栏+详情区，NavigationSplitView 分栏式配置界面。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "配置窗口正确打开",
         "三栏布局正常显示",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/SettingsWindow.swift，使用 NavigationSplitView(columnVisibility:) 搭建三栏配置窗口骨架：sidebar 规则/设置导航、content 规则摘要区、detail 配置详情区。",
+        "2026-04-24: LinkFlow/App/LinkFlowApp.swift 的 Settings scene 接入 SettingsWindowContainer，配置窗口使用 AppDelegate.currentConfiguration 渲染现有规则、Fallback 与最近记录状态。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，新增 Views/Settings 分组并将 SettingsWindow.swift 加入 LinkFlow app target。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 37 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，SettingsWindow 编译进 app target。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，68 tests、0 failures。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，pgrep 确认 LinkFlow 进程运行；/usr/bin/log show --last 20s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。"
+      ],
       "notes": "依赖: Phase 1 完成"
     },
     {

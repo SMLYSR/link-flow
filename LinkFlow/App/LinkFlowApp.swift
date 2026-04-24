@@ -14,11 +14,16 @@ internal struct LinkFlowApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            Text("LinkFlow settings will land in p3-201.")
-                .font(.system(.body, design: .rounded))
-                .padding(24)
-                .frame(minWidth: 360, minHeight: 180)
+            SettingsWindowContainer(appDelegate: appDelegate)
         }
+    }
+}
+
+private struct SettingsWindowContainer: View {
+    @ObservedObject var appDelegate: AppDelegate
+
+    var body: some View {
+        SettingsWindow(configuration: appDelegate.currentConfiguration)
     }
 }
 
