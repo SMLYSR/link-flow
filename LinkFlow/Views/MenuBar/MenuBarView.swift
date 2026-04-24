@@ -24,20 +24,21 @@ internal struct MenuBarView: View {
     }
 
     internal var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             header
             Divider()
             recentSection
             Divider()
             footer
         }
-        .padding(16)
+        .padding(DesignTokens.spacingLG)
         .frame(width: 360)
+        .background(Color.linkFlowWindowBackground)
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: DesignTokens.spacingMD) {
+            VStack(alignment: .leading, spacing: DesignTokens.spacingXS) {
                 Text("LinkFlow")
                     .font(.system(.title3, design: .rounded))
                     .fontWeight(.semibold)
@@ -46,7 +47,7 @@ internal struct MenuBarView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: DesignTokens.spacingMD)
 
             Toggle("拦截", isOn: toggleBinding)
                 .toggleStyle(.switch)
@@ -57,7 +58,7 @@ internal struct MenuBarView: View {
     }
 
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             Text("最近拦截")
                 .font(.system(.headline, design: .rounded))
                 .fontWeight(.semibold)
@@ -67,7 +68,7 @@ internal struct MenuBarView: View {
                     .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, DesignTokens.spacingMD)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(displayedRecentURLs.enumerated()), id: \.element.id) { index, recentURL in
@@ -77,21 +78,21 @@ internal struct MenuBarView: View {
 
                         if index < displayedRecentURLs.count - 1 {
                             Divider()
-                                .padding(.leading, 12)
+                                .padding(.leading, DesignTokens.spacingMD)
                         }
                     }
                 }
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(Color.secondary.opacity(0.15), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG)
+                        .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
                 )
             }
         }
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Button("打开配置…", action: onOpenSettings)
                 .font(.system(.body, design: .rounded))
                 .frame(maxWidth: .infinity, alignment: .leading)

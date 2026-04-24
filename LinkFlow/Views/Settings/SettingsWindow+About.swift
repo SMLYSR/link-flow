@@ -34,8 +34,8 @@ extension SettingsWindow {
 
             Spacer()
         }
-        .padding(24)
+        .padding(DesignTokens.spacingXL)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(Color.linkFlowPanelBackground)
     }
 }

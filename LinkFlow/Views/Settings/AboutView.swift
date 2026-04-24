@@ -5,24 +5,24 @@ internal struct AboutView: View {
 
     internal var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: DesignTokens.spacingXL) {
                 header
                 summaryCard
             }
-            .padding(24)
+            .padding(DesignTokens.spacingXL)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
     }
 }
 
 private extension AboutView {
     var header: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: DesignTokens.spacingLG) {
             Image(appInfo.iconAssetName)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
                 .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -38,7 +38,7 @@ private extension AboutView {
     }
 
     var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             Text("产品简介")
                 .font(.system(.headline, design: .rounded))
                 .fontWeight(.semibold)
@@ -50,7 +50,11 @@ private extension AboutView {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.linkFlowCardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 }

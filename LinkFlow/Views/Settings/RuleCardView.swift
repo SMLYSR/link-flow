@@ -11,11 +11,11 @@ internal struct RuleCardView: View {
     }
 
     internal var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             HStack(alignment: .top, spacing: 14) {
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: DesignTokens.spacingXS)
                     .fill(rule.isEnabled ? Color.accentColor : Color.secondary.opacity(0.45))
-                    .frame(width: 4)
+                    .frame(width: DesignTokens.spacingXS)
                     .frame(maxHeight: .infinity)
 
                 VStack(alignment: .leading, spacing: 14) {
@@ -29,9 +29,11 @@ internal struct RuleCardView: View {
         .background(backgroundShape.fill(backgroundColor))
         .overlay(
             backgroundShape
-                .stroke(borderColor, lineWidth: 1)
+                .stroke(borderColor, lineWidth: DesignTokens.borderWidth)
         )
         .shadow(color: Color.black.opacity(rule.isEnabled ? 0.06 : 0.03), radius: 12, y: 6)
+        .animation(DesignTokens.animationDefault, value: isSelected)
+        .animation(DesignTokens.animationDefault, value: rule.isEnabled)
     }
 
     internal init(
@@ -49,7 +51,7 @@ internal struct RuleCardView: View {
 
 private extension RuleCardView {
     var headerRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: DesignTokens.spacingMD) {
             if showsDragHandle {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 13, weight: .semibold))
@@ -63,7 +65,7 @@ private extension RuleCardView {
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
 
-                HStack(spacing: 8) {
+                HStack(spacing: DesignTokens.spacingSM) {
                     capsuleLabel(
                         text: viewModel.matchModeLabel,
                         systemImage: "line.3.horizontal.decrease.circle"
@@ -79,7 +81,7 @@ private extension RuleCardView {
                 }
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: DesignTokens.spacingMD)
 
             Toggle(
                 isOn: Binding(
@@ -116,11 +118,11 @@ private extension RuleCardView {
         Label(text, systemImage: systemImage)
             .font(.system(.caption, design: .rounded))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, DesignTokens.spacingSM)
             .padding(.vertical, 5)
             .background(
                 Capsule()
-                    .fill(Color(nsColor: .controlBackgroundColor))
+                    .fill(Color.linkFlowCardBackground)
             )
     }
 
@@ -144,7 +146,7 @@ private extension RuleCardView {
     }
 
     var backgroundShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
     }
 
     var backgroundColor: Color {
@@ -153,8 +155,8 @@ private extension RuleCardView {
         }
 
         return rule.isEnabled
-            ? Color(nsColor: .controlBackgroundColor)
-            : Color(nsColor: .windowBackgroundColor)
+            ? Color.linkFlowCardBackground
+            : Color.linkFlowWindowBackground
     }
 
     var borderColor: Color {
@@ -164,6 +166,6 @@ private extension RuleCardView {
 
         return rule.isEnabled
             ? Color.accentColor.opacity(0.16)
-            : Color.secondary.opacity(0.16)
+            : Color.linkFlowCardBorder
     }
 }

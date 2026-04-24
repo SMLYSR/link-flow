@@ -761,13 +761,21 @@
       "area": "ui-design",
       "title": "设计系统常量（DesignTokens + ColorExtensions）",
       "user_visible_behavior": "间距(spacingXS~XL)、圆角(8pt/12pt)、边框宽度、动画常量(.spring(duration:0.3))；系统 Accent Color 跟随；Dark Mode 全适配。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "所有设计 Token 常量定义完整",
         "Dark Mode 下颜色正确切换",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/DesignSystem/DesignTokens.swift 与 LinkFlow/DesignSystem/ColorExtensions.swift，定义 spacingXS~XL、cornerRadius/cornerRadiusLG、borderWidth、animationDefault，以及基于 NSColor 动态系统色的语义颜色扩展，继续跟随系统 Accent Color 并适配 Dark Mode。",
+        "2026-04-24: 菜单栏和设置窗口主界面已切到统一设计 token，包括 LinkFlow/Views/MenuBar/MenuBarView.swift、LinkFlow/Views/Settings/RuleCardView.swift、RuleEditorView.swift、RuleGroupEditorView.swift、GeneralSettingsView.swift、AboutView.swift、SettingsWindow.swift、SettingsWindow+Management.swift、SettingsWindow+GeneralSettings.swift、SettingsWindow+About.swift。",
+        "2026-04-24: 新增 LinkFlowTests/DesignTokensTests.swift，校验 spacing / 圆角 / 边框常量与 PRD 规格一致。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 66 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: 按非沙箱方式运行 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData，96 tests、0 failures；新增 DesignTokensTests 2/2 全通过。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动调试版应用成功；随后 pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 16623 运行；/usr/bin/log show --last 3m --predicate 'process == \"LinkFlow\" AND (eventMessage CONTAINS[c] \"error\" OR eventMessage CONTAINS[c] \"failed\")' 未发现异常日志。"
+      ],
       "notes": "应在 UI 开发初期完成，作为统一设计语言基础。"
     },
     {

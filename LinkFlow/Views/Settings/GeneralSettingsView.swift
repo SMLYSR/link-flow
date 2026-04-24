@@ -27,9 +27,9 @@ internal struct GeneralSettingsView: View {
                 launchAtLoginCard
                 actionSection
             }
-            .padding(24)
+            .padding(DesignTokens.spacingXL)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
     }
 }
 
@@ -341,21 +341,25 @@ private extension GeneralSettingsView {
         systemImageName: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             Label(title, systemImage: systemImageName)
                 .font(.system(.headline, design: .rounded))
 
             content()
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 
     func settingField<Content: View>(
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Text(title)
                 .font(.system(.headline, design: .rounded))
             content()

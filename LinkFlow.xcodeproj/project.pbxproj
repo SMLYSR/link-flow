@@ -70,6 +70,9 @@
 		A100000000000000000000EF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* AboutView.swift */; };
 		A100000000000000000000F1 /* SettingsWindow+About.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* SettingsWindow+About.swift */; };
 		A100000000000000000000F3 /* AboutAppInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* AboutAppInfoTests.swift */; };
+		A100000000000000000000F5 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F6 /* DesignTokens.swift */; };
+		A100000000000000000000F7 /* ColorExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F8 /* ColorExtensions.swift */; };
+		A100000000000000000000F9 /* DesignTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FA /* DesignTokensTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -150,6 +153,9 @@
 		A100000000000000000000F0 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		A100000000000000000000F2 /* SettingsWindow+About.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+About.swift"; sourceTree = "<group>"; };
 		A100000000000000000000F4 /* AboutAppInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutAppInfoTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000F6 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		A100000000000000000000F8 /* ColorExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorExtensions.swift; sourceTree = "<group>"; };
+		A100000000000000000000FA /* DesignTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -185,6 +191,7 @@
 				A10000000000000000000042 /* App */,
 				A10000000000000000000043 /* Core */,
 				A100000000000000000000B8 /* Views */,
+				A100000000000000000000FB /* DesignSystem */,
 				A10000000000000000000045 /* Storage */,
 				A10000000000000000000044 /* Models */,
 				A10000000000000000000021 /* Info.plist */,
@@ -264,6 +271,15 @@
 			path = MenuBar;
 			sourceTree = "<group>";
 		};
+		A100000000000000000000FB /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000F6 /* DesignTokens.swift */,
+				A100000000000000000000F8 /* ColorExtensions.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
 		A100000000000000000000C0 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
@@ -300,6 +316,7 @@
 			isa = PBXGroup;
 			children = (
 				A100000000000000000000F4 /* AboutAppInfoTests.swift */,
+				A100000000000000000000FA /* DesignTokensTests.swift */,
 				A10000000000000000000028 /* URLParsingTests.swift */,
 				A10000000000000000000090 /* ModelCodableTests.swift */,
 				A10000000000000000000092 /* RuleStoreTests.swift */,
@@ -466,6 +483,8 @@
 				A1000000000000000000009F /* FallbackResolver.swift in Sources */,
 				A100000000000000000000A3 /* DefaultBrowserManager.swift in Sources */,
 				A100000000000000000000B1 /* LaunchAtLoginManager.swift in Sources */,
+				A100000000000000000000F5 /* DesignTokens.swift in Sources */,
+				A100000000000000000000F7 /* ColorExtensions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -474,6 +493,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A100000000000000000000F3 /* AboutAppInfoTests.swift in Sources */,
+				A100000000000000000000F9 /* DesignTokensTests.swift in Sources */,
 				A10000000000000000000014 /* URLParsingTests.swift in Sources */,
 				A1000000000000000000001C /* ModelCodableTests.swift in Sources */,
 				A1000000000000000000001E /* RuleStoreTests.swift in Sources */,

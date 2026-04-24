@@ -35,7 +35,7 @@ extension SettingsWindow {
     }
 
     var emptyRulesState: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DesignTokens.spacingMD) {
             Image(systemName: navigationState.emptyStateSymbolName)
                 .font(.system(size: 34, weight: .medium))
                 .foregroundStyle(.secondary)
@@ -85,9 +85,9 @@ extension SettingsWindow {
 
             Spacer()
         }
-        .padding(24)
+        .padding(DesignTokens.spacingXL)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
     }
 
     func detailMetric(title: String, value: String, systemImageName: String) -> some View {
@@ -106,12 +106,16 @@ extension SettingsWindow {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(12)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .padding(DesignTokens.spacingMD)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadius)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 
     func detailPlaceholder(title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             Text(title)
                 .font(.system(.title2, design: .rounded))
                 .fontWeight(.semibold)
@@ -122,9 +126,9 @@ extension SettingsWindow {
 
             Spacer()
         }
-        .padding(24)
+        .padding(DesignTokens.spacingXL)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
     }
 
     func synchronizeEditorContext() {

@@ -17,9 +17,9 @@ internal struct RuleGroupEditorView: View {
                 formCard
                 actionSection
             }
-            .padding(24)
+            .padding(DesignTokens.spacingXL)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
         .alert(
             "删除分组？",
             isPresented: $isShowingDeleteConfirmation
@@ -52,12 +52,12 @@ private extension RuleGroupEditorView {
             }
 
             formField(title: "图标") {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
+                    HStack(spacing: DesignTokens.spacingMD) {
                         Image(systemName: draft.normalizedIcon)
                             .font(.system(size: 18, weight: .medium))
                             .frame(width: 36, height: 36)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
 
                         TextField("例如：hammer", text: $draft.icon)
                             .textFieldStyle(.roundedBorder)
@@ -71,7 +71,7 @@ private extension RuleGroupEditorView {
                 }
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: DesignTokens.spacingMD) {
                 statCard(
                     title: "分组内规则",
                     value: "\(ruleCount)",
@@ -85,18 +85,22 @@ private extension RuleGroupEditorView {
             }
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 
     var iconSuggestions: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Text("常用图标")
                 .font(.system(.footnote, design: .rounded))
                 .foregroundStyle(.secondary)
 
             LazyVGrid(columns: [
-                GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .leading)
-            ], alignment: .leading, spacing: 8) {
+                GridItem(.adaptive(minimum: 96), spacing: DesignTokens.spacingSM, alignment: .leading)
+            ], alignment: .leading, spacing: DesignTokens.spacingSM) {
                 ForEach(Self.suggestedIcons, id: \.self) { iconName in
                     if iconName == draft.normalizedIcon {
                         Button {
@@ -121,7 +125,7 @@ private extension RuleGroupEditorView {
     }
 
     var actionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             if let errorMessage, !errorMessage.isEmpty {
                 Text(errorMessage)
                     .font(.system(.footnote, design: .rounded))
@@ -167,7 +171,7 @@ private extension RuleGroupEditorView {
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Text(title)
                 .font(.system(.headline, design: .rounded))
             content()
@@ -175,7 +179,7 @@ private extension RuleGroupEditorView {
     }
 
     func statCard(title: String, value: String, systemImageName: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Label(title, systemImage: systemImageName)
                 .font(.system(.footnote, design: .rounded))
                 .foregroundStyle(.secondary)
@@ -186,7 +190,11 @@ private extension RuleGroupEditorView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.linkFlowCardBackground, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 
     static let suggestedIcons = [

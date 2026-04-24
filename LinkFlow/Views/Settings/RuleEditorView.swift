@@ -34,9 +34,9 @@ internal struct RuleEditorView: View {
                 formCard
                 saveSection
             }
-            .padding(24)
+            .padding(DesignTokens.spacingXL)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.linkFlowWindowBackground)
         .onChange(of: draft.targetBrowserId) { _ in
             draft.reconcileSelection(availableBrowsers: availableBrowsers)
         }
@@ -82,8 +82,8 @@ private extension RuleEditorView {
                     .textFieldStyle(.roundedBorder)
                     .lineLimit(2...4)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(patternBorderColor, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: DesignTokens.spacingSM - 2, style: .continuous)
+                            .stroke(patternBorderColor, lineWidth: DesignTokens.borderWidth)
                     }
 
                     if let regexMessage = regexValidationMessage {
@@ -144,11 +144,15 @@ private extension RuleEditorView {
             testURLSection
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
+                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        )
     }
 
     var saveSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             if let errorMessage, !errorMessage.isEmpty {
                 Text(errorMessage)
                     .font(.system(.footnote, design: .rounded))
@@ -200,7 +204,7 @@ private extension RuleEditorView {
     var testURLSection: some View {
         if draft.matchMode == .regex {
             formField(title: "测试 URL") {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
                     TextField(
                         "输入一个 URL，立即查看当前正则是否会命中",
                         text: $testURL,
@@ -230,7 +234,7 @@ private extension RuleEditorView {
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
             Text(title)
                 .font(.system(.subheadline, design: .rounded))
                 .fontWeight(.medium)
