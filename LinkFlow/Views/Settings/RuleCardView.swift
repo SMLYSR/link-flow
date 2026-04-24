@@ -2,6 +2,7 @@ import SwiftUI
 
 internal struct RuleCardView: View {
     internal let rule: RoutingRule
+    internal let showsDragHandle: Bool
     internal let onToggleEnabled: (Bool) -> Void
 
     private var viewModel: RuleCardViewModel {
@@ -31,11 +32,28 @@ internal struct RuleCardView: View {
         )
         .shadow(color: Color.black.opacity(rule.isEnabled ? 0.06 : 0.03), radius: 12, y: 6)
     }
+
+    internal init(
+        rule: RoutingRule,
+        showsDragHandle: Bool = false,
+        onToggleEnabled: @escaping (Bool) -> Void
+    ) {
+        self.rule = rule
+        self.showsDragHandle = showsDragHandle
+        self.onToggleEnabled = onToggleEnabled
+    }
 }
 
 private extension RuleCardView {
     var headerRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if showsDragHandle {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .help("拖拽调整规则优先级")
+            }
+
             VStack(alignment: .leading, spacing: 6) {
                 Text(viewModel.title)
                     .font(.system(.headline, design: .rounded))

@@ -615,14 +615,25 @@
       "area": "ui-settings",
       "title": "规则列表 + 拖拽排序（RuleListView）",
       "user_visible_behavior": "ForEach 渲染规则卡片，支持拖拽排序调整 priority，Inline Editing 展开。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "规则列表正确渲染",
         "拖拽排序后 priority 自动重算",
         "配置即时生效无需重启",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleListView.swift，把设置窗口中栏规则渲染抽成独立列表组件；使用 List + ForEach 渲染 RuleCardView，并通过 .onMove 接入拖拽排序。",
+        "2026-04-24: RuleListView.swift 内新增 RuleListReorderer，负责把拖拽后的可见规则顺序合并回全量规则数组，并统一把 RoutingRule.priority 重算为 1...N；在自定义分组筛选视图中只重排当前可见子集，未显示规则保持原相对位置。",
+        "2026-04-24: LinkFlow/Views/Settings/RuleCardView.swift 为 p3-204 增加拖拽手柄提示图标，显示当前卡片可参与优先级拖拽排序，保留 p3-203 的卡片视觉风格与启用 Toggle。",
+        "2026-04-24: LinkFlow/Views/Settings/SettingsWindow.swift 改为消费 RuleListView；拖拽完成后会把新的全量规则数组通过回调上送到应用层，不提前实现完整 Inline Editing 或删除流程。",
+        "2026-04-24: 新增 LinkFlow/App/AppDelegate+RuleSettings.swift，集中处理 setRuleEnabled(_:isEnabled:) 与 setRuleOrder(_:)；排序更新通过既有 SerialURLProcessor 串行队列进入 RuleStore.update，配置即时持久化，无需重启应用。",
+        "2026-04-24: 新增 LinkFlowTests/RuleListReordererTests.swift，覆盖全部规则排序重排与分组子集重排两条主路径，验证拖拽后规则顺序与 priority 自动重算正确。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，将 RuleListView.swift、RuleListReordererTests.swift、AppDelegate+RuleSettings.swift 加入对应 targets。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 46 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，75 tests、0 failures；新增 RuleListReordererTests 2/2 通过。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 可正常拉起调试版应用，随后通过 AppleScript 正常退出。"
+      ],
       "notes": "依赖: p3-203"
     },
     {

@@ -8,9 +8,9 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     @Published internal private(set) var currentConfiguration = AppConfiguration()
     @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
 
-    private let urlEventProcessor = SerialURLProcessor()
+    internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
-    private var ruleStore: RuleStore?
+    internal var ruleStore: RuleStore?
     private var routerEngine: RouterEngine?
     private var availableBrowsers: [DetectedBrowser] = []
     private var effectiveFallback = FallbackConfig()
@@ -18,7 +18,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     private let fallbackResolver = FallbackResolver()
     private let defaultBrowserManager: DefaultBrowserStatusChecking
 
-    private let logger = Logger(
+    internal let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
         category: "AppDelegate"
     )
@@ -249,38 +249,6 @@ internal extension AppDelegate {
                 self.logger.error(
                     """
                     Failed to update interception state: \
-                    enabled=\(isEnabled, privacy: .public), \
-                    error=\(String(describing: error), privacy: .public)
-                    """
-                )
-            }
-        }
-    }
-
-    func setRuleEnabled(_ ruleID: RoutingRule.ID, isEnabled: Bool) {
-        guard let existingRule = currentConfiguration.rules.first(where: { $0.id == ruleID }),
-              existingRule.isEnabled != isEnabled else {
-            return
-        }
-
-        urlEventProcessor.enqueue { [weak self] in
-            guard let self, let ruleStore = self.ruleStore else {
-                return
-            }
-
-            do {
-                try ruleStore.update { configuration in
-                    guard let index = configuration.rules.firstIndex(where: { $0.id == ruleID }) else {
-                        return
-                    }
-
-                    configuration.rules[index].isEnabled = isEnabled
-                }
-            } catch {
-                self.logger.error(
-                    """
-                    Failed to update rule state: \
-                    ruleID=\(ruleID.uuidString, privacy: .public), \
                     enabled=\(isEnabled, privacy: .public), \
                     error=\(String(describing: error), privacy: .public)
                     """

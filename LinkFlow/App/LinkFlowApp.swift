@@ -25,7 +25,8 @@ private struct SettingsWindowContainer: View {
     var body: some View {
         SettingsWindow(
             configuration: appDelegate.currentConfiguration,
-            onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:)
+            onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:),
+            onReorderRules: appDelegate.setRuleOrder(_:)
         )
     }
 }

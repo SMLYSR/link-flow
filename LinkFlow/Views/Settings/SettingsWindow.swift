@@ -3,6 +3,7 @@ import SwiftUI
 internal struct SettingsWindow: View {
     internal let configuration: AppConfiguration
     internal let onToggleRuleEnabled: (RoutingRule.ID, Bool) -> Void
+    internal let onReorderRules: ([RoutingRule]) -> Void
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: SettingsSidebarSelection? = .allRules
@@ -57,16 +58,12 @@ internal struct SettingsWindow: View {
             if navigationState.displayedRules.isEmpty {
                 emptyRulesState
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(navigationState.displayedRules) { rule in
-                            RuleCardView(rule: rule) { isEnabled in
-                                onToggleRuleEnabled(rule.id, isEnabled)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+                RuleListView(
+                    allRules: configuration.rules,
+                    displayedRules: navigationState.displayedRules,
+                    onToggleRuleEnabled: onToggleRuleEnabled,
+                    onReorderRules: onReorderRules
+                )
             }
         }
         .padding(24)

@@ -50,6 +50,9 @@
 		A100000000000000000000C7 /* RuleCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C8 /* RuleCardView.swift */; };
 		A100000000000000000000C9 /* RuleCardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CA /* RuleCardViewModel.swift */; };
 		A100000000000000000000CB /* RuleCardViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CC /* RuleCardViewModelTests.swift */; };
+		A100000000000000000000CD /* RuleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CE /* RuleListView.swift */; };
+		A100000000000000000000CF /* RuleListReordererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D0 /* RuleListReordererTests.swift */; };
+		A100000000000000000000D1 /* AppDelegate+RuleSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D2 /* AppDelegate+RuleSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -110,6 +113,9 @@
 		A100000000000000000000C8 /* RuleCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCardView.swift; sourceTree = "<group>"; };
 		A100000000000000000000CA /* RuleCardViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCardViewModel.swift; sourceTree = "<group>"; };
 		A100000000000000000000CC /* RuleCardViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleCardViewModelTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000CE /* RuleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleListView.swift; sourceTree = "<group>"; };
+		A100000000000000000000D0 /* RuleListReordererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleListReordererTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000D2 /* AppDelegate+RuleSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate+RuleSettings.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -158,6 +164,7 @@
 			children = (
 				A10000000000000000000020 /* LinkFlowApp.swift */,
 				A10000000000000000000024 /* AppDelegate.swift */,
+				A100000000000000000000D2 /* AppDelegate+RuleSettings.swift */,
 				A100000000000000000000A4 /* SerialURLProcessor.swift */,
 			);
 			path = App;
@@ -225,6 +232,7 @@
 			children = (
 				A100000000000000000000CA /* RuleCardViewModel.swift */,
 				A100000000000000000000C8 /* RuleCardView.swift */,
+				A100000000000000000000CE /* RuleListView.swift */,
 				A100000000000000000000C4 /* SettingsNavigationState.swift */,
 				A100000000000000000000C2 /* SidebarView.swift */,
 				A100000000000000000000BF /* SettingsWindow.swift */,
@@ -258,6 +266,7 @@
 				A100000000000000000000BD /* MenuBarIconStateTests.swift */,
 				A100000000000000000000C6 /* SettingsNavigationStateTests.swift */,
 				A100000000000000000000CC /* RuleCardViewModelTests.swift */,
+				A100000000000000000000D0 /* RuleListReordererTests.swift */,
 				A100000000000000000000A8 /* SerialURLProcessorTests.swift */,
 			);
 			path = LinkFlowTests;
@@ -365,12 +374,14 @@
 			files = (
 				A10000000000000000000010 /* LinkFlowApp.swift in Sources */,
 				A10000000000000000000011 /* AppDelegate.swift in Sources */,
+				A100000000000000000000D1 /* AppDelegate+RuleSettings.swift in Sources */,
 				A100000000000000000000A5 /* SerialURLProcessor.swift in Sources */,
 				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
 				A100000000000000000000B4 /* MenuBarView.swift in Sources */,
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
 				A100000000000000000000C9 /* RuleCardViewModel.swift in Sources */,
 				A100000000000000000000C7 /* RuleCardView.swift in Sources */,
+				A100000000000000000000CD /* RuleListView.swift in Sources */,
 				A100000000000000000000C3 /* SettingsNavigationState.swift in Sources */,
 				A100000000000000000000C1 /* SidebarView.swift in Sources */,
 				A100000000000000000000BE /* SettingsWindow.swift in Sources */,
@@ -412,6 +423,7 @@
 				A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */,
 				A100000000000000000000C5 /* SettingsNavigationStateTests.swift in Sources */,
 				A100000000000000000000CB /* RuleCardViewModelTests.swift in Sources */,
+				A100000000000000000000CF /* RuleListReordererTests.swift in Sources */,
 				A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

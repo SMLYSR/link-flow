@@ -1,0 +1,65 @@
+import Foundation
+
+internal extension AppDelegate {
+    func setRuleEnabled(_ ruleID: RoutingRule.ID, isEnabled: Bool) {
+        guard let existingRule = currentConfiguration.rules.first(where: { $0.id == ruleID }),
+              existingRule.isEnabled != isEnabled else {
+            return
+        }
+
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                try ruleStore.update { configuration in
+                    guard let index = configuration.rules.firstIndex(where: { $0.id == ruleID }) else {
+                        return
+                    }
+
+                    configuration.rules[index].isEnabled = isEnabled
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to update rule state: \
+                    ruleID=\(ruleID.uuidString, privacy: .public), \
+                    enabled=\(isEnabled, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+            }
+        }
+    }
+
+    func setRuleOrder(_ reorderedRules: [RoutingRule]) {
+        let currentOrderedRuleIDs = currentConfiguration.rules
+            .sorted { $0.priority < $1.priority }
+            .map(\.id)
+
+        guard reorderedRules.map(\.id) != currentOrderedRuleIDs else {
+            return
+        }
+
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                try ruleStore.update { configuration in
+                    configuration.rules = reorderedRules
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to reorder rules: \
+                    count=\(reorderedRules.count, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+            }
+        }
+    }
+}
