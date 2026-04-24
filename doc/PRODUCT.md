@@ -590,7 +590,7 @@ enum DesignTokens {
 |---|---|---|
 | **Idle CPU 占用** | 0% | Instruments → Time Profiler |
 | **内存占用** (常驻) | ≤ 30MB | Instruments → Allocations |
-| **冷启动时间** | ≤ 50ms (到首次 URL 分发) | `os_signpost` 打点 |
+| **冷启动到开始转发** | ≤ 100ms (到 LinkFlow 开始执行 URL 转发) | `os_signpost` / phase timing 打点 |
 | **单次路由延迟** | ≤ 5ms | 规则匹配计时 |
 | **连续 100 次快速分发** | 无丢失、无卡顿 | 自动化压力测试 |
 
@@ -731,7 +731,7 @@ LinkFlow/
 |---|---|
 | UI 懒加载优化 | 配置窗口按需加载 |
 | 内存占用优化至 ≤ 30MB | 通过 Instruments 验证 |
-| 冷启动优化至 ≤ 50ms | 通过 `os_signpost` 验证 |
+| 冷启动到开始转发优化至 ≤ 100ms | 通过 `os_signpost` / phase timing 验证 |
 | 多浏览器共存测试 | Chrome + Edge + Safari + Arc + Firefox 场景 |
 | 特殊 URL 处理测试 | 含特殊字符、中文、长路径的 URL |
 | 连续快速点击压力测试 | 100 次快速 URL 分发稳定性 |

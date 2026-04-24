@@ -3,6 +3,7 @@ import OSLog
 
 internal protocol ColdStartPerformanceTracking {
     func beginIfNeeded()
+    func markPhaseIfNeeded(_ phase: String)
     @discardableResult
     func completeIfNeeded(openedBrowserId: String, usedFallback: Bool) -> Duration?
 }
@@ -16,6 +17,7 @@ internal final class ColdStartPerformanceTracker: ColdStartPerformanceTracking {
     private var startedAt: ContinuousClock.Instant?
     private var intervalState: OSSignpostIntervalState?
     private var hasCompleted = false
+    private var recordedPhases = Set<String>()
 
     internal init(
         signposter: OSSignposter = OSSignposter(
@@ -43,6 +45,27 @@ internal final class ColdStartPerformanceTracker: ColdStartPerformanceTracking {
 
         startedAt = now()
         intervalState = signposter.beginInterval("Cold Start To First Dispatch")
+    }
+
+    internal func markPhaseIfNeeded(_ phase: String) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+
+        guard hasCompleted == false,
+              let startedAt,
+              recordedPhases.contains(phase) == false else {
+            return
+        }
+
+        recordedPhases.insert(phase)
+        let elapsed = startedAt.duration(to: now())
+        logger.info(
+            """
+            Cold start phase: \
+            phase=\(phase, privacy: .public), \
+            durationMs=\(String(format: "%.2f", Self.milliseconds(from: elapsed)), privacy: .public)
+            """
+        )
     }
 
     @discardableResult

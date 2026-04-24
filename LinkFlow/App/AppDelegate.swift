@@ -2,6 +2,29 @@ import AppKit
 import Combine
 import OSLog
 
+internal protocol AppleEventHandling {
+    func setURLHandler(_ handler: Any, selector: Selector)
+    func removeURLHandler()
+}
+
+internal struct SystemAppleEventHandlerRegistrar: AppleEventHandling {
+    func setURLHandler(_ handler: Any, selector: Selector) {
+        NSAppleEventManager.shared().setEventHandler(
+            handler,
+            andSelector: selector,
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
+    }
+
+    func removeURLHandler() {
+        NSAppleEventManager.shared().removeEventHandler(
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
+    }
+}
+
 internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     internal var lastReceivedURL: String?
     @Published internal var fallbackResolution: FallbackResolver.Resolution?
@@ -30,12 +53,14 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     let launchAtLoginManager: LaunchAtLoginManager
     let defaultBrowserGuidePrompter: () -> Bool
     let defaultBrowserGuideOpener: (URL) -> Void
+    let appleEventHandlerRegistrar: AppleEventHandling
     internal lazy var settingsWindowPresenter = SettingsWindowPresenter(appDelegate: self)
 
     internal let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
         category: "AppDelegate"
     )
+    private var hasPreparedColdStartLaunchState = false
 
     internal override init() {
         defaultBrowserManager = DefaultBrowserManager()
@@ -43,6 +68,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         installedBrowserResolver = WorkspaceInstalledBrowserResolver()
         coldStartPerformanceTracker = ColdStartPerformanceTracker()
         deferredLaunchScheduler = AppDelegate.makeDeferredLaunchScheduler()
+        appleEventHandlerRegistrar = SystemAppleEventHandlerRegistrar()
         defaultBrowserGuidePrompter = AppDelegate.presentDefaultBrowserGuideConfirmation
         defaultBrowserGuideOpener = { guideURL in
             NSWorkspace.shared.open(guideURL)
@@ -56,6 +82,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         installedBrowserResolver: InstalledBrowserResolving = WorkspaceInstalledBrowserResolver(),
         coldStartPerformanceTracker: ColdStartPerformanceTracking = ColdStartPerformanceTracker(),
         deferredLaunchScheduler: @escaping (@escaping () -> Void) -> Void = AppDelegate.makeDeferredLaunchScheduler(),
+        appleEventHandlerRegistrar: AppleEventHandling = SystemAppleEventHandlerRegistrar(),
         defaultBrowserGuidePrompter: @escaping () -> Bool = AppDelegate.presentDefaultBrowserGuideConfirmation,
         defaultBrowserGuideOpener: @escaping (URL) -> Void = { guideURL in
             NSWorkspace.shared.open(guideURL)
@@ -66,21 +93,18 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         self.installedBrowserResolver = installedBrowserResolver
         self.coldStartPerformanceTracker = coldStartPerformanceTracker
         self.deferredLaunchScheduler = deferredLaunchScheduler
+        self.appleEventHandlerRegistrar = appleEventHandlerRegistrar
         self.defaultBrowserGuidePrompter = defaultBrowserGuidePrompter
         self.defaultBrowserGuideOpener = defaultBrowserGuideOpener
         super.init()
     }
 
-    internal func applicationDidFinishLaunching(_ notification: Notification) {
-        coldStartPerformanceTracker.beginIfNeeded()
-        NSAppleEventManager.shared().setEventHandler(
-            self,
-            andSelector: #selector(handleGetURL(event:replyEvent:)),
-            forEventClass: AEEventClass(kInternetEventClass),
-            andEventID: AEEventID(kAEGetURL)
-        )
+    internal func applicationWillFinishLaunching(_ notification: Notification) {
+        prepareColdStartLaunchStateIfNeeded(phase: "willFinishLaunching")
+    }
 
-        logger.info("Registered URL Apple Event handler")
+    internal func applicationDidFinishLaunching(_ notification: Notification) {
+        prepareColdStartLaunchStateIfNeeded(phase: "didFinishLaunching")
         initializeRoutingPipeline()
         deferredLaunchScheduler { [weak self] in
             self?.refreshDeferredLaunchState()
@@ -93,10 +117,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     }
 
     internal func applicationWillTerminate(_ notification: Notification) {
-        NSAppleEventManager.shared().removeEventHandler(
-            forEventClass: AEEventClass(kInternetEventClass),
-            andEventID: AEEventID(kAEGetURL)
-        )
+        appleEventHandlerRegistrar.removeURLHandler()
     }
 
     @objc internal func handleGetURL(
@@ -141,11 +162,13 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         let dispatcher = URLDispatcher(
             availableBrowsers: availableBrowsers ?? currentInstalledBrowsers(),
             fallback: fallback ?? currentEffectiveFallback(),
-            browserResolver: installedBrowserResolver
+            browserResolver: installedBrowserResolver,
+            phaseRecorder: coldStartPerformanceTracker.markPhaseIfNeeded(_:)
         )
 
         do {
             let dispatchResult = try dispatcher.dispatchFallback(rawURLString, reason: reason)
+            coldStartPerformanceTracker.markPhaseIfNeeded("dispatcherReturned")
             coldStartPerformanceTracker.completeIfNeeded(
                 openedBrowserId: dispatchResult.openedBrowserId,
                 usedFallback: dispatchResult.usedFallback
@@ -245,6 +268,22 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
             DispatchQueue.global(qos: .utility).async(execute: task)
         }
     }
+
+    internal func prepareColdStartLaunchStateIfNeeded(phase: String) {
+        guard hasPreparedColdStartLaunchState == false else {
+            return
+        }
+
+        hasPreparedColdStartLaunchState = true
+        coldStartPerformanceTracker.beginIfNeeded()
+        appleEventHandlerRegistrar.setURLHandler(
+            self,
+            selector: #selector(handleGetURL(event:replyEvent:))
+        )
+        logger.info(
+            "Registered URL Apple Event handler: phase=\(phase, privacy: .public)"
+        )
+    }
 }
 
 internal extension AppDelegate {
@@ -293,6 +332,7 @@ internal extension AppDelegate {
 internal extension AppDelegate {
     func enqueueURLForProcessing(_ rawURLString: String) {
         logger.info("Queued URL Apple Event: \(rawURLString, privacy: .public)")
+        coldStartPerformanceTracker.markPhaseIfNeeded("urlQueued")
         urlEventProcessor.enqueue { [weak self] in
             self?.processQueuedURL(rawURLString)
         }

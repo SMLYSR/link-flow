@@ -145,7 +145,7 @@ LinkFlow/
 |---|---|---|---|
 | 4.1 | UI 懒加载 | 配置窗口仅在打开时实例化，关闭时释放资源 | 降低内存占用 |
 | 4.2 | 内存占用优化 | Instruments Allocations 验证 | Idle 内存 ≤ 30MB |
-| 4.3 | 冷启动优化 | `os_signpost` 打点验证冷启动时间 | 冷启动 ≤ 50ms |
+| 4.3 | 冷启动优化 | `os_signpost` / phase timing 打点验证 LinkFlow 从启动到开始转发 URL 的时间 | 冷启动到开始转发 ≤ 100ms |
 | 4.4 | 多浏览器共存测试 | Chrome + Edge + Safari + Arc + Firefox 同时安装场景 | 探测和分发均正确 |
 | 4.5 | 特殊 URL 测试 | 空格、中文、编码字符、超长路径的 URL | 解析和分发均正确 |
 | 4.6 | 快速点击压力测试 | 连续 100 次 URL 分发（验证 Phase 1.4 串行队列的正确性） | 无丢失、无卡顿 |

@@ -40,6 +40,24 @@ final class ColdStartPerformanceTrackerTests: XCTestCase {
         XCTAssertEqual(measuredMilliseconds(duration), 12, accuracy: 0.001)
     }
 
+    func testMarkPhaseIfNeededDoesNotResetCompletionTiming() {
+        let clock = TestClock()
+        let tracker = ColdStartPerformanceTracker(now: { clock.now })
+
+        tracker.beginIfNeeded()
+        clock.advance(milliseconds: 9)
+        tracker.markPhaseIfNeeded("urlQueued")
+        tracker.markPhaseIfNeeded("urlQueued")
+        clock.advance(milliseconds: 4)
+
+        let duration = tracker.completeIfNeeded(
+            openedBrowserId: "com.apple.Safari",
+            usedFallback: true
+        )
+
+        XCTAssertEqual(measuredMilliseconds(duration), 13, accuracy: 0.001)
+    }
+
     private func measuredMilliseconds(_ duration: Duration?) -> Double {
         guard let duration else {
             return .zero
