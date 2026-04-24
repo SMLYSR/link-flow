@@ -4,7 +4,7 @@ import OSLog
 
 internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     internal private(set) var lastReceivedURL: String?
-    internal private(set) var fallbackResolution: FallbackResolver.Resolution?
+    @Published internal private(set) var fallbackResolution: FallbackResolver.Resolution?
     @Published internal private(set) var currentConfiguration = AppConfiguration()
     @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
 
@@ -224,7 +224,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
             configuration: configuration,
             availableBrowsers: availableBrowsers
         )
-        fallbackResolution = resolution
+        publishFallbackResolution(resolution)
         effectiveFallback = resolution.effectiveFallback
 
         var effectiveConfiguration = configuration
@@ -324,6 +324,17 @@ private extension AppDelegate {
 
         DispatchQueue.main.async { [weak self] in
             self?.currentConfiguration = configuration
+        }
+    }
+
+    func publishFallbackResolution(_ resolution: FallbackResolver.Resolution) {
+        if Thread.isMainThread {
+            fallbackResolution = resolution
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            self?.fallbackResolution = resolution
         }
     }
 

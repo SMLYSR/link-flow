@@ -41,6 +41,8 @@
 		A100000000000000000000B3 /* LaunchAtLoginManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B2 /* LaunchAtLoginManagerTests.swift */; };
 		A100000000000000000000B4 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B6 /* MenuBarView.swift */; };
 		A100000000000000000000B5 /* RecentURLRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000B7 /* RecentURLRow.swift */; };
+		A100000000000000000000BA /* MenuBarIconState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BC /* MenuBarIconState.swift */; };
+		A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BD /* MenuBarIconStateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +94,8 @@
 		A100000000000000000000B2 /* LaunchAtLoginManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginManagerTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000B6 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		A100000000000000000000B7 /* RecentURLRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentURLRow.swift; sourceTree = "<group>"; };
+		A100000000000000000000BC /* MenuBarIconState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconState.swift; sourceTree = "<group>"; };
+		A100000000000000000000BD /* MenuBarIconStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconStateTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -194,6 +198,7 @@
 		A100000000000000000000B9 /* MenuBar */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000BC /* MenuBarIconState.swift */,
 				A100000000000000000000B6 /* MenuBarView.swift */,
 				A100000000000000000000B7 /* RecentURLRow.swift */,
 			);
@@ -223,6 +228,7 @@
 				A100000000000000000000A0 /* FallbackResolverTests.swift */,
 				A100000000000000000000A6 /* DefaultBrowserManagerTests.swift */,
 				A100000000000000000000B2 /* LaunchAtLoginManagerTests.swift */,
+				A100000000000000000000BD /* MenuBarIconStateTests.swift */,
 				A100000000000000000000A8 /* SerialURLProcessorTests.swift */,
 			);
 			path = LinkFlowTests;
@@ -331,6 +337,7 @@
 				A10000000000000000000010 /* LinkFlowApp.swift in Sources */,
 				A10000000000000000000011 /* AppDelegate.swift in Sources */,
 				A100000000000000000000A5 /* SerialURLProcessor.swift in Sources */,
+				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
 				A100000000000000000000B4 /* MenuBarView.swift in Sources */,
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
 				A10000000000000000000012 /* URLParser.swift in Sources */,
@@ -368,6 +375,7 @@
 				A100000000000000000000A1 /* FallbackResolverTests.swift in Sources */,
 				A100000000000000000000A7 /* DefaultBrowserManagerTests.swift in Sources */,
 				A100000000000000000000B3 /* LaunchAtLoginManagerTests.swift in Sources */,
+				A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */,
 				A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

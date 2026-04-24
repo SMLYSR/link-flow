@@ -9,8 +9,7 @@ internal struct LinkFlowApp: App {
         MenuBarExtra {
             MenuBarPopoverContainer(appDelegate: appDelegate)
         } label: {
-            Image(systemName: "link")
-                .accessibilityLabel("LinkFlow")
+            MenuBarIconContainer(appDelegate: appDelegate)
         }
         .menuBarExtraStyle(.window)
 
@@ -20,6 +19,22 @@ internal struct LinkFlowApp: App {
                 .padding(24)
                 .frame(minWidth: 360, minHeight: 180)
         }
+    }
+}
+
+private struct MenuBarIconContainer: View {
+    @ObservedObject var appDelegate: AppDelegate
+
+    private var iconState: MenuBarIconState {
+        MenuBarIconState.resolve(
+            isInterceptionEnabled: appDelegate.currentConfiguration.isInterceptionEnabled,
+            defaultBrowserResolution: appDelegate.defaultBrowserResolution,
+            fallbackResolution: appDelegate.fallbackResolution
+        )
+    }
+
+    var body: some View {
+        MenuBarIconView(state: iconState)
     }
 }
 

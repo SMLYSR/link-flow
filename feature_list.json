@@ -512,13 +512,24 @@
       "area": "ui-menubar",
       "title": "图标状态管理",
       "user_visible_behavior": "活跃(实心+AccentColor) / 暂停(描边灰色) / 异常(小红点:非默认浏览器或Fallback不可用) 三种状态图标。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "三种状态图标正确切换",
         "异常状态显示小红点",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/MenuBar/MenuBarIconState.swift，实现 MenuBarIconState.resolve，将 isInterceptionEnabled、DefaultBrowserManager.Resolution 与 FallbackResolver.Resolution 合成为 active/paused/attention 三态；attention 状态覆盖非默认浏览器或 fallback 不可用。",
+        "2026-04-24: MenuBarIconView 使用 SF Symbol link.circle.fill/link.circle 渲染活跃实心 AccentColor、暂停描边灰色、异常红点；LinkFlow/App/LinkFlowApp.swift 的 MenuBarExtra label 改为观察 AppDelegate 状态的 MenuBarIconContainer。",
+        "2026-04-24: LinkFlow/App/AppDelegate.swift 将 fallbackResolution 改为 @Published，并通过主线程 publishFallbackResolution(_:) 发布，确保 fallback 状态变化可驱动菜单栏图标刷新。",
+        "2026-04-24: 新增 LinkFlowTests/MenuBarIconStateTests.swift，覆盖活跃、暂停、非默认浏览器异常、Fallback 异常、异常优先于暂停 5 个状态派生用例。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 36 个 Swift 文件，0 violations。",
+        "2026-04-24: 定向测试 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData -only-testing:LinkFlowTests/MenuBarIconStateTests 通过，5 tests、0 failures。",
+        "2026-04-24: 完整测试 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，68 tests、0 failures。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 31629 运行；/usr/bin/log show --last 15s --info --predicate 'subsystem == \"com.linkflow.app\"' 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。"
+      ],
       "notes": "依赖: p3-101, p2-004"
     },
     {
