@@ -3,18 +3,26 @@ import SwiftUI
 internal struct RuleListView: View {
     internal let allRules: [RoutingRule]
     internal let displayedRules: [RoutingRule]
+    internal let selectedRuleID: RoutingRule.ID?
     internal let onToggleRuleEnabled: (RoutingRule.ID, Bool) -> Void
+    internal let onSelectRule: (RoutingRule.ID) -> Void
     internal let onReorderRules: ([RoutingRule]) -> Void
 
     internal var body: some View {
         List {
             ForEach(displayedRules) { rule in
-                RuleCardView(
-                    rule: rule,
-                    showsDragHandle: displayedRules.count > 1
-                ) { isEnabled in
-                    onToggleRuleEnabled(rule.id, isEnabled)
+                Button {
+                    onSelectRule(rule.id)
+                } label: {
+                    RuleCardView(
+                        rule: rule,
+                        isSelected: rule.id == selectedRuleID,
+                        showsDragHandle: displayedRules.count > 1
+                    ) { isEnabled in
+                        onToggleRuleEnabled(rule.id, isEnabled)
+                    }
                 }
+                .buttonStyle(.plain)
                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)

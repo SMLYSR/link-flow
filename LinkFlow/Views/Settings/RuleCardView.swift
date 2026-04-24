@@ -2,6 +2,7 @@ import SwiftUI
 
 internal struct RuleCardView: View {
     internal let rule: RoutingRule
+    internal let isSelected: Bool
     internal let showsDragHandle: Bool
     internal let onToggleEnabled: (Bool) -> Void
 
@@ -35,10 +36,12 @@ internal struct RuleCardView: View {
 
     internal init(
         rule: RoutingRule,
+        isSelected: Bool = false,
         showsDragHandle: Bool = false,
         onToggleEnabled: @escaping (Bool) -> Void
     ) {
         self.rule = rule
+        self.isSelected = isSelected
         self.showsDragHandle = showsDragHandle
         self.onToggleEnabled = onToggleEnabled
     }
@@ -145,13 +148,21 @@ private extension RuleCardView {
     }
 
     var backgroundColor: Color {
-        rule.isEnabled
+        if isSelected {
+            return Color.accentColor.opacity(rule.isEnabled ? 0.1 : 0.06)
+        }
+
+        return rule.isEnabled
             ? Color(nsColor: .controlBackgroundColor)
             : Color(nsColor: .windowBackgroundColor)
     }
 
     var borderColor: Color {
-        rule.isEnabled
+        if isSelected {
+            return Color.accentColor.opacity(0.42)
+        }
+
+        return rule.isEnabled
             ? Color.accentColor.opacity(0.16)
             : Color.secondary.opacity(0.16)
     }

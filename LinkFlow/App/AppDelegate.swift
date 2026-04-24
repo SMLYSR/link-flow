@@ -7,12 +7,12 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     @Published internal private(set) var fallbackResolution: FallbackResolver.Resolution?
     @Published internal private(set) var currentConfiguration = AppConfiguration()
     @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
+    @Published internal private(set) var availableBrowsers: [DetectedBrowser] = []
 
     internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
     internal var ruleStore: RuleStore?
     private var routerEngine: RouterEngine?
-    private var availableBrowsers: [DetectedBrowser] = []
     private var effectiveFallback = FallbackConfig()
     private let browserScanner = BrowserScanner()
     private let fallbackResolver = FallbackResolver()
@@ -182,7 +182,8 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     }
 
     private func reloadRoutingPipeline(configuration: AppConfiguration) {
-        availableBrowsers = browserScanner.scanInstalledBrowsers()
+        let availableBrowsers = browserScanner.scanInstalledBrowsers()
+        publishAvailableBrowsers(availableBrowsers)
         let resolution = fallbackResolver.resolve(
             configuration: configuration,
             availableBrowsers: availableBrowsers
@@ -343,6 +344,17 @@ private extension AppDelegate {
     func publishLastReceivedURL(_ rawURLString: String) {
         DispatchQueue.main.async { [weak self] in
             self?.lastReceivedURL = rawURLString
+        }
+    }
+
+    func publishAvailableBrowsers(_ browsers: [DetectedBrowser]) {
+        if Thread.isMainThread {
+            availableBrowsers = browsers
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            self?.availableBrowsers = browsers
         }
     }
 }

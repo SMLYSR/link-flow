@@ -25,8 +25,10 @@ private struct SettingsWindowContainer: View {
     var body: some View {
         SettingsWindow(
             configuration: appDelegate.currentConfiguration,
+            availableBrowsers: appDelegate.availableBrowsers,
             onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:),
-            onReorderRules: appDelegate.setRuleOrder(_:)
+            onReorderRules: appDelegate.setRuleOrder(_:),
+            onSaveRule: appDelegate.saveRule(_:completion:)
         )
     }
 }

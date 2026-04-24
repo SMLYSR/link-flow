@@ -62,4 +62,36 @@ internal extension AppDelegate {
             }
         }
     }
+
+    func saveRule(
+        _ draft: RuleEditorDraft,
+        completion: @escaping (Result<RuleEditorDraft.SaveResult, Error>) -> Void
+    ) {
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                let result = draft.applying(to: ruleStore.configuration)
+                try ruleStore.save(result.configuration)
+
+                DispatchQueue.main.async {
+                    completion(.success(result))
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to save rule: \
+                    ruleID=\(draft.ruleID?.uuidString ?? "new", privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
 }

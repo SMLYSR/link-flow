@@ -642,14 +642,25 @@
       "area": "ui-settings",
       "title": "规则编辑器（RuleEditorView）",
       "user_visible_behavior": "TextField(名称)、SegmentedPicker(前缀/正则)、TextField(模式串)、Dropdown(浏览器)、Dropdown(Profile)、Dropdown(分组) 完整编辑表单。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "编辑表单所有字段可正常交互",
         "浏览器/Profile Picker 数据正确",
         "新增/编辑规则可保存",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleEditorDraft.swift，把规则编辑表单的可编辑状态抽成独立草稿模型；支持从现有 RoutingRule 或当前侧边栏分组创建草稿，并在保存时统一生成/更新 RoutingRule 与 RuleGroup.ruleIds 归属关系。",
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleEditorView.swift，实现名称 TextField、前缀/正则 SegmentedPicker、模式串 TextField、目标浏览器 Picker、Profile Picker、分组 Picker 与保存按钮；浏览器切换时会自动清理失效 Profile 选择，不提前实现 p3-206 的实时正则校验。",
+        "2026-04-24: 更新 LinkFlow/Views/Settings/SettingsWindow.swift、RuleListView.swift、RuleCardView.swift 与 LinkFlow/App/LinkFlowApp.swift；配置窗口现支持选中规则进入详情编辑、点击“新建规则”创建草稿、保存后即时刷新列表，规则卡片支持选中高亮。",
+        "2026-04-24: 更新 LinkFlow/App/AppDelegate.swift 与 AppDelegate+RuleSettings.swift，向 SwiftUI 暴露 availableBrowsers，并新增 saveRule(_:completion:) 持久化入口；保存通过既有 SerialURLProcessor 串行队列写入 RuleStore，保持配置即时生效。",
+        "2026-04-24: 新增 LinkFlowTests/RuleEditorDraftTests.swift，覆盖新建规则默认浏览器/分组、保存后追加规则与写入分组、编辑规则跨分组移动、无效 Profile 选择自动清理 4 项场景。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，将 RuleEditorDraft.swift、RuleEditorView.swift、RuleEditorDraftTests.swift 加入对应 targets。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 49 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，79 tests、0 failures；新增 RuleEditorDraftTests 4/4 通过。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 92111 运行；随后通过 AppleScript 正常退出且无残留进程。"
+      ],
       "notes": "依赖: p3-204。浏览器/Profile Picker 软依赖 Phase 2，未完成时可用硬编码白名单。"
     },
     {
