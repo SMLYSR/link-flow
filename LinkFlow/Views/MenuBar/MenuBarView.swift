@@ -90,11 +90,7 @@ internal struct MenuBarView: View {
                         }
                     }
                 }
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG))
-                .overlay(
-                    RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG)
-                        .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
-                )
+                .linkFlowPaperCard()
             }
         }
     }

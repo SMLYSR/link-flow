@@ -38,7 +38,7 @@ extension SettingsWindow {
         VStack(spacing: DesignTokens.spacingMD) {
             Image(systemName: navigationState.emptyStateSymbolName)
                 .font(.system(size: 34, weight: .medium))
-                .foregroundStyle(.secondary)
+                .linkFlowMonochromeSymbol(.secondary)
 
             Text(navigationState.emptyStateTitle)
                 .font(.system(.headline, design: .rounded))
@@ -94,7 +94,7 @@ extension SettingsWindow {
         HStack(spacing: 10) {
             Image(systemName: systemImageName)
                 .frame(width: 20)
-                .foregroundStyle(Color.accentColor)
+                .linkFlowMonochromeSymbol(.accentColor)
 
             Text(title)
                 .font(.system(.body, design: .rounded))
@@ -107,10 +107,9 @@ extension SettingsWindow {
                 .lineLimit(1)
         }
         .padding(DesignTokens.spacingMD)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadius)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        .linkFlowPaperCard(
+            cornerRadius: DesignTokens.cornerRadius,
+            shadowColor: Color.linkFlowPaperShadow.opacity(0.65)
         )
     }
 

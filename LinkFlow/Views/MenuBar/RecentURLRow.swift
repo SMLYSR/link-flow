@@ -29,7 +29,7 @@ internal struct RecentURLRow: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "arrowshape.turn.up.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .linkFlowMonochromeSymbol(.secondary)
                     .padding(.top, 2)
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -57,6 +57,7 @@ internal struct RecentURLRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .symbolRenderingMode(.monochrome)
         .help(recentURL.url)
     }
 }

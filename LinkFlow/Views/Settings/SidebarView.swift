@@ -58,6 +58,7 @@ internal struct SidebarView: View {
         selection: SettingsSidebarSelection
     ) -> some View {
         Label(title, systemImage: systemImageName)
+            .symbolRenderingMode(.monochrome)
             .tag(Optional(selection))
     }
 

@@ -56,8 +56,7 @@ internal struct MenuBarIconView: View {
     internal var body: some View {
         ZStack(alignment: .topTrailing) {
             Image(systemName: state.symbolName)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(state.foregroundColor)
+                .linkFlowMonochromeSymbol(state.foregroundColor)
 
             if state == .attention {
                 Circle()

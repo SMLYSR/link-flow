@@ -26,12 +26,11 @@ internal struct RuleCardView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(backgroundShape.fill(backgroundColor))
-        .overlay(
-            backgroundShape
-                .stroke(borderColor, lineWidth: DesignTokens.borderWidth)
+        .linkFlowPaperCard(
+            fillColor: backgroundColor,
+            borderColor: borderColor,
+            shadowColor: Color.linkFlowPaperShadow.opacity(rule.isEnabled ? 1 : 0.65)
         )
-        .shadow(color: Color.black.opacity(rule.isEnabled ? 0.06 : 0.03), radius: 12, y: 6)
         .animation(DesignTokens.animationDefault, value: isSelected)
         .animation(DesignTokens.animationDefault, value: rule.isEnabled)
     }
@@ -55,7 +54,7 @@ private extension RuleCardView {
             if showsDragHandle {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                    .linkFlowMonochromeSymbol(Color.secondary.opacity(0.65))
                     .help("拖拽调整规则优先级")
             }
 
@@ -117,7 +116,7 @@ private extension RuleCardView {
     func capsuleLabel(text: String, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
             .font(.system(.caption, design: .rounded))
-            .foregroundStyle(.secondary)
+            .linkFlowMonochromeSymbol(.secondary)
             .padding(.horizontal, DesignTokens.spacingSM)
             .padding(.vertical, 5)
             .background(
@@ -130,7 +129,7 @@ private extension RuleCardView {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Label(title, systemImage: systemImage)
                 .font(.system(.caption, design: .rounded))
-                .foregroundStyle(.secondary)
+                .linkFlowMonochromeSymbol(.secondary)
                 .frame(width: 54, alignment: .leading)
 
             Text(value)
@@ -145,13 +144,9 @@ private extension RuleCardView {
         }
     }
 
-    var backgroundShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-    }
-
     var backgroundColor: Color {
         if isSelected {
-            return Color.accentColor.opacity(rule.isEnabled ? 0.1 : 0.06)
+            return Color.linkFlowAccentWash
         }
 
         return rule.isEnabled

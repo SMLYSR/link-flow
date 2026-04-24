@@ -11,6 +11,9 @@ internal enum DesignTokens {
     static let cornerRadiusLG: CGFloat = 12
 
     static let borderWidth: CGFloat = 1
+    static let insetBorderPadding: CGFloat = 1
+    static let paperShadowRadius: CGFloat = 12
+    static let paperShadowYOffset: CGFloat = 4
 
     static let animationDefault: Animation = .spring(duration: 0.3)
 }

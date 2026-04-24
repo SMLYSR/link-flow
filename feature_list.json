@@ -808,13 +808,22 @@
       "area": "ui-design",
       "title": "Notion 风格视觉统一",
       "user_visible_behavior": "极细1px边框、内阴影、内凹纸张感、SF Symbols 单线描边，与 PRD 风格一致。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "所有 View 使用统一的 Notion 风格",
         "SF Symbols 使用 .monochrome 渲染模式",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/DesignSystem/LinkFlowSurfaceStyle.swift，并扩展 DesignTokens / ColorExtensions，抽出统一的纸张感卡片样式（1px 外边框 + 内侧高光线 + 柔和阴影）以及单线图标渲染辅助方法。",
+        "2026-04-24: MenuBarView、RecentURLRow、DefaultBrowserGuide、AboutView、GeneralSettingsView、RuleEditorView、RuleGroupEditorView、RuleCardView、SettingsWindow、SettingsWindow+Management、SidebarView 全部切到统一表面样式；规则卡片选中态改为轻量 accent wash，整体更贴近 PRD 定义的 Notion 极简视觉。",
+        "2026-04-24: MenuBarIconState、RecentURLRow、DefaultBrowserGuide、GeneralSettingsView、RuleEditorView、RuleGroupEditorView、RuleCardView、SettingsWindow、SidebarView 等涉及 SF Symbols 的主路径已统一使用 .monochrome 渲染模式，不再混用 hierarchical 风格。",
+        "2026-04-24: 扩展 LinkFlowTests/DesignTokensTests.swift，新增 Notion 表面样式 token 稳定性测试（insetBorderPadding / paperShadowRadius / paperShadowYOffset）。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 68 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，99 tests、0 failures。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动调试版应用成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 47872 运行；/usr/bin/log show --last 3m --predicate 'process == \"LinkFlow\" AND (eventMessage CONTAINS[c] \"error\" OR eventMessage CONTAINS[c] \"failed\")' 未发现异常日志。"
+      ],
       "notes": "依赖: p3-301。贯穿所有 View 组件。"
     },
     {

@@ -89,11 +89,11 @@ private extension RuleEditorView {
                     if let regexMessage = regexValidationMessage {
                         Label(regexMessage, systemImage: "exclamationmark.circle")
                             .font(.system(.footnote, design: .rounded))
-                            .foregroundStyle(.red)
+                            .linkFlowMonochromeSymbol(.red)
                     } else if draft.matchMode == .regex {
                         Label("正则语法有效，可继续保存或测试 URL。", systemImage: "checkmark.circle")
                             .font(.system(.footnote, design: .rounded))
-                            .foregroundStyle(.green)
+                            .linkFlowMonochromeSymbol(.green)
                     }
                 }
             }
@@ -144,11 +144,7 @@ private extension RuleEditorView {
             testURLSection
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
-        )
+        .linkFlowPaperCard()
     }
 
     var saveSection: some View {
@@ -219,7 +215,7 @@ private extension RuleEditorView {
                             systemImage: testURLFeedback.isMatch ? "checkmark.circle" : "xmark.circle"
                         )
                         .font(.system(.footnote, design: .rounded))
-                        .foregroundStyle(testURLFeedback.isMatch ? .green : .secondary)
+                        .linkFlowMonochromeSymbol(testURLFeedback.isMatch ? .green : .secondary)
                     } else {
                         Text("输入测试 URL 后会在这里显示匹配结果。")
                             .font(.system(.footnote, design: .rounded))

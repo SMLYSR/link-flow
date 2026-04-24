@@ -15,4 +15,10 @@ final class DesignTokensTests: XCTestCase {
         XCTAssertEqual(DesignTokens.cornerRadiusLG, 12)
         XCTAssertEqual(DesignTokens.borderWidth, 1)
     }
+
+    func testNotionSurfaceTokensRemainStable() {
+        XCTAssertEqual(DesignTokens.insetBorderPadding, 1)
+        XCTAssertEqual(DesignTokens.paperShadowRadius, 12)
+        XCTAssertEqual(DesignTokens.paperShadowYOffset, 4)
+    }
 }

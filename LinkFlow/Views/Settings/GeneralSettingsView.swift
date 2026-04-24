@@ -83,6 +83,7 @@ private extension GeneralSettingsView {
                         Label("刷新状态", systemImage: "arrow.clockwise")
                     }
                     .buttonStyle(.bordered)
+                    .symbolRenderingMode(.monochrome)
                 }
             }
         }
@@ -342,15 +343,12 @@ private extension GeneralSettingsView {
         VStack(alignment: .leading, spacing: DesignTokens.spacingLG) {
             Label(title, systemImage: systemImageName)
                 .font(.system(.headline, design: .rounded))
+                .symbolRenderingMode(.monochrome)
 
             content()
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
-        )
+        .linkFlowPaperCard()
     }
 
     func settingField<Content: View>(

@@ -9,13 +9,13 @@ internal struct DefaultBrowserGuide: View {
     internal var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             HStack(alignment: .top, spacing: DesignTokens.spacingMD) {
-                Image(systemName: "safari.fill")
+                Image(systemName: "safari")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .linkFlowMonochromeSymbol(.accentColor)
                     .frame(width: 28, height: 28)
                     .background(
                         Circle()
-                            .fill(Color.accentColor.opacity(0.12))
+                            .fill(Color.linkFlowAccentWash)
                     )
 
                 VStack(alignment: .leading, spacing: DesignTokens.spacingXS) {
@@ -32,7 +32,7 @@ internal struct DefaultBrowserGuide: View {
             if let currentDefaultBrowserName {
                 Label("当前系统默认浏览器：\(currentDefaultBrowserName)", systemImage: "arrow.right.circle")
                     .font(.system(.footnote, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .linkFlowMonochromeSymbol(.secondary)
             }
 
             HStack(spacing: DesignTokens.spacingSM) {
@@ -42,6 +42,7 @@ internal struct DefaultBrowserGuide: View {
                     Label("设为默认浏览器", systemImage: "arrow.up.forward.app")
                 }
                 .buttonStyle(.borderedProminent)
+                .symbolRenderingMode(.monochrome)
 
                 Button {
                     onRefresh()
@@ -49,17 +50,11 @@ internal struct DefaultBrowserGuide: View {
                     Label("刷新状态", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.bordered)
+                .symbolRenderingMode(.monochrome)
             }
         }
         .padding(DesignTokens.spacingLG)
-        .background(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-                .fill(.thinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
-        )
+        .linkFlowPaperCard()
     }
 }
 

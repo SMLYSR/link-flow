@@ -74,6 +74,7 @@
 		A100000000000000000000F7 /* ColorExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F8 /* ColorExtensions.swift */; };
 		A100000000000000000000F9 /* DesignTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FA /* DesignTokensTests.swift */; };
 		A100000000000000000000FC /* DefaultBrowserGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FD /* DefaultBrowserGuide.swift */; };
+		A10000000000000000000100 /* LinkFlowSurfaceStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000101 /* LinkFlowSurfaceStyle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -158,6 +159,7 @@
 		A100000000000000000000F8 /* ColorExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorExtensions.swift; sourceTree = "<group>"; };
 		A100000000000000000000FA /* DesignTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000FD /* DefaultBrowserGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultBrowserGuide.swift; sourceTree = "<group>"; };
+		A10000000000000000000101 /* LinkFlowSurfaceStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkFlowSurfaceStyle.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -287,6 +289,7 @@
 			children = (
 				A100000000000000000000F6 /* DesignTokens.swift */,
 				A100000000000000000000F8 /* ColorExtensions.swift */,
+				A10000000000000000000101 /* LinkFlowSurfaceStyle.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -497,6 +500,7 @@
 				A100000000000000000000B1 /* LaunchAtLoginManager.swift in Sources */,
 				A100000000000000000000F5 /* DesignTokens.swift in Sources */,
 				A100000000000000000000F7 /* ColorExtensions.swift in Sources */,
+				A10000000000000000000100 /* LinkFlowSurfaceStyle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

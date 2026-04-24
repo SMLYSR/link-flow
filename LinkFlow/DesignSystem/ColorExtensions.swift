@@ -20,4 +20,16 @@ internal extension Color {
     static var linkFlowCardBorder: Color {
         linkFlowSeparator.opacity(0.35)
     }
+
+    static var linkFlowInsetHighlight: Color {
+        Color.white.opacity(0.5)
+    }
+
+    static var linkFlowPaperShadow: Color {
+        Color.black.opacity(0.08)
+    }
+
+    static var linkFlowAccentWash: Color {
+        Color.accentColor.opacity(0.08)
+    }
 }

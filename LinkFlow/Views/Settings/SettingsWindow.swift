@@ -114,6 +114,7 @@ internal struct SettingsWindow: View {
                                 Label("新建分组", systemImage: "folder.badge.plus")
                             }
                             .buttonStyle(.bordered)
+                            .symbolRenderingMode(.monochrome)
                         }
 
                         if selectedGroup != nil {
@@ -123,6 +124,7 @@ internal struct SettingsWindow: View {
                                 Label("编辑分组", systemImage: "slider.horizontal.3")
                             }
                             .buttonStyle(.bordered)
+                            .symbolRenderingMode(.monochrome)
                         }
 
                         if supportsRuleEditing {
@@ -132,6 +134,7 @@ internal struct SettingsWindow: View {
                                 Label("新建规则", systemImage: "plus")
                             }
                             .buttonStyle(.borderedProminent)
+                            .symbolRenderingMode(.monochrome)
                         }
 
                         Text("\(navigationState.displayedRules.count)")

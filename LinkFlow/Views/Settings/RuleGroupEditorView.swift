@@ -57,7 +57,11 @@ private extension RuleGroupEditorView {
                         Image(systemName: draft.normalizedIcon)
                             .font(.system(size: 18, weight: .medium))
                             .frame(width: 36, height: 36)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius))
+                            .linkFlowMonochromeSymbol(.accentColor)
+                            .linkFlowPaperCard(
+                                cornerRadius: DesignTokens.cornerRadius,
+                                shadowColor: Color.linkFlowPaperShadow.opacity(0.6)
+                            )
 
                         TextField("例如：hammer", text: $draft.icon)
                             .textFieldStyle(.roundedBorder)
@@ -85,11 +89,7 @@ private extension RuleGroupEditorView {
             }
         }
         .padding(20)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
-        )
+        .linkFlowPaperCard()
     }
 
     var iconSuggestions: some View {
@@ -110,6 +110,7 @@ private extension RuleGroupEditorView {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.borderedProminent)
+                        .symbolRenderingMode(.monochrome)
                     } else {
                         Button {
                             draft.icon = iconName
@@ -118,6 +119,7 @@ private extension RuleGroupEditorView {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.bordered)
+                        .symbolRenderingMode(.monochrome)
                     }
                 }
             }
@@ -190,10 +192,8 @@ private extension RuleGroupEditorView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.linkFlowCardBackground, in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG)
-                .stroke(Color.linkFlowCardBorder, lineWidth: DesignTokens.borderWidth)
+        .linkFlowPaperCard(
+            shadowColor: Color.linkFlowPaperShadow.opacity(0.65)
         )
     }
 
