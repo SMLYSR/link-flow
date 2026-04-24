@@ -28,7 +28,9 @@ private struct SettingsWindowContainer: View {
             availableBrowsers: appDelegate.availableBrowsers,
             onToggleRuleEnabled: appDelegate.setRuleEnabled(_:isEnabled:),
             onReorderRules: appDelegate.setRuleOrder(_:),
-            onSaveRule: appDelegate.saveRule(_:completion:)
+            onSaveRule: appDelegate.saveRule(_:completion:),
+            onSaveGroup: appDelegate.saveGroup(_:completion:),
+            onDeleteGroup: appDelegate.deleteGroup(_:completion:)
         )
     }
 }

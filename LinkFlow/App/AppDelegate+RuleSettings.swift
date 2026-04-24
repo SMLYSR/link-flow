@@ -94,4 +94,76 @@ internal extension AppDelegate {
             }
         }
     }
+
+    func saveGroup(
+        _ draft: RuleGroupEditorDraft,
+        completion: @escaping (Result<RuleGroupEditorDraft.SaveResult, Error>) -> Void
+    ) {
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                let result = draft.applying(to: ruleStore.configuration)
+                try ruleStore.save(result.configuration)
+
+                DispatchQueue.main.async {
+                    completion(.success(result))
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to save group: \
+                    groupID=\(draft.groupID?.uuidString ?? "new", privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    func deleteGroup(
+        _ groupID: RuleGroup.ID,
+        completion: @escaping (Result<RuleGroupEditorDraft.DeleteResult, Error>) -> Void
+    ) {
+        urlEventProcessor.enqueue { [weak self] in
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                let draft = RuleGroupEditorDraft(
+                    groupID: groupID,
+                    name: "",
+                    icon: "folder"
+                )
+                guard let result = draft.deleting(from: ruleStore.configuration) else {
+                    return
+                }
+
+                try ruleStore.save(result.configuration)
+
+                DispatchQueue.main.async {
+                    completion(.success(result))
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to delete group: \
+                    groupID=\(groupID.uuidString, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
 }

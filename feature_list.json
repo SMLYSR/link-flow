@@ -691,14 +691,22 @@
       "area": "ui-settings",
       "title": "规则分组管理 CRUD",
       "user_visible_behavior": "支持规则分组的创建、重命名、删除、设置图标(SF Symbol)；规则可在分组间移动。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "分组 CRUD 操作正常",
         "规则可在分组间移动",
         "分组图标可设置",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleGroupEditorDraft.swift，集中处理分组草稿的创建、重命名、图标归一化、删除与 AppConfiguration 回写；删除分组时仅移除 RuleGroup，不删除规则，规则自动保留为未分组。",
+        "2026-04-24: 新增 LinkFlow/Views/Settings/RuleGroupEditorView.swift，并更新 SettingsWindow.swift + SettingsWindow+Management.swift：规则区顶部新增“新建分组 / 编辑分组”入口；选中分组时详情区默认进入分组编辑，可修改名称与 SF Symbol 图标、查看分组内规则数并执行删除确认。",
+        "2026-04-24: 更新 AppDelegate+RuleSettings.swift 与 LinkFlowApp.swift，新增 saveGroup(_:completion:) / deleteGroup(_:completion:) 应用层写回链路，继续经既有串行队列保存到 RuleStore；规则跨分组移动继续沿用 p3-205 的 RuleEditorDraft 保存逻辑。",
+        "2026-04-24: 新增 LinkFlowTests/RuleGroupEditorDraftTests.swift，覆盖新建分组默认 folder 图标、编辑分组保留 ruleIds、删除分组不删除规则 3 个场景；DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 53 个 Swift 文件、0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，86 tests、0 failures。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow' 确认 PID 19446 运行；随后通过 AppleScript 正常退出且无残留进程。"
+      ],
       "notes": "依赖: p3-202, p1-007"
     },
     {

@@ -56,6 +56,10 @@
 		A100000000000000000000D3 /* RuleEditorDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D4 /* RuleEditorDraft.swift */; };
 		A100000000000000000000D5 /* RuleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D6 /* RuleEditorView.swift */; };
 		A100000000000000000000D7 /* RuleEditorDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D8 /* RuleEditorDraftTests.swift */; };
+		A100000000000000000000D9 /* RuleGroupEditorDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000DA /* RuleGroupEditorDraft.swift */; };
+		A100000000000000000000DB /* RuleGroupEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000DC /* RuleGroupEditorView.swift */; };
+		A100000000000000000000DD /* RuleGroupEditorDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000DE /* RuleGroupEditorDraftTests.swift */; };
+		A100000000000000000000DF /* SettingsWindow+Management.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E0 /* SettingsWindow+Management.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +126,10 @@
 		A100000000000000000000D4 /* RuleEditorDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleEditorDraft.swift; sourceTree = "<group>"; };
 		A100000000000000000000D6 /* RuleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleEditorView.swift; sourceTree = "<group>"; };
 		A100000000000000000000D8 /* RuleEditorDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleEditorDraftTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000DA /* RuleGroupEditorDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleGroupEditorDraft.swift; sourceTree = "<group>"; };
+		A100000000000000000000DC /* RuleGroupEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleGroupEditorView.swift; sourceTree = "<group>"; };
+		A100000000000000000000DE /* RuleGroupEditorDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleGroupEditorDraftTests.swift; sourceTree = "<group>"; };
+		A100000000000000000000E0 /* SettingsWindow+Management.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsWindow+Management.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -240,9 +248,12 @@
 				A100000000000000000000C8 /* RuleCardView.swift */,
 				A100000000000000000000D4 /* RuleEditorDraft.swift */,
 				A100000000000000000000D6 /* RuleEditorView.swift */,
+				A100000000000000000000DA /* RuleGroupEditorDraft.swift */,
+				A100000000000000000000DC /* RuleGroupEditorView.swift */,
 				A100000000000000000000CE /* RuleListView.swift */,
 				A100000000000000000000C4 /* SettingsNavigationState.swift */,
 				A100000000000000000000C2 /* SidebarView.swift */,
+				A100000000000000000000E0 /* SettingsWindow+Management.swift */,
 				A100000000000000000000BF /* SettingsWindow.swift */,
 			);
 			path = Settings;
@@ -275,6 +286,7 @@
 				A100000000000000000000C6 /* SettingsNavigationStateTests.swift */,
 				A100000000000000000000CC /* RuleCardViewModelTests.swift */,
 				A100000000000000000000D8 /* RuleEditorDraftTests.swift */,
+				A100000000000000000000DE /* RuleGroupEditorDraftTests.swift */,
 				A100000000000000000000D0 /* RuleListReordererTests.swift */,
 				A100000000000000000000A8 /* SerialURLProcessorTests.swift */,
 			);
@@ -392,9 +404,12 @@
 				A100000000000000000000C7 /* RuleCardView.swift in Sources */,
 				A100000000000000000000D3 /* RuleEditorDraft.swift in Sources */,
 				A100000000000000000000D5 /* RuleEditorView.swift in Sources */,
+				A100000000000000000000D9 /* RuleGroupEditorDraft.swift in Sources */,
+				A100000000000000000000DB /* RuleGroupEditorView.swift in Sources */,
 				A100000000000000000000CD /* RuleListView.swift in Sources */,
 				A100000000000000000000C3 /* SettingsNavigationState.swift in Sources */,
 				A100000000000000000000C1 /* SidebarView.swift in Sources */,
+				A100000000000000000000DF /* SettingsWindow+Management.swift in Sources */,
 				A100000000000000000000BE /* SettingsWindow.swift in Sources */,
 				A10000000000000000000012 /* URLParser.swift in Sources */,
 				A10000000000000000000013 /* ParsedURL.swift in Sources */,
@@ -435,6 +450,7 @@
 				A100000000000000000000C5 /* SettingsNavigationStateTests.swift in Sources */,
 				A100000000000000000000CB /* RuleCardViewModelTests.swift in Sources */,
 				A100000000000000000000D7 /* RuleEditorDraftTests.swift in Sources */,
+				A100000000000000000000DD /* RuleGroupEditorDraftTests.swift in Sources */,
 				A100000000000000000000CF /* RuleListReordererTests.swift in Sources */,
 				A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */,
 			);
