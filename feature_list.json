@@ -487,14 +487,23 @@
       "area": "ui-menubar",
       "title": "MenuBarView Popover",
       "user_visible_behavior": "顶部应用名+总开关 Toggle；最近5条拦截记录(缩略URL+命中规则/Fallback+目标浏览器)；点击记录重新打开URL；打开配置和退出按钮。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "Popover 正确显示最近拦截记录",
         "点击记录可重新打开 URL",
         "总开关 Toggle 功能正常",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/MenuBar/MenuBarView.swift 与 LinkFlow/Views/MenuBar/RecentURLRow.swift，并在 LinkFlow.xcodeproj/project.pbxproj 中接入 Views/MenuBar 分组和 target source；Popover 现已展示应用名、全局拦截 Toggle、最近 5 条记录、空状态，以及“打开配置…”/“退出 LinkFlow”按钮。",
+        "2026-04-24: 更新 LinkFlow/App/LinkFlowApp.swift，MenuBarExtra 由占位文本切换为 MenuBarView；新增最小 Settings scene 占位，并通过 MenuBarPopoverContainer 把 recentURLs、toggle、重新打开 URL、打开设置和退出动作接入 Popover。",
+        "2026-04-24: 更新 LinkFlow/App/AppDelegate.swift，发布 currentConfiguration 给 SwiftUI；成功分发后将 RecentURL 写回 RuleStore；新增 setInterceptionEnabled(_:) 与 reopenRecentURL(_:) 入口，复用现有串行 URL 处理链路。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 34 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 成功。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData 通过，63 tests、0 failures。",
+        "2026-04-24: bash init.sh 通过；xcodebuild clean build 成功，Universal Binary 验证通过 arm64 + x86_64。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功；Computer Use `list_apps` 显示 LinkFlow(com.linkflow.app) 处于 running；/usr/bin/log show --last 2m --info --predicate 'subsystem == \"com.linkflow.app\"' 确认启动后记录 Registered URL Apple Event handler 与默认浏览器引导日志，无启动失败日志；验证后通过 AppleScript 退出。"
+      ],
       "notes": "依赖: p3-101, p1-007"
     },
     {

@@ -5,6 +5,7 @@ import OSLog
 internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     internal private(set) var lastReceivedURL: String?
     internal private(set) var fallbackResolution: FallbackResolver.Resolution?
+    @Published internal private(set) var currentConfiguration = AppConfiguration()
     @Published internal private(set) var defaultBrowserResolution: DefaultBrowserManager.Resolution?
 
     private let urlEventProcessor = SerialURLProcessor()
@@ -67,16 +68,48 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
             return
         }
 
-        logger.info("Queued URL Apple Event: \(urlString, privacy: .public)")
+        enqueueURLForProcessing(urlString)
+    }
+
+    internal func setInterceptionEnabled(_ isEnabled: Bool) {
+        guard currentConfiguration.isInterceptionEnabled != isEnabled else {
+            return
+        }
+
         urlEventProcessor.enqueue { [weak self] in
-            self?.processQueuedURL(urlString)
+            guard let self, let ruleStore = self.ruleStore else {
+                return
+            }
+
+            do {
+                try ruleStore.update { configuration in
+                    configuration.isInterceptionEnabled = isEnabled
+                }
+            } catch {
+                self.logger.error(
+                    """
+                    Failed to update interception state: \
+                    enabled=\(isEnabled, privacy: .public), \
+                    error=\(String(describing: error), privacy: .public)
+                    """
+                )
+            }
         }
     }
 
+    internal func reopenRecentURL(_ recentURL: RecentURL) {
+        logger.info(
+            """
+            Reopening recent URL: \
+            url=\(recentURL.url, privacy: .public), \
+            targetBrowser=\(recentURL.targetBrowserName, privacy: .public)
+            """
+        )
+        enqueueURLForProcessing(recentURL.url)
+    }
+
     private func processQueuedURL(_ rawURLString: String) {
-        DispatchQueue.main.async { [weak self] in
-            self?.lastReceivedURL = rawURLString
-        }
+        publishLastReceivedURL(rawURLString)
 
         guard let parsedURL = URLParser.parse(rawURLString) else {
             routeToFallback(rawURLString, reason: .urlParsingFailed)
@@ -107,6 +140,11 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 rawURLString,
                 routeResult: routeResult
             )
+            appendRecentURL(
+                rawURLString,
+                matchedRuleName: routeResult.matchedRule?.name,
+                openedBrowserId: dispatchResult.openedBrowserId
+            )
             logger.info(
                 """
                 Dispatched URL Apple Event: \
@@ -116,12 +154,11 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 """
             )
         } catch {
-            let errorDescription = String(describing: error)
             logger.error(
                 """
                 Failed to dispatch URL: \
                 url=\(rawURLString, privacy: .public), \
-                error=\(errorDescription, privacy: .public)
+                error=\(String(describing: error), privacy: .public)
                 """
             )
         }
@@ -138,6 +175,11 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
 
         do {
             let dispatchResult = try dispatcher.dispatchFallback(rawURLString, reason: reason)
+            appendRecentURL(
+                rawURLString,
+                matchedRuleName: nil,
+                openedBrowserId: dispatchResult.openedBrowserId
+            )
             logger.notice(
                 """
                 Fallback URL handling: \
@@ -204,6 +246,8 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 """
             )
         }
+
+        publishCurrentConfiguration(configuration)
     }
 
     private func refreshDefaultBrowserStatus(context: String) {
@@ -219,6 +263,73 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
                 guideURL=\(resolution.guideURL.absoluteString, privacy: .public)
                 """
             )
+        }
+    }
+}
+
+private extension AppDelegate {
+    func enqueueURLForProcessing(_ rawURLString: String) {
+        logger.info("Queued URL Apple Event: \(rawURLString, privacy: .public)")
+        urlEventProcessor.enqueue { [weak self] in
+            self?.processQueuedURL(rawURLString)
+        }
+    }
+
+    func appendRecentURL(
+        _ rawURLString: String,
+        matchedRuleName: String?,
+        openedBrowserId: String
+    ) {
+        guard let ruleStore else {
+            return
+        }
+
+        do {
+            try ruleStore.addRecentURL(
+                RecentURL(
+                    url: rawURLString,
+                    matchedRuleName: matchedRuleName,
+                    targetBrowserName: browserName(for: openedBrowserId)
+                )
+            )
+        } catch {
+            logger.error(
+                """
+                Failed to persist recent URL: \
+                url=\(rawURLString, privacy: .public), \
+                openedBrowserId=\(openedBrowserId, privacy: .public), \
+                error=\(String(describing: error), privacy: .public)
+                """
+            )
+        }
+    }
+
+    func browserName(for browserId: String) -> String {
+        if let browser = availableBrowsers.first(where: { $0.id == browserId }) {
+            return browser.name
+        }
+
+        if browserId == FallbackConfig.safariBrowserId {
+            return "Safari"
+        }
+
+        return browserId
+    }
+
+    func publishCurrentConfiguration(_ configuration: AppConfiguration) {
+        if Thread.isMainThread {
+            currentConfiguration = configuration
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            self?.currentConfiguration = configuration
+        }
+    }
+
+    func publishLastReceivedURL(_ rawURLString: String) {
+        DispatchQueue.main.async { [weak self] in
+            self?.lastReceivedURL = rawURLString
         }
     }
 }
