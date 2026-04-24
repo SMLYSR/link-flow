@@ -563,13 +563,23 @@
       "area": "ui-settings",
       "title": "侧边栏导航（SidebarView）",
       "user_visible_behavior": "全部规则 / 自定义分组(可扩展) / 通用设置 / 关于，分组导航。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "侧边栏正确显示所有导航项",
         "点击导航项切换详情区内容",
         "编译通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-24: 新增 LinkFlow/Views/Settings/SidebarView.swift，拆出独立侧边栏组件；使用 List(selection:) 呈现“全部规则 / 自定义分组 / 通用设置 / 关于”导航，并从 AppConfiguration.ruleGroups 动态渲染可扩展分组。",
+        "2026-04-24: 新增 LinkFlow/Views/Settings/SettingsNavigationState.swift，将侧边栏选择映射到中栏/详情栏标题、空状态、副标题与规则过滤结果；SettingsWindow.swift 改为消费该导航状态，点击不同导航项会切换中栏与右栏内容。",
+        "2026-04-24: 新增 LinkFlowTests/SettingsNavigationStateTests.swift，覆盖全部规则排序、自定义分组过滤、通用设置/关于占位内容三类切换逻辑；证明导航选择变化会驱动详情区内容变化。",
+        "2026-04-24: 更新 LinkFlow.xcodeproj/project.pbxproj，将 SidebarView.swift、SettingsNavigationState.swift、SettingsNavigationStateTests.swift 加入对应 targets。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 40 个 Swift 文件，0 violations。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，SidebarView 与新的导航状态逻辑编译进 app target。",
+        "2026-04-24: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData 通过，71 tests、0 failures；新增 SettingsNavigationStateTests 3/3 通过。",
+        "2026-04-24: bash init.sh 先于开发阶段通过，确认起点干净且 xcodebuild clean build 成功；后续改动期间再次完成 lint/build/test 全链路验证。",
+        "2026-04-24: /usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app 启动成功，pgrep 可见调试版 LinkFlow 进程；由于当前机器对菜单栏应用的 Computer Use/Apple Event UI 自动化持续超时，详情区切换行为以提炼后的导航状态自动化测试作为本轮主要行为证据。"
+      ],
       "notes": "依赖: p3-201"
     },
     {

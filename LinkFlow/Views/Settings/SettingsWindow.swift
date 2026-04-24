@@ -4,29 +4,25 @@ internal struct SettingsWindow: View {
     internal let configuration: AppConfiguration
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    @State private var selection: SettingsWindowSection? = .allRules
+    @State private var selection: SettingsSidebarSelection? = .allRules
+
+    private var navigationState: SettingsNavigationState {
+        SettingsNavigationState(
+            configuration: configuration,
+            selection: selection
+        )
+    }
 
     internal var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            List(selection: $selection) {
-                Section("规则") {
-                    navigationRow(.allRules)
-                    navigationRow(.development)
-                    navigationRow(.social)
-                    navigationRow(.finance)
-                }
-
-                Section {
-                    navigationRow(.general)
-                    navigationRow(.about)
-                }
-            }
-            .listStyle(.sidebar)
-            .navigationTitle("LinkFlow")
+            SidebarView(
+                groups: configuration.ruleGroups,
+                selection: $selection
+            )
             .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 260)
         } content: {
             ruleSummary
-                .navigationTitle(selection?.title ?? SettingsWindowSection.allRules.title)
+                .navigationTitle(navigationState.navigationTitle)
                 .navigationSplitViewColumnWidth(min: 280, ideal: 360, max: 460)
         } detail: {
             detailPane
@@ -35,26 +31,21 @@ internal struct SettingsWindow: View {
         .frame(minWidth: 860, idealWidth: 980, minHeight: 560, idealHeight: 640)
     }
 
-    private func navigationRow(_ section: SettingsWindowSection) -> some View {
-        Label(section.title, systemImage: section.systemImageName)
-            .tag(section)
-    }
-
     private var ruleSummary: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(selection?.title ?? SettingsWindowSection.allRules.title)
+                    Text(navigationState.navigationTitle)
                         .font(.system(.title2, design: .rounded))
                         .fontWeight(.semibold)
-                    Text(summarySubtitle)
+                    Text(navigationState.summarySubtitle)
                         .font(.system(.subheadline, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 16)
 
-                Text("\(displayedRules.count)")
+                Text("\(navigationState.displayedRules.count)")
                     .font(.system(.title3, design: .rounded))
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
@@ -62,12 +53,12 @@ internal struct SettingsWindow: View {
 
             Divider()
 
-            if displayedRules.isEmpty {
+            if navigationState.displayedRules.isEmpty {
                 emptyRulesState
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(displayedRules) { rule in
+                        ForEach(navigationState.displayedRules) { rule in
                             ruleRow(rule)
                         }
                     }
@@ -83,10 +74,10 @@ internal struct SettingsWindow: View {
     private var detailPane: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(detailTitle)
+                Text(navigationState.detailTitle)
                     .font(.system(.title2, design: .rounded))
                     .fontWeight(.semibold)
-                Text(detailSubtitle)
+                Text(navigationState.detailSubtitle)
                     .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(.secondary)
             }
@@ -117,74 +108,25 @@ internal struct SettingsWindow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(nsColor: .windowBackgroundColor))
     }
+}
 
-    private var displayedRules: [RoutingRule] {
-        let rules = configuration.rules.sorted { lhs, rhs in
-            lhs.priority < rhs.priority
-        }
-
-        guard let selection else {
-            return rules
-        }
-
-        switch selection {
-        case .allRules:
-            return rules
-        case .development, .social, .finance:
-            return []
-        case .general, .about:
-            return []
-        }
-    }
-
+private extension SettingsWindow {
     private var emptyRulesState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+            Image(systemName: navigationState.emptyStateSymbolName)
                 .font(.system(size: 34, weight: .medium))
                 .foregroundStyle(.secondary)
 
-            Text("暂无规则")
+            Text(navigationState.emptyStateTitle)
                 .font(.system(.headline, design: .rounded))
                 .fontWeight(.semibold)
 
-            Text("规则列表会在后续步骤接入。")
+            Text(navigationState.emptyStateMessage)
                 .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var summarySubtitle: String {
-        switch selection {
-        case .general:
-            return "通用设置"
-        case .about:
-            return "应用信息"
-        default:
-            return "按优先级排序"
-        }
-    }
-
-    private var detailTitle: String {
-        switch selection {
-        case .general:
-            return "通用设置"
-        case .about:
-            return "关于 LinkFlow"
-        default:
-            return "规则详情"
-        }
-    }
-
-    private var detailSubtitle: String {
-        switch selection {
-        case .general:
-            return "当前配置状态"
-        case .about:
-            return "版本与运行信息"
-        default:
-            return "选择规则后显示详情"
-        }
     }
 
     private func ruleRow(_ rule: RoutingRule) -> some View {
@@ -242,48 +184,4 @@ internal struct SettingsWindow: View {
         .padding(12)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
-}
-
-private enum SettingsWindowSection: Hashable {
-    case allRules
-    case development
-    case social
-    case finance
-    case general
-    case about
-
-    var title: String {
-        switch self {
-        case .allRules:
-            return "全部规则"
-        case .development:
-            return "开发"
-        case .social:
-            return "社交"
-        case .finance:
-            return "金融"
-        case .general:
-            return "通用设置"
-        case .about:
-            return "关于"
-        }
-    }
-
-    var systemImageName: String {
-        switch self {
-        case .allRules:
-            return "list.bullet.rectangle"
-        case .development:
-            return "hammer"
-        case .social:
-            return "bubble.left.and.bubble.right"
-        case .finance:
-            return "creditcard"
-        case .general:
-            return "gearshape"
-        case .about:
-            return "info.circle"
-        }
-    }
-
 }

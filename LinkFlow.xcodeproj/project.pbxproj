@@ -44,6 +44,9 @@
 		A100000000000000000000BA /* MenuBarIconState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BC /* MenuBarIconState.swift */; };
 		A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BD /* MenuBarIconStateTests.swift */; };
 		A100000000000000000000BE /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000BF /* SettingsWindow.swift */; };
+		A100000000000000000000C1 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C2 /* SidebarView.swift */; };
+		A100000000000000000000C3 /* SettingsNavigationState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C4 /* SettingsNavigationState.swift */; };
+		A100000000000000000000C5 /* SettingsNavigationStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C6 /* SettingsNavigationStateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +101,9 @@
 		A100000000000000000000BC /* MenuBarIconState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconState.swift; sourceTree = "<group>"; };
 		A100000000000000000000BD /* MenuBarIconStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconStateTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000BF /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		A100000000000000000000C2 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		A100000000000000000000C4 /* SettingsNavigationState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsNavigationState.swift; sourceTree = "<group>"; };
+		A100000000000000000000C6 /* SettingsNavigationStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsNavigationStateTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -211,6 +217,8 @@
 		A100000000000000000000C0 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000C4 /* SettingsNavigationState.swift */,
+				A100000000000000000000C2 /* SidebarView.swift */,
 				A100000000000000000000BF /* SettingsWindow.swift */,
 			);
 			path = Settings;
@@ -240,6 +248,7 @@
 				A100000000000000000000A6 /* DefaultBrowserManagerTests.swift */,
 				A100000000000000000000B2 /* LaunchAtLoginManagerTests.swift */,
 				A100000000000000000000BD /* MenuBarIconStateTests.swift */,
+				A100000000000000000000C6 /* SettingsNavigationStateTests.swift */,
 				A100000000000000000000A8 /* SerialURLProcessorTests.swift */,
 			);
 			path = LinkFlowTests;
@@ -351,6 +360,8 @@
 				A100000000000000000000BA /* MenuBarIconState.swift in Sources */,
 				A100000000000000000000B4 /* MenuBarView.swift in Sources */,
 				A100000000000000000000B5 /* RecentURLRow.swift in Sources */,
+				A100000000000000000000C3 /* SettingsNavigationState.swift in Sources */,
+				A100000000000000000000C1 /* SidebarView.swift in Sources */,
 				A100000000000000000000BE /* SettingsWindow.swift in Sources */,
 				A10000000000000000000012 /* URLParser.swift in Sources */,
 				A10000000000000000000013 /* ParsedURL.swift in Sources */,
@@ -388,6 +399,7 @@
 				A100000000000000000000A7 /* DefaultBrowserManagerTests.swift in Sources */,
 				A100000000000000000000B3 /* LaunchAtLoginManagerTests.swift in Sources */,
 				A100000000000000000000BB /* MenuBarIconStateTests.swift in Sources */,
+				A100000000000000000000C5 /* SettingsNavigationStateTests.swift in Sources */,
 				A100000000000000000000A9 /* SerialURLProcessorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

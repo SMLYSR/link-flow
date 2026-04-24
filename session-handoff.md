@@ -8,35 +8,36 @@
 - **p1-001 ~ p1-012**：前序功能保持 `passing`。
 - **p2-001 ~ p2-005**：保持 `passing`。
 - **p3-101 ~ p3-103**：保持 `passing`。
-- **p3-201 NavigationSplitView 配置窗口布局**：已完成并标记 `passing`。
-  - 新增 `LinkFlow/Views/Settings/SettingsWindow.swift`，使用 SwiftUI `NavigationSplitView(columnVisibility:)` 搭建三栏配置窗口骨架。
-  - 侧边栏静态呈现「全部规则 / 开发 / 社交 / 金融 / 通用设置 / 关于」，为后续 `p3-202` 留出真实侧边栏实现空间。
-  - 中间栏按现有 `AppConfiguration.rules` 展示规则摘要或空状态；详情栏展示当前拦截、Fallback、最近记录等只读状态，不提前实现 CRUD、拖拽或编辑器。
-  - `LinkFlow/App/LinkFlowApp.swift` 的 `Settings` scene 已接入 `SettingsWindowContainer`，从 `AppDelegate.currentConfiguration` 渲染配置窗口。
-  - `LinkFlow.xcodeproj/project.pbxproj` 新增 Views/Settings 分组，并将 `SettingsWindow.swift` 加入 app target。
-- **Lint 验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 37 个 Swift 文件，0 violations。
+- **p3-201 NavigationSplitView 配置窗口布局**：保持 `passing`。
+- **p3-202 侧边栏导航（SidebarView）**：已完成并标记 `passing`。
+  - 新增 `LinkFlow/Views/Settings/SidebarView.swift`，把设置窗口左栏拆成独立侧边栏组件，使用 `List(selection:)` 呈现「全部规则 / 自定义分组 / 通用设置 / 关于」。
+  - 新增 `LinkFlow/Views/Settings/SettingsNavigationState.swift`，集中管理导航选择对应的中栏标题、副标题、详情标题、空状态和分组规则过滤逻辑。
+  - `LinkFlow/Views/Settings/SettingsWindow.swift` 改为消费 `SettingsNavigationState`，从 `AppConfiguration.ruleGroups` 动态渲染自定义分组，并在切换选择时更新中栏/详情栏内容。
+  - 新增 `LinkFlowTests/SettingsNavigationStateTests.swift`，覆盖全部规则排序、自定义分组过滤、通用设置/关于占位态三类导航切换行为。
+  - `LinkFlow.xcodeproj/project.pbxproj` 已把 `SidebarView.swift`、`SettingsNavigationState.swift`、`SettingsNavigationStateTests.swift` 加入对应 targets。
+- **Lint 验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 40 个 Swift 文件，0 violations。
 - **构建验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData` 通过。
-- **完整测试验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData` 通过，68 tests、0 failures。
-- **清洁构建验证**：`bash init.sh` 通过，`xcodebuild clean build` 成功，Universal Binary 验证通过 `arm64 + x86_64`。
-- **启动验证**：`/usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app` 启动成功，`pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow'` 确认调试版进程运行；`/usr/bin/log show --last 20s --info --predicate 'subsystem == "com.linkflow.app"'` 仅见 Apple Event 注册与默认浏览器引导日志，无 LinkFlow 错误日志。
-- **截图验证**：重新通过 Computer Use 访问 `LinkFlow` 成功，窗口标题为「全部规则」，截图与可访问性树均确认三栏 `SidebarNavigationSplitView` 正常显示：左侧 Sidebar、中间规则摘要、右侧规则详情。
+- **完整测试验证**：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination platform=macOS -derivedDataPath .build/DerivedData` 通过，71 tests、0 failures；新增 `SettingsNavigationStateTests` 3/3 通过。
+- **清洁起点验证**：本轮开始前 `bash init.sh` 通过，确认依赖解析、`swiftlint`、`xcodebuild clean build`、Universal Binary 检查均成功。
+- **启动验证**：`/usr/bin/open -n .build/DerivedData/Build/Products/Debug/LinkFlow.app` 启动成功，`pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow'` 可见调试版进程。
 
 ## 剩余工作
 
-- **Phase 3**：下一步应继续 `p3-202 侧边栏导航（SidebarView）`。
+- **Phase 3**：下一步应继续 `p3-203 规则卡片（RuleCardView）`。
 - **Phase 4**：尚未开始；继续遵守一次只推进一个功能。
 
 ## 决策记录
 
-- 本轮只推进 `p3-201`，没有实现侧边栏 CRUD、规则卡片、规则列表拖拽、规则编辑器、通用设置页或关于页的完整行为。
-- `SettingsWindow.swift` 内的分组导航是布局占位；当前 `RoutingRule` 还没有分组字段，所以开发/社交/金融分组暂时显示空状态，避免提前改动数据模型。
-- 继续遵守 Views 层边界：配置窗口只使用 SwiftUI 与现有模型，不直接调用 NSWorkspace、Process 或 Launch Services。
-- 本机仍没有有效 Apple Development codesigning identity。Debug 构建由 Xcode 使用 ad-hoc "Sign to Run Locally" 签名；后续分发/严格 Hardened Runtime 实签前需要配置证书。
+- 本轮只推进 `p3-202`，没有提前实现规则卡片、拖拽排序、编辑器、分组 CRUD、通用设置页或关于页的完整内容。
+- 侧边栏自定义分组直接复用现有 `AppConfiguration.ruleGroups` + `RuleGroup.ruleIds`，不新增数据模型字段，也不提前修改规则编辑流。
+- 把“导航选择对应哪些中栏/右栏内容”的判断抽到 `SettingsNavigationState`，以便在不依赖 UI 自动化的情况下用单元测试稳定验证切换逻辑。
 
 ## 修改文件
 
-- `LinkFlow/App/LinkFlowApp.swift`
+- `LinkFlow/Views/Settings/SidebarView.swift`
+- `LinkFlow/Views/Settings/SettingsNavigationState.swift`
 - `LinkFlow/Views/Settings/SettingsWindow.swift`
+- `LinkFlowTests/SettingsNavigationStateTests.swift`
 - `LinkFlow.xcodeproj/project.pbxproj`
 - `feature_list.json`
 - `session-handoff.md`
@@ -44,10 +45,10 @@
 ## 阻塞点
 
 - 无当前开发阻塞。
-- 物理 `screencapture` 仍会截到 Codex 前台窗口；但 Computer Use 已成功 Raise 并直接捕获 LinkFlow Settings 窗口截图，可作为本轮 UI 验证证据。
+- 本机对菜单栏应用的 Computer Use / Apple Event UI 自动化在尝试抓取 `LinkFlow` 设置窗口时持续返回超时，因此本轮“点击导航项切换详情区内容”的证据主要来自 `SettingsNavigationStateTests` 自动化测试，而不是可访问性点击录制。
 
 ## 下一步最佳动作
 
-- **最高优先级未完成功能**：`p3-202` 侧边栏导航（SidebarView）。
-- **为什么它是下一步**：`p3-201` 已提供 SettingsWindow 三栏骨架，下一步可以把静态侧边栏拆成独立 `SidebarView` 并接入真实选择状态。
-- **这一步中哪些东西不要动**：仍不要提前实现规则卡片、拖拽排序、编辑器、正则实时验证或分组 CRUD。
+- **最高优先级未完成功能**：`p3-203` 规则卡片（`RuleCardView`）。
+- **为什么它是下一步**：`p3-202` 已经把左栏导航和中/右栏切换骨架跑通，下一步可以把中栏里的规则摘要替换成真正的卡片视图。
+- **这一步中哪些东西不要动**：仍不要提前实现拖拽排序、完整编辑器、正则实时验证或分组 CRUD。

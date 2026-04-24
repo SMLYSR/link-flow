@@ -1,0 +1,87 @@
+import XCTest
+@testable import LinkFlow
+
+final class SettingsNavigationStateTests: XCTestCase {
+    func testAllRulesSelectionShowsSortedRulesAndRuleTitles() {
+        let firstRule = RoutingRule(
+            name: "Later",
+            matchMode: .prefix,
+            pattern: "https://b.example.com",
+            targetBrowserId: "com.apple.Safari",
+            priority: 20
+        )
+        let secondRule = RoutingRule(
+            name: "Earlier",
+            matchMode: .prefix,
+            pattern: "https://a.example.com",
+            targetBrowserId: "com.google.Chrome",
+            priority: 10
+        )
+        let state = SettingsNavigationState(
+            configuration: AppConfiguration(rules: [firstRule, secondRule]),
+            selection: .allRules
+        )
+
+        XCTAssertEqual(state.navigationTitle, "全部规则")
+        XCTAssertEqual(state.summarySubtitle, "按优先级排序")
+        XCTAssertEqual(state.displayedRules.map(\.name), ["Earlier", "Later"])
+        XCTAssertEqual(state.detailTitle, "规则详情")
+    }
+
+    func testGroupSelectionFiltersRulesAndUsesGroupLabels() {
+        let groupedRule = RoutingRule(
+            name: "GitHub",
+            matchMode: .prefix,
+            pattern: "https://github.com",
+            targetBrowserId: "com.google.Chrome",
+            priority: 1
+        )
+        let otherRule = RoutingRule(
+            name: "Docs",
+            matchMode: .prefix,
+            pattern: "https://developer.apple.com",
+            targetBrowserId: "com.apple.Safari",
+            priority: 2
+        )
+        let group = RuleGroup(
+            name: "开发",
+            ruleIds: [groupedRule.id],
+            icon: "hammer"
+        )
+        let state = SettingsNavigationState(
+            configuration: AppConfiguration(
+                rules: [groupedRule, otherRule],
+                ruleGroups: [group]
+            ),
+            selection: .group(group.id)
+        )
+
+        XCTAssertEqual(state.navigationTitle, "开发")
+        XCTAssertEqual(state.summarySubtitle, "此分组中的规则")
+        XCTAssertEqual(state.detailTitle, "开发")
+        XCTAssertEqual(state.detailSubtitle, "分组导航已生效")
+        XCTAssertEqual(state.emptyStateSymbolName, "hammer")
+        XCTAssertEqual(state.displayedRules.map(\.name), ["GitHub"])
+    }
+
+    func testGeneralAndAboutSelectionsUseDedicatedPlaceholders() {
+        let generalState = SettingsNavigationState(
+            configuration: AppConfiguration(),
+            selection: .general
+        )
+        let aboutState = SettingsNavigationState(
+            configuration: AppConfiguration(),
+            selection: .about
+        )
+
+        XCTAssertEqual(generalState.navigationTitle, "通用设置")
+        XCTAssertEqual(generalState.emptyStateTitle, "通用设置即将接入")
+        XCTAssertEqual(generalState.emptyStateSymbolName, "slider.horizontal.3")
+        XCTAssertEqual(generalState.displayedRules.count, 0)
+
+        XCTAssertEqual(aboutState.navigationTitle, "关于")
+        XCTAssertEqual(aboutState.detailTitle, "关于 LinkFlow")
+        XCTAssertEqual(aboutState.emptyStateTitle, "关于页即将接入")
+        XCTAssertEqual(aboutState.emptyStateSymbolName, "info.circle")
+    }
+}
