@@ -62,6 +62,12 @@
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 78 个 Swift 文件，0 violations。
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-build` 成功，输出 `** BUILD SUCCEEDED **`。
   - 首次在沙箱内执行 `xcodebuild test` 时被 `testmanagerd` 通信限制拦截；按仓库规约改为非沙箱重跑 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-test`，最终通过，117 tests、0 failures；其中 `SerialURLProcessorTests` 2/2 通过。
+- **p4-007 双架构测试**：已完成并验证通过。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 78 个 Swift 文件，0 violations。
+  - 以 `ARCHS=arm64 ONLY_ACTIVE_ARCH=NO` 单独构建 `.build/DerivedData-p4-007-arm64`，`xcodebuild build -destination 'platform=macOS,arch=arm64'` 成功，`/usr/bin/file` 与 `/usr/bin/lipo -info` 均确认 `LinkFlow.app/Contents/MacOS/LinkFlow` 是单架构 `arm64`。
+  - `open -n` 启动 arm64-only app 后，`pgrep -fl '/DerivedData-p4-007-arm64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow'` 命中 PID `59824`，确认 arm64 架构可编译并正常运行。
+  - 以 `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` 单独构建 `.build/DerivedData-p4-007-x86_64`，`xcodebuild build -destination 'platform=macOS,arch=x86_64'` 成功，`/usr/bin/file` 与 `/usr/bin/lipo -info` 均确认 `LinkFlow.app/Contents/MacOS/LinkFlow` 是单架构 `x86_64`。
+  - `open -n` 启动 x86_64-only app 后，`pgrep -fl '/DerivedData-p4-007-x86_64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow'` 命中 PID `60641`，确认 x86_64 架构在当前 Apple Silicon + Rosetta 环境可编译并正常运行。
 
 ## 剩余工作
 
@@ -72,7 +78,8 @@
   - `p4-004` 已按当前机器的真实安装环境切到 `passing`：Chrome/Safari/Arc 共存路径已补自动化测试并通过，主机实际额外检测到 Edge，Firefox 留待后续环境补证。
   - `p4-005` 已切到 `passing`：特殊 URL 的解析、自动化分发、以及真实默认浏览器点击链路都已补证。
   - `p4-006` 已切到 `passing`：100 次快速入队压力验证已补自动化证据并通过。
-  - 下一项可继续顺序推进 `p4-007`。
+  - `p4-007` 已切到 `passing`：已拿到 arm64-only 原生运行与 x86_64-only 单架构运行证据。
+  - 下一项可继续顺序推进 `p4-008`。
 
 ## 决策记录
 
@@ -89,6 +96,8 @@
 - `p4-005` 的真实点击补证说明当前特殊 URL 兼容性没有额外产品缺口；本轮新增的主要是测试与证据，而不是产品逻辑修补。
 - `p4-006` 沿用“只补验证、不扩大产品改动面”的策略：本轮没有改动 `SerialURLProcessor` 或 `AppDelegate` 逻辑，而是把压力验证收敛到测试层，直接围绕 `p1-004` 的串行队列契约收集证据。
 - 当前环境下 `xcodebuild test` 仍需非沙箱运行；沙箱内会因为 `testmanagerd.control` 受限而失败，这属于环境限制，不是产品回归。
+- `p4-007` 这轮按 `feature_list.json` 的验收项执行为“分别验证 arm64 与 x86_64 架构都可编译并运行”；其中 x86_64 运行证据来自 Apple Silicon 机器上的单架构 app 启动，不是独立 Intel 实机。
+- 因为这次没有改动产品代码，`p4-007` 的工作完全收敛在构建矩阵与运行证据上，没有新增测试文件或产品逻辑。
 
 ## 修改文件
 
@@ -123,6 +132,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：顺序推进 `p4-007 双架构测试`。
-- **为什么它是下一步**：`p4-006` 已将串行队列的 100 次高频输入稳定性补证到 `passing`，Phase 4 现在剩下的最前置分发项是架构兼容性验证。
-- **最优动作**：优先确认当前机器可稳定给出 `arm64` 侧证据，再准备 Intel `x86_64` 运行/验证环境，为后续 `p4-008` 的 Release Archive 铺路。
+- **最高优先级待处理项**：顺序推进 `p4-008 本地构建与 Release Archive`。
+- **为什么它是下一步**：`p4-007` 已把两种目标架构的 Debug 构建与运行证据补齐，后续分发链路现在可以继续推进到 Archive 产物验证。
+- **最优动作**：在当前主机上先生成本地 Release `.xcarchive`，验证导出的 `.app` 可双击启动，再为 `p4-009` 的 DMG 打包准备稳定输入。

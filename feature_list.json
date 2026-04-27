@@ -967,13 +967,19 @@
       "area": "testing",
       "title": "双架构测试",
       "user_visible_behavior": "Apple Silicon (M1-M4) + Intel Mac 两平台验证通过。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "arm64 架构编译运行正常",
         "x86_64 架构编译运行正常"
       ],
-      "evidence": [],
-      "notes": "需要两种架构的测试设备。"
+      "evidence": [
+        "2026-04-27: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 78 个 Swift 文件，0 violations。",
+        "2026-04-27: 使用 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData-p4-007-arm64 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 成功构建 arm64-only Debug app，输出 ** BUILD SUCCEEDED **；/usr/bin/file 与 /usr/bin/lipo -info 均确认 .build/DerivedData-p4-007-arm64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow 为单架构 arm64。",
+        "2026-04-27: /usr/bin/open -n .build/DerivedData-p4-007-arm64/Build/Products/Debug/LinkFlow.app 后，pgrep -fl '/DerivedData-p4-007-arm64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow' 命中 PID 59824，确认 arm64-only app 可启动并保持运行。",
+        "2026-04-27: 使用 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS,arch=x86_64' -derivedDataPath .build/DerivedData-p4-007-x86_64 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 成功构建 x86_64-only Debug app，输出 ** BUILD SUCCEEDED **；/usr/bin/file 与 /usr/bin/lipo -info 均确认 .build/DerivedData-p4-007-x86_64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow 为单架构 x86_64。",
+        "2026-04-27: /usr/bin/open -n .build/DerivedData-p4-007-x86_64/Build/Products/Debug/LinkFlow.app 后，pgrep -fl '/DerivedData-p4-007-x86_64/Build/Products/Debug/LinkFlow.app/Contents/MacOS/LinkFlow' 命中 PID 60641，确认 x86_64-only app 在当前 Apple Silicon + Rosetta 环境可启动并保持运行。"
+      ],
+      "notes": "当前证据覆盖 arm64 原生运行与 x86_64 单架构运行；x86_64 运行验证基于 Apple Silicon 的 Rosetta，不是独立 Intel 实机。"
     },
     {
       "id": "p4-008",
