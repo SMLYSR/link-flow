@@ -50,7 +50,7 @@ internal struct RuleCardView: View {
 
 private extension RuleCardView {
     var headerRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DesignTokens.spacingMD) {
+        HStack(alignment: .top, spacing: DesignTokens.spacingMD) {
             if showsDragHandle {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 13, weight: .semibold))
@@ -58,27 +58,17 @@ private extension RuleCardView {
                     .help("拖拽调整规则优先级")
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(viewModel.title)
                     .font(.system(.headline, design: .rounded))
                     .fontWeight(.semibold)
                     .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: DesignTokens.spacingSM) {
-                    capsuleLabel(
-                        text: viewModel.matchModeLabel,
-                        systemImage: "line.3.horizontal.decrease.circle"
-                    )
-                    capsuleLabel(
-                        text: viewModel.priorityText,
-                        systemImage: "number"
-                    )
-                    capsuleLabel(
-                        text: viewModel.statusText,
-                        systemImage: viewModel.statusSymbolName
-                    )
-                }
+                capsuleCluster
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Spacer(minLength: DesignTokens.spacingMD)
 
@@ -96,6 +86,7 @@ private extension RuleCardView {
             .labelsHidden()
             .help(rule.isEnabled ? "停用这条规则" : "启用这条规则")
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     var detailsRow: some View {
@@ -113,12 +104,64 @@ private extension RuleCardView {
         }
     }
 
+    var capsuleCluster: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: DesignTokens.spacingSM) {
+                capsuleItems
+            }
+
+            VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
+                HStack(spacing: DesignTokens.spacingSM) {
+                    capsuleLabel(
+                        text: viewModel.matchModeLabel,
+                        systemImage: "line.3.horizontal.decrease.circle"
+                    )
+                    capsuleLabel(
+                        text: viewModel.priorityText,
+                        systemImage: "number"
+                    )
+                }
+
+                capsuleLabel(
+                    text: viewModel.statusText,
+                    systemImage: viewModel.statusSymbolName
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    var capsuleItems: some View {
+        capsuleLabel(
+            text: viewModel.matchModeLabel,
+            systemImage: "line.3.horizontal.decrease.circle"
+        )
+        capsuleLabel(
+            text: viewModel.priorityText,
+            systemImage: "number"
+        )
+        capsuleLabel(
+            text: viewModel.statusText,
+            systemImage: viewModel.statusSymbolName
+        )
+    }
+
     func capsuleLabel(text: String, systemImage: String) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.system(.caption, design: .rounded))
-            .linkFlowMonochromeSymbol(.secondary)
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.system(size: 11, weight: .semibold))
+                .linkFlowMonochromeSymbol(.secondary)
+
+            Text(text)
+                .font(.system(.caption, design: .rounded))
+                .fontWeight(.medium)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
             .padding(.horizontal, DesignTokens.spacingSM)
             .padding(.vertical, 5)
+            .fixedSize(horizontal: true, vertical: true)
+            .layoutPriority(1)
             .background(
                 Capsule()
                     .fill(Color.linkFlowCardBackground)
@@ -126,7 +169,7 @@ private extension RuleCardView {
     }
 
     func metadataRow(title: String, value: String, systemImage: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             Label(title, systemImage: systemImage)
                 .font(.system(.caption, design: .rounded))
                 .linkFlowMonochromeSymbol(.secondary)
@@ -139,7 +182,9 @@ private extension RuleCardView {
                         : .system(.callout, design: .rounded)
                 )
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         }
     }

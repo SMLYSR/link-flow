@@ -60,6 +60,18 @@ final class LaunchAtLoginManagerTests: XCTestCase {
         XCTAssertTrue(resolution.requiresSystemSettingsApproval)
     }
 
+    func testSetEnabledRegistersServiceWhenStatusIsNotFound() throws {
+        let service = StubLaunchAtLoginService(status: .notFound)
+        let manager = LaunchAtLoginManager(service: service)
+
+        let resolution = try manager.setEnabled(true)
+
+        XCTAssertEqual(service.registerCallCount, 1)
+        XCTAssertEqual(service.unregisterCallCount, 0)
+        XCTAssertEqual(resolution.status, .enabled)
+        XCTAssertTrue(resolution.isEnabled)
+    }
+
     func testSetEnabledCanDisableApprovalPendingService() throws {
         let service = StubLaunchAtLoginService(status: .requiresApproval)
         let manager = LaunchAtLoginManager(service: service)

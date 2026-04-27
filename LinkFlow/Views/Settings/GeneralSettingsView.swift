@@ -9,6 +9,7 @@ internal struct GeneralSettingsView: View {
     @Binding internal var draft: GeneralSettingsDraft
     internal let isSavingSettings: Bool
     internal let settingsErrorMessage: String?
+    internal let settingsStatusMessage: String?
     internal let isUpdatingLaunchAtLogin: Bool
     internal let launchAtLoginErrorMessage: String?
     internal let onSave: () -> Void
@@ -224,6 +225,12 @@ private extension GeneralSettingsView {
                 Text(settingsErrorMessage)
                     .font(.system(.footnote, design: .rounded))
                     .foregroundStyle(.red)
+            }
+
+            if let settingsStatusMessage, !settingsStatusMessage.isEmpty {
+                Text(settingsStatusMessage)
+                    .font(.system(.footnote, design: .rounded))
+                    .foregroundStyle(.green)
             }
 
             HStack {

@@ -117,22 +117,74 @@ final class SettingsNavigationStateTests: XCTestCase {
         XCTAssertEqual(currentSelection, .group(group.id))
     }
 
-    func testSettingsSelectionsPreferDoubleColumnWhileRuleSelectionsKeepThreeColumns() {
+    func testSettingsSelectionsUseTwoColumnLayoutWhileRuleSelectionsKeepThreeColumns() {
         XCTAssertEqual(
-            SettingsWindow.preferredColumnVisibility(for: .general),
-            .doubleColumn
+            SettingsWindow.usesSettingsDetailLayout(for: .general),
+            true
         )
         XCTAssertEqual(
-            SettingsWindow.preferredColumnVisibility(for: .about),
-            .doubleColumn
+            SettingsWindow.usesSettingsDetailLayout(for: .about),
+            true
         )
         XCTAssertEqual(
-            SettingsWindow.preferredColumnVisibility(for: .allRules),
-            .all
+            SettingsWindow.usesSettingsDetailLayout(for: .allRules),
+            false
         )
         XCTAssertEqual(
-            SettingsWindow.preferredColumnVisibility(for: .group(UUID())),
-            .all
+            SettingsWindow.usesSettingsDetailLayout(for: .group(UUID())),
+            false
         )
+    }
+
+    func testRuleLayoutMetricsExpandForLongerRuleContentAndKeepWindowWiderThanColumns() {
+        let shortRule = RoutingRule(
+            name: "GitHub",
+            matchMode: .prefix,
+            pattern: "https://github.com",
+            targetBrowserId: "com.google.Chrome",
+            priority: 1
+        )
+        let longRule = RoutingRule(
+            name: "Enterprise Dashboard For Very Long Internal Workspace Name",
+            matchMode: .prefix,
+            pattern: "https://intranet.example.com/teams/platform/observability/releases/very-long-path-segment",
+            targetBrowserId: "com.google.Chrome",
+            targetProfileId: "Workspace Profile With A Long Name",
+            priority: 1
+        )
+        let browsers = [
+            DetectedBrowser(
+                id: "com.google.Chrome",
+                name: "Google Chrome For Enterprise",
+                path: URL(fileURLWithPath: "/Applications/Google Chrome.app"),
+                profiles: [
+                    BrowserProfile(
+                        id: "Profile 1",
+                        displayName: "Workspace Profile With A Long Name",
+                        isDefault: false
+                    )
+                ]
+            )
+        ]
+        let shortMetrics = SettingsWindow.layoutMetrics(
+            configuration: AppConfiguration(rules: [shortRule]),
+            selection: .allRules,
+            availableBrowsers: browsers
+        )
+        let longMetrics = SettingsWindow.layoutMetrics(
+            configuration: AppConfiguration(rules: [longRule]),
+            selection: .allRules,
+            availableBrowsers: browsers
+        )
+
+        XCTAssertGreaterThanOrEqual(
+            longMetrics.rulesWindowMinWidth,
+            longMetrics.sidebarMinWidth + longMetrics.summaryMinWidth + longMetrics.detailMinWidth
+        )
+        XCTAssertGreaterThanOrEqual(longMetrics.summaryMinWidth, 500)
+        XCTAssertGreaterThanOrEqual(longMetrics.summaryIdealWidth, 520)
+        XCTAssertGreaterThan(longMetrics.summaryIdealWidth, shortMetrics.summaryIdealWidth)
+        XCTAssertGreaterThanOrEqual(longMetrics.detailIdealWidth, shortMetrics.detailIdealWidth)
+        XCTAssertGreaterThan(longMetrics.rulesWindowIdealWidth, shortMetrics.rulesWindowIdealWidth)
     }
 }

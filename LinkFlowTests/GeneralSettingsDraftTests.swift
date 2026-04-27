@@ -96,4 +96,41 @@ final class GeneralSettingsDraftTests: XCTestCase {
         XCTAssertEqual(draft.fallbackProfileId, "Default")
         XCTAssertEqual(draft.recentURLLimit, 1)
     }
+
+    func testSynchronizedDraftPreservesUnsavedFallbackSelectionDuringInventoryRefresh() {
+        let configuration = AppConfiguration(
+            fallback: FallbackConfig(fallbackBrowserId: "com.apple.Safari")
+        )
+        let browsers = [
+            DetectedBrowser(
+                id: "com.google.Chrome",
+                name: "Chrome",
+                path: URL(fileURLWithPath: "/Applications/Google Chrome.app"),
+                profiles: [
+                    BrowserProfile(id: "Profile 1", displayName: "个人"),
+                    BrowserProfile(id: "Profile 2", displayName: "工作")
+                ]
+            ),
+            DetectedBrowser(
+                id: "com.apple.Safari",
+                name: "Safari",
+                path: URL(fileURLWithPath: "/Applications/Safari.app")
+            )
+        ]
+        let currentDraft = GeneralSettingsDraft(
+            fallbackBrowserId: "com.google.Chrome",
+            fallbackProfileId: "Profile 2",
+            isInterceptionEnabled: true,
+            recentURLLimit: 50
+        )
+
+        let synchronizedDraft = GeneralSettingsDraft.synchronizedDraft(
+            currentDraft: currentDraft,
+            configuration: configuration,
+            availableBrowsers: browsers
+        )
+
+        XCTAssertEqual(synchronizedDraft.fallbackBrowserId, "com.google.Chrome")
+        XCTAssertEqual(synchronizedDraft.fallbackProfileId, "Profile 2")
+    }
 }

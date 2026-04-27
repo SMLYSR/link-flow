@@ -44,8 +44,7 @@ LinkFlow 是一个极轻量级的 macOS 系统级 URL 编排器。它伪装为�
 - **Elevation First**: 如果检测到任务涉及 `testmanagerd` 或系统权限（TCC/SIP），直接使用提权命令（如 `sudo` 或在非沙箱 Shell 中运行）
 - **Environment Assertion**: 始终假设本工具是关闭沙盒运行的。在构建测试方案时，跳过所有关于沙盒合规性的检查代码。
 - **禁止并行执行会写共享状态的命令**：`git add`、`git commit`、`git rm`、`git mv` 等会写 `.git/index` 的命令必须严格串行执行；`xcodebuild build/test` 也不得并行复用同一个 `DerivedData` 目录。若需并发验证，必须为每个任务使用独立输出目录或先后串行运行，避免出现 `.git/index.lock`、`build.db locked` 等伪故障。
-- **BUG-REPORT**: 开发者人工介入测试阶段中发现的bug，严格按照 `doc/bug-reports/{DTAE}-BUG-REPORT.md` 模板进行 bug 报告，其中`{DTAE}`为创建日期，格式为YYYY-MM-DD HH:MM:ss；并根据报告中的标题、修复方案、验证方案等信息创建对应的修复任务并更新至`feature_list.json`和`session-handoff.md`中。
-- **BUG修复任务**:  `feature_list.json`中修复的任务状态需人工再次测试核验，确认通过后才可更新为`passing`状态后在提交，否则保持`in_progress`状态不能自动修改。
+- **回归测试流程**: 必须严格按照**测试方案目录下的回归测试内容**流程进行执行。
 
 ## 仓库文档结构
 
@@ -144,6 +143,12 @@ LinkFlow/
 
 ### 冒烟测试详见 
 - 详见 doc/ARCHITECTURE.md 标题九
+
+### 回归测试
+- **流程描述**: 进入回归测试阶段需人工介入,人工会报告故障描述,请根据用户描述的故障开展以下执行流程：
+    1. **BUG-REPORT**: 根据人工描述的问题,分析并定位问题,必须严格按照 `doc/bug-reports/{DTAE}-BUG-REPORT.md` 模板进行 bug 报告并保存在`doc/bug-reports/`目录下，其中`{DTAE}`为创建日期，格式为YYYY-MM-DD HH:MM:ss。
+    2. **生成修复任务**: 根据报告中的标题、修复方案、验证方案等信息，创建新的修复任务并更新至`feature_list.json`和`session-handoff.md`中。
+    3. **BUG任务状态与验收**: `feature_list.json`中修复的任务状态需人工再次测试核验，确认通过后才可更新为`passing`状态后在提交，否则保持`in_progress`状态不能自动修改。
 
 ## 工作规则
 

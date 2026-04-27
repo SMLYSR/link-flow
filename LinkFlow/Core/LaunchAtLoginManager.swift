@@ -42,7 +42,8 @@ internal final class LaunchAtLoginManager {
         let currentResolution = checkStatus()
 
         if isEnabled {
-            guard currentResolution.status == .notRegistered else {
+            guard currentResolution.status == .notRegistered
+                || currentResolution.status == .notFound else {
                 return currentResolution
             }
 

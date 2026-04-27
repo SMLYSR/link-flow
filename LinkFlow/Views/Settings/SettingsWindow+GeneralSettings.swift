@@ -92,6 +92,7 @@ extension SettingsWindow {
         guard selection == .general else {
             generalSettingsDraft = nil
             generalSettingsErrorMessage = nil
+            generalSettingsStatusMessage = nil
             launchAtLoginErrorMessage = nil
             return false
         }
@@ -102,13 +103,14 @@ extension SettingsWindow {
         groupEditorDraft = nil
         groupEditorErrorMessage = nil
 
-        let draft = GeneralSettingsDraft.makeDraft(
+        let synchronizedDraft = GeneralSettingsDraft.synchronizedDraft(
+            currentDraft: generalSettingsDraft,
             configuration: configuration,
             availableBrowsers: availableBrowsers
         )
 
-        if generalSettingsDraft != draft {
-            generalSettingsDraft = draft
+        if generalSettingsDraft != synchronizedDraft {
+            generalSettingsDraft = synchronizedDraft
         }
 
         return true
@@ -121,6 +123,7 @@ extension SettingsWindow {
 
         isSavingGeneralSettings = true
         generalSettingsErrorMessage = nil
+        generalSettingsStatusMessage = nil
 
         onSaveGeneralSettings(generalSettingsDraft) { result in
             isSavingGeneralSettings = false
@@ -131,6 +134,7 @@ extension SettingsWindow {
                     configuration: configuration,
                     availableBrowsers: availableBrowsers
                 )
+                generalSettingsStatusMessage = "设置已保存。"
             case let .failure(error):
                 generalSettingsErrorMessage = saveErrorMessage(for: error)
             }

@@ -5,6 +5,43 @@
 
 ## 完成并验证了什么
 
+- **p4-012 规则设置页三栏宽度失衡导致中间规则列被压缩**：代码修复已完成，并已通过用户人工复测。
+  - 已新增 `doc/bug-reports/2026-04-27-rules-three-column-width-compression/BUG_REPORT.md`，记录用户截图、复现路径、根因和修复方案。
+  - `LinkFlow/Views/Settings/SettingsWindow.swift` 现已把规则页列宽从固定值改为内容感知策略：sidebar 按分组名称长度估算，规则摘要列按规则标题 / 匹配串 / 目标文本长度估算，右侧编辑列按浏览器、Profile、分组等候选文本估算。
+  - 同一改动还把规则页窗口 `minWidth` / `idealWidth` 与三列宽度联动，避免再出现“窗口最小宽度小于三列最小宽度总和”导致系统强压中间列的情况。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 已新增 `testRuleLayoutMetricsExpandForLongerRuleContentAndKeepWindowWiderThanColumns`，验证长内容会得到更宽的列宽，且规则页窗口最小宽度不再小于三列下限总和。
+  - 用户后续再次手测补充说明：即使列宽策略已变，`全部规则` 页面仍然挤压错位。继续排查后确认更深层根因在 `LinkFlow/App/SettingsWindowPresenter.swift`：窗口 controller 仍硬编码 `setContentSize(980x640)` 与 `minSize(860x560)`，把设置窗口锁在旧窄尺寸。
+  - `LinkFlow/App/SettingsWindowPresenter.swift` 现已改为在创建窗口和每次 `show()` 前，根据当前规则页布局动态计算并应用 `contentSize` / `minSize`；如果现有窗口宽度不够，会主动扩宽，而不会继续让旧窗口尺寸压窄 `全部规则` 页面。
+  - `LinkFlowTests/SettingsWindowPresenterTests.swift` 已新增 `testPresenterExpandsWindowToRequiredMinimumSizeOnShow` 与 `testPresenterDoesNotShrinkExistingLargeWindowOnShow`，覆盖“窗口会扩到安全宽度”和“不会把已放大的窗口缩回去”两条行为。
+  - 用户随后再次反馈“效果和刚才一样”。继续排查后确认剩余问题不只在窗口层：规则页 split view 仍默认把过多宽度给右侧编辑列，中间 summary 列保底不够；同时 `RuleCardView` 的状态胶囊在窄列下会被默认 `Label` 排版挤成竖向折行。
+  - `LinkFlow/Views/Settings/SettingsWindowLayoutMetrics.swift` 与 `SettingsWindow+Layout.swift` 现已进一步提高规则 summary 列 `min/ideal` 宽度，降低 detail 列默认贪婪度，并在 content / detail pane 自身施加一致的 `minWidth` / `idealWidth` 约束，避免 split view 继续压缩中间规则列。
+  - `LinkFlow/Views/Settings/RuleCardView.swift` 现已把状态胶囊改成不可折行的自定义 `HStack` 文本布局，同时允许标题与元数据在必要时垂直展开，直接修复截图里“前缀 / 已启用被竖着挤开”的错位表现。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 在现有规则页布局测试上补充了 summary 列安全宽度断言。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/RuleCardView.swift LinkFlow/Views/Settings/SettingsWindow+Layout.swift LinkFlow/Views/Settings/SettingsWindowLayoutMetrics.swift LinkFlowTests/SettingsNavigationStateTests.swift` 对本次改动文件检查为 `0 violations`；命令末尾仍会受到本机 SwiftLint plist 缓存权限噪音影响，不属于代码问题。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/RunDerivedData` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 2026-04-27 用户最终人工复测确认：“全部规则”页内容显示问题已修复，不再出现规则卡片挤压、内容显示不全或错位。
+
+- **p4-012 通用设置页继续承接“保存回弹 / 登录项无响应”回归**：代码修复已完成，并随本轮一起通过人工复测收口。
+  - 已新增 `doc/bug-reports/2026-04-27-general-settings-fallback-save-reverts/BUG_REPORT.md`，记录“兜底分发”保存后浏览器/Profile 回弹到旧值且缺少成功提示的问题。
+  - 已新增 `doc/bug-reports/2026-04-27-launch-at-login-toggle-inert/BUG_REPORT.md`，记录“登录项”开关点击后无法激活的问题。
+  - `LinkFlow/Views/Settings/GeneralSettingsDraft.swift` 新增 `synchronizedDraft(...)`，`SettingsWindow+GeneralSettings.swift` 现在会优先保留当前有效草稿，只在草稿与持久化配置一致时才整体回写，避免浏览器库存刷新把刚编辑或刚保存的兜底选择覆盖回旧值。
+  - `LinkFlow/Views/Settings/GeneralSettingsView.swift` 与 `SettingsWindow.swift` 已补上保存成功反馈；点击“保存设置”成功后会显示“设置已保存。”。
+  - `LinkFlow/Core/LaunchAtLoginManager.swift` 现在会在状态为 `.notFound` 时也尝试执行注册，不再把“开启开机自启”静默当成 no-op。
+  - `LinkFlowTests/GeneralSettingsDraftTests.swift` 新增 `testSynchronizedDraftPreservesUnsavedFallbackSelectionDuringInventoryRefresh`；`LinkFlowTests/LaunchAtLoginManagerTests.swift` 新增 `testSetEnabledRegistersServiceWhenStatusIsNotFound`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/GeneralSettingsDraft.swift LinkFlow/Views/Settings/GeneralSettingsView.swift LinkFlow/Views/Settings/SettingsWindow.swift LinkFlow/Views/Settings/SettingsWindow+GeneralSettings.swift LinkFlow/Core/LaunchAtLoginManager.swift LinkFlowTests/GeneralSettingsDraftTests.swift LinkFlowTests/LaunchAtLoginManagerTests.swift` 对本次改动文件检查为 `0 violations`；命令末尾仍会受到本机 SwiftLint plist 缓存权限噪音影响，不属于代码问题。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-bugfix-settings-login` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 首次在沙箱内执行 `xcodebuild test` 时仍因 `testmanagerd.control` 被 sandbox 限制而失败；按仓库规约改为非沙箱重跑 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-bugfix-settings-login-test-escalated -only-testing:LinkFlowTests/GeneralSettingsDraftTests -only-testing:LinkFlowTests/LaunchAtLoginManagerTests`，结果 `** TEST SUCCEEDED **`；14 tests、0 failures。
+
+- **p4-012 通用设置页双栏回归仍残留幽灵 content 列并影响点击**：代码修复已完成，并随本轮一起通过人工复测收口。
+  - 已新增 `doc/bug-reports/2026-04-27-general-settings-ghost-content-column/BUG_REPORT.md`，记录这次用户截图对应的新证据：此前 `columnVisibility = .doubleColumn` 并没有真正移除三栏 `NavigationSplitView` 的中间 content 列。
+  - `LinkFlow/Views/Settings/SettingsWindow.swift` 已从“单一三栏 split view + visibility 切换”改为两套真实布局：规则页保留三栏；`.general` 与 `.about` 直接走 sidebar + detail 双栏，避免幽灵 content 列继续占宽或挡住命中区域。
+  - `LinkFlow/Views/Settings/SidebarView.swift` 已恢复为显式 `Button` 交互，点击 sidebar 行时直接写回 `selection`；不再依赖当前代码里已经回漂的 `NavigationLink(value:)` 隐式导航链路。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 已把布局断言更新为 `testSettingsSelectionsUseTwoColumnLayoutWhileRuleSelectionsKeepThreeColumns`，验证设置页走双栏、规则页保留三栏；现有 `testSidebarItemsUpdateSelectionForSettingsAndGroups` 继续覆盖 sidebar selection 写回规则。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/SettingsWindow.swift LinkFlow/Views/Settings/SidebarView.swift LinkFlowTests/SettingsNavigationStateTests.swift` 对本次改动文件检查为 `0 violations`；命令末尾仍会受到本机 SwiftLint plist 缓存权限噪音影响，不属于代码问题。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-012-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 按仓库规约使用非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-012-test -only-testing:LinkFlowTests/SettingsNavigationStateTests`，结果 `** TEST SUCCEEDED **`；5 tests、0 failures。
+  - 2026-04-27 用户已手动复测通过，`feature_list.json` 中的 `p4-012` 已正式更新为 `passing`。
+
 - **p4-011 通用设置页三栏布局导致内容裁切与滚动异常**：已完成并验证通过。
   - 已新增 `doc/bug-reports/2026-04-27-general-settings-three-column-clipping/BUG_REPORT.md`，记录用户截图、复现路径、根因和修复方案。
   - `LinkFlow/Views/Settings/SettingsWindow.swift` 已补齐列可见性策略：`.general` 与 `.about` 现在会把 `NavigationSplitView` 切到 `.doubleColumn`，只保留 sidebar + 详情；`.allRules` 与 `.group(...)` 继续保持三栏规则编辑布局。
@@ -135,7 +172,8 @@
   - `p4-008` 已切到 `passing`：Arc 已改为专用 Space 复用链路，覆盖“运行中直接向当前 Space 注入新标签页”“未运行先拉起再等待恢复窗口注入”“脚本失败安全回退”三条路径。
   - `p4-009` 已切到 `passing`：设置页 sidebar 的“通用设置 / 关于 / 自定义分组”现在走显式 selection 写回链路，相关自动化测试已补齐并通过。
   - `p4-010` 已切到 `passing`：构建产物已带 `LSUIElement = YES`，菜单栏应用的 Dockless 形态已补齐，设置窗口 presenter 的激活行为也有自动化断言覆盖。
-  - `p4-011 ~ p4-012` 仍保留为人工回归测试问题模板任务，等待继续填充。
+  - `p4-011` 保持 `passing`，作为第一轮列可见性修复记录。
+  - `p4-012` 已切到 `passing`：设置窗口相关的双栏、保存回弹、登录项无响应与规则页三栏宽度挤压问题都已收口，并完成用户人工复测。
 - **Phase 5**：
   - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
 
@@ -163,6 +201,8 @@
 - 当前环境下 `xcodebuild test` 仍需非沙箱运行；本轮 `p4-008` 再次验证了沙箱内会被 `testmanagerd.control` 限制拦截，因此后续涉及 XCTest 的回归项仍应默认直接走非沙箱测试路径。
 - 2026-04-27 新发现的 Dock 图标问题表明：`MenuBarExtra` 入口本身不等于 Dockless 菜单栏应用；若缺少 `LSUIElement = YES`，系统仍会把 LinkFlow 当作普通前台应用运行。后续修复应先改 plist，再回归确认设置窗口 presenter 在 agent app 形态下仍能正常前置与交互。
 - `p4-010` 的实际修复保持在最小面：没有改动 `LinkFlowApp` 或 AppDelegate 的主流程，只在 `Info.plist` 补齐 `LSUIElement`，并用 presenter 测试守住“Dockless 后仍会显式 activate settings window”的行为。
+- 2026-04-27 这次新的手测截图说明：对 macOS 三栏 `NavigationSplitView` 来说，单纯切 `columnVisibility = .doubleColumn` 不能可靠表达“sidebar + detail”这种页面结构。设置页要避免残留幽灵列，必须直接切换到真实的双栏 split view，而不是继续让规则页和设置页共用同一个三栏容器。
+- 同一次排查也确认，仓库当前 `SidebarView.swift` 已经与 `p4-009` 的历史记录发生漂移：文档写的是显式 `Button`，源码却回到了 `NavigationLink(value:)`。后续处理人工回归问题时，应优先相信当前源码与最新手测证据，而不是无条件沿用旧的 handoff 结论。
 
 ## 修改文件
 
@@ -191,7 +231,12 @@
 - `LinkFlow/App/SettingsWindowRootView.swift`
 - `LinkFlowTests/SettingsWindowPresenterTests.swift`
 - `LinkFlow/Views/Settings/SettingsWindow.swift`
+- `LinkFlow/Views/Settings/SettingsWindow+Layout.swift`
+- `LinkFlow/Views/Settings/SettingsWindowLayoutMetrics.swift`
+- `LinkFlow/Views/Settings/RuleCardView.swift`
+- `LinkFlow/Views/Settings/SidebarView.swift`
 - `LinkFlowTests/SettingsNavigationStateTests.swift`
+- `doc/bug-reports/2026-04-27-general-settings-ghost-content-column/BUG_REPORT.md`
 - `LinkFlow.xcodeproj/project.pbxproj`
 - `AGENTS.md`
 - `doc/ARCHITECTURE.md`
@@ -208,6 +253,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：继续承接新的人工回归问题；如果没有新增真实问题，就转入 `p5-001 本地构建与 Release Archive`。
+- **最高优先级待处理项**：如果没有新的人工回归问题，就转入 `p5-001 本地构建与 Release Archive`。
 - **为什么它是下一步**：`p4-009`、`p4-010`、`p4-011` 都已完成并切到 `passing`，当前 Phase 4 继续以真实回归收敛为主。
 - **最优动作**：先让用户手动复测“通用设置 / 关于”双栏展示是否恢复正常；若没有新问题，就开始 `p5-001` 的本地 Release Archive 验证。

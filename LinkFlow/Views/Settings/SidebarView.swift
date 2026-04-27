@@ -58,7 +58,7 @@ internal struct SidebarView: View {
     }
 
     internal var body: some View {
-        List(selection: $selection) {
+        List {
             Section("规则") {
                 ForEach(ruleItems) { item in
                     navigationRow(item)
@@ -82,13 +82,32 @@ internal struct SidebarView: View {
     }
 
     private func navigationRow(_ item: SettingsSidebarItem) -> some View {
-        NavigationLink(value: item.selection) {
+        Button {
+            activate(item)
+        } label: {
             Label(item.title, systemImage: item.systemImageName)
                 .symbolRenderingMode(.monochrome)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
+                .padding(.horizontal, 8)
+                .background(
+                    isSelected(item.selection) ? Color.accentColor.opacity(0.14) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: DesignTokens.cornerRadius)
+                )
         }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
         .accessibilityIdentifier(sidebarAccessibilityIdentifier(for: item.selection))
+    }
+
+    private func activate(_ item: SettingsSidebarItem) {
+        var nextSelection = selection
+        item.activate(selection: &nextSelection)
+        selection = nextSelection
+    }
+
+    private func isSelected(_ itemSelection: SettingsSidebarSelection) -> Bool {
+        selection == itemSelection
     }
 
     private func sidebarIconName(for group: RuleGroup) -> String {

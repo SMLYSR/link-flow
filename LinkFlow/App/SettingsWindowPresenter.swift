@@ -4,8 +4,10 @@ import SwiftUI
 
 internal final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
     typealias WindowControllerFactory = () -> NSWindowController
+    typealias WindowSizingProvider = () -> WindowSizing
 
     private let windowControllerFactory: WindowControllerFactory
+    private let windowSizingProvider: WindowSizingProvider
     private let appActivator: () -> Void
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.linkflow.app",
@@ -23,6 +25,9 @@ internal final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
             windowControllerFactory: {
                 SettingsWindowPresenter.makeWindowController(appDelegate: appDelegate)
             },
+            windowSizingProvider: {
+                Self.windowSizing(appDelegate: appDelegate)
+            },
             appActivator: {
                 NSApp.activate(ignoringOtherApps: true)
             }
@@ -31,15 +36,20 @@ internal final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
 
     internal init(
         windowControllerFactory: @escaping WindowControllerFactory,
+        windowSizingProvider: @escaping WindowSizingProvider,
         appActivator: @escaping () -> Void
     ) {
         self.windowControllerFactory = windowControllerFactory
+        self.windowSizingProvider = windowSizingProvider
         self.appActivator = appActivator
         super.init()
     }
 
     internal func show() {
         let windowController = makeWindowControllerIfNeeded()
+        if let window = windowController.window {
+            applyWindowSizing(window)
+        }
         appActivator()
         windowController.showWindow(nil)
         windowController.window?.makeKeyAndOrderFront(nil)
@@ -74,12 +84,55 @@ internal final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
             rootView: SettingsWindowRootView(appDelegate: appDelegate)
         )
         let window = NSWindow(contentViewController: hostingController)
+        let windowSizing = windowSizing(appDelegate: appDelegate)
         window.title = "设置"
-        window.setContentSize(NSSize(width: 980, height: 640))
-        window.minSize = NSSize(width: 860, height: 560)
+        window.setContentSize(windowSizing.contentSize)
+        window.minSize = windowSizing.minSize
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.center()
         window.isReleasedWhenClosed = false
         return NSWindowController(window: window)
+    }
+
+    private func applyWindowSizing(_ window: NSWindow) {
+        let sizing = windowSizingProvider()
+        let targetSize = NSSize(
+            width: max(window.frame.width, sizing.contentSize.width, sizing.minSize.width),
+            height: max(window.frame.height, sizing.contentSize.height, sizing.minSize.height)
+        )
+
+        window.minSize = sizing.minSize
+
+        guard targetSize.width > window.frame.width || targetSize.height > window.frame.height else {
+            return
+        }
+
+        window.setContentSize(targetSize)
+    }
+
+    private static func windowSizing(appDelegate: AppDelegate) -> WindowSizing {
+        let metrics = SettingsWindow.layoutMetrics(
+            configuration: appDelegate.currentConfiguration,
+            selection: .allRules,
+            availableBrowsers: appDelegate.availableBrowsers
+        )
+
+        return WindowSizing(
+            contentSize: NSSize(
+                width: max(metrics.rulesWindowIdealWidth, 1180),
+                height: 640
+            ),
+            minSize: NSSize(
+                width: max(metrics.rulesWindowMinWidth, 1040),
+                height: 560
+            )
+        )
+    }
+}
+
+extension SettingsWindowPresenter {
+    struct WindowSizing {
+        let contentSize: NSSize
+        let minSize: NSSize
     }
 }

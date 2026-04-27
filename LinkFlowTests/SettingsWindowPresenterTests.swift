@@ -10,6 +10,12 @@ final class SettingsWindowPresenterTests: XCTestCase {
                 factoryCallCount += 1
                 return NSWindowController(window: NSWindow())
             },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 980, height: 640),
+                    minSize: NSSize(width: 860, height: 560)
+                )
+            },
             appActivator: {}
         )
 
@@ -24,6 +30,12 @@ final class SettingsWindowPresenterTests: XCTestCase {
             windowControllerFactory: {
                 factoryCallCount += 1
                 return NSWindowController(window: NSWindow())
+            },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 980, height: 640),
+                    minSize: NSSize(width: 860, height: 560)
+                )
             },
             appActivator: {
                 appActivatorCallCount += 1
@@ -45,6 +57,12 @@ final class SettingsWindowPresenterTests: XCTestCase {
                 let controller = NSWindowController(window: NSWindow())
                 weakController = controller
                 return controller
+            },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 980, height: 640),
+                    minSize: NSSize(width: 860, height: 560)
+                )
             },
             appActivator: {}
         )
@@ -75,6 +93,12 @@ final class SettingsWindowPresenterTests: XCTestCase {
                 weakWindow = window
                 return NSWindowController(window: window)
             },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 980, height: 640),
+                    minSize: NSSize(width: 860, height: 560)
+                )
+            },
             appActivator: {}
         )
 
@@ -89,5 +113,57 @@ final class SettingsWindowPresenterTests: XCTestCase {
 
         XCTAssertTrue(presenter.isWindowLoaded)
         XCTAssertEqual(factoryCallCount, 2)
+    }
+
+    func testPresenterExpandsWindowToRequiredMinimumSizeOnShow() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 560),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        let presenter = SettingsWindowPresenter(
+            windowControllerFactory: {
+                NSWindowController(window: window)
+            },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 1320, height: 640),
+                    minSize: NSSize(width: 1240, height: 560)
+                )
+            },
+            appActivator: {}
+        )
+
+        presenter.show()
+
+        XCTAssertGreaterThanOrEqual(window.frame.width, 1240)
+        XCTAssertEqual(window.minSize.width, 1240)
+    }
+
+    func testPresenterDoesNotShrinkExistingLargeWindowOnShow() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1500, height: 760),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        let presenter = SettingsWindowPresenter(
+            windowControllerFactory: {
+                NSWindowController(window: window)
+            },
+            windowSizingProvider: {
+                SettingsWindowPresenter.WindowSizing(
+                    contentSize: NSSize(width: 1320, height: 640),
+                    minSize: NSSize(width: 1240, height: 560)
+                )
+            },
+            appActivator: {}
+        )
+
+        presenter.show()
+
+        XCTAssertEqual(window.frame.width, 1500, accuracy: 0.5)
+        XCTAssertEqual(window.frame.height, 760, accuracy: 0.5)
     }
 }

@@ -34,6 +34,28 @@ internal struct GeneralSettingsDraft: Equatable {
         return draft
     }
 
+    internal static func synchronizedDraft(
+        currentDraft: GeneralSettingsDraft?,
+        configuration: AppConfiguration,
+        availableBrowsers: [DetectedBrowser]
+    ) -> GeneralSettingsDraft {
+        let persistedDraft = makeDraft(
+            configuration: configuration,
+            availableBrowsers: availableBrowsers
+        )
+
+        guard var currentDraft else {
+            return persistedDraft
+        }
+
+        guard currentDraft != persistedDraft else {
+            return persistedDraft
+        }
+
+        currentDraft.reconcileSelection(availableBrowsers: availableBrowsers)
+        return currentDraft
+    }
+
     internal var normalizedFallbackProfileID: String? {
         guard let fallbackProfileId, !fallbackProfileId.isEmpty else {
             return nil
