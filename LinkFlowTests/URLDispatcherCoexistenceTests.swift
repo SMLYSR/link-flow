@@ -13,12 +13,14 @@ final class URLDispatcherCoexistenceTests: XCTestCase {
                 browsers.arc.path.path
             ]
         )
+        let arcSpaceOpener = CoexistenceArcSpaceOpener()
         let dispatcher = URLDispatcher(
             availableBrowsers: [browsers.chrome, browsers.safari, browsers.arc],
             fallback: FallbackConfig(),
             fileChecker: recorder,
             workspaceOpener: recorder,
-            processLauncher: recorder
+            processLauncher: recorder,
+            arcSpaceOpener: arcSpaceOpener
         )
 
         let chromeResult = try dispatcher.dispatch(
@@ -47,6 +49,7 @@ final class URLDispatcherCoexistenceTests: XCTestCase {
             browsers: browsers
         )
         assertRecorderCalls(recorder, browsers: browsers)
+        XCTAssertEqual(arcSpaceOpener.openedURLs, [URL(string: testURLString)!])
     }
 
     private func makeRouteResult(
@@ -91,7 +94,7 @@ final class URLDispatcherCoexistenceTests: XCTestCase {
         )
         assertDispatchResult(
             arcResult,
-            method: .workspace,
+            method: .appleScript,
             openedBrowserId: browsers.arc.id
         )
     }
@@ -113,10 +116,6 @@ final class URLDispatcherCoexistenceTests: XCTestCase {
             CoexistenceWorkspaceCall(
                 url: URL(string: testURLString)!,
                 applicationURL: browsers.safari.path
-            ),
-            CoexistenceWorkspaceCall(
-                url: URL(string: testURLString)!,
-                applicationURL: browsers.arc.path
             )
         ])
     }
@@ -168,5 +167,13 @@ private final class CoexistenceDispatchRecorder: BrowserFileChecking,
 
     func launchOpen(arguments: [String]) throws {
         processArguments.append(arguments)
+    }
+}
+
+private final class CoexistenceArcSpaceOpener: ArcSpaceOpening {
+    private(set) var openedURLs: [URL] = []
+
+    func open(_ url: URL, inCurrentSpaceOf applicationURL: URL, bundleId: String) throws {
+        openedURLs.append(url)
     }
 }

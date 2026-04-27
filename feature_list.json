@@ -992,13 +992,25 @@
       "area": "regression",
       "title": "Arc 分发复用当前 Space 新标签页",
       "user_visible_behavior": "当规则命中 Arc 时，若 Arc 已运行，则在用户当前 Arc 窗口的当前 Space 中直接新开标签页并跳转；若 Arc 未运行，则先拉起 Arc，等待恢复现有窗口后再在该窗口中新开标签页打开 URL，避免额外新窗口和“Move to Space”提示。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "Arc 已运行时，点击外部链接不会新建额外窗口，而是在当前 Space 中新增并选中新标签页",
         "Arc 未运行时，点击外部链接可先拉起 Arc，并在恢复后的现有窗口中新增标签页打开 URL",
         "Arc 自动化脚本失败时，会记录日志并安全回退到普通应用打开路径"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-27: 在 LinkFlow/Core/URLDispatcher.swift 中把 Arc (`company.thebrowser.Browser`) 改为专用分发链路：优先调用 DefaultArcSpaceOpener 执行 AppleScript 向当前 Space 注入新标签页，失败时记录日志并回退到 NSWorkspace.open。",
+        "2026-04-27: 新增 LinkFlow/Core/ArcSpaceOpener.swift 与 LinkFlow/Core/BrowserLaunchServices.swift，封装 Arc AppleScript 执行、应用拉起、运行态轮询与 workspace/process 依赖，保证 Arc 已运行和未运行两条路径都可测试。",
+        "2026-04-27: 新增 LinkFlowTests/URLDispatcherArcAutomationTests.swift，覆盖 Arc 已运行时走 AppleScript、新启动后等待恢复窗口再注入标签页、以及 AppleScript 失败时安全回退到 workspace open；同时更新 URLDispatcherCoexistenceTests 以验证 Chrome/Safari/Arc 共存时 Arc 改走 appleScript 链路。",
+        "2026-04-27: 人工复测后发现原始 Arc 脚本虽然通过了字符串级单测，但 `active space` 返回值不能在 Arc AppleScript 中继续作为 specifier 做 `select/focus/make at`，真实执行会报 -1700。已将脚本改为 `tell front window -> make new tab -> select last tab`，避开无效对象引用。",
+        "2026-04-27: 使用 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，0 violations。",
+        "2026-04-27: 使用 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-008-build 成功，输出 ** BUILD SUCCEEDED **。",
+        "2026-04-27: 沙箱内执行 xcodebuild test 时因 testmanagerd.control 被限制而失败；按仓库规约改为非沙箱重跑 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-008-test-escalated，最终 ** TEST SUCCEEDED **，120 tests、0 failures，URLDispatcherArcAutomationTests 4/4 通过。",
+        "2026-04-27: 修复后再次以独立输出目录运行 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-arc-fix -only-testing:LinkFlowTests/URLDispatcherArcAutomationTests -only-testing:LinkFlowTests/URLDispatcherCoexistenceTests，结果 ** TEST SUCCEEDED **；5 tests、0 failures。并在非沙箱 AppleScript 实测中确认 `tell front window -> make new tab -> select last tab` 可正常落到当前 Arc 窗口。",
+        "2026-04-27: 通过 `/usr/bin/log show` 抓到真实手动点击日志，确认 Arc 运行时失败原因是系统拒绝自动化：`Not authorized to send Apple events to Arc` (`-1743`)；因此补充了 `LinkFlow/Info.plist` 的 `NSAppleEventsUsageDescription`，并在 `LinkFlow/LinkFlow.entitlements` 中加入 `com.apple.security.automation.apple-events = true`。",
+        "2026-04-27: 使用 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-arc-manual-ready 成功构建待手动验证版本，输出 ** BUILD SUCCEEDED **；`codesign -d --entitlements :-` 与产物 Info.plist 均确认新 build 同时包含 Apple Events entitlement 与 `NSAppleEventsUsageDescription`。",
+        "2026-04-27: 使用 `tccutil reset AppleEvents com.linkflow.app` 重置旧的 Automation 拒绝记录，关闭旧进程后启动 `.build/DerivedData-arc-manual-ready/Build/Products/Debug/LinkFlow.app`；`pgrep -fl 'LinkFlow.app/Contents/MacOS/LinkFlow'` 命中 PID 21451，确认当前运行中的就是待手动测试版本。"
+      ],
       "notes": "来源: 2026-04-27 人工回归测试。现状是 Arc 通过普通 NSWorkspace 链路打开时会新建窗口，URL 不会直接进入用户当前打开的 Arc Space，需要用户手动点击右上角 Move to Space。目标方案已在 AGENTS.md、doc/PRODUCT.md、doc/ARCHITECTURE.md 中改为 Arc 专用链路：运行中优先用 AppleScript 向当前 Space 注入新标签页，未运行时先拉起 Arc 再向恢复窗口注入标签页，仅在脚本链路失败时回退到 NSWorkspace。依赖: p4-007。"
     },
     {

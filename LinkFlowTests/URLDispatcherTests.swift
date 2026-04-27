@@ -67,35 +67,6 @@ final class URLDispatcherTests: XCTestCase {
         XCTAssertTrue(recorder.processArguments.isEmpty)
     }
 
-    func testUD03_arcProfileIsIgnoredAndUsesWorkspaceOpen() throws {
-        let arc = makeBrowser(
-            id: "company.thebrowser.Browser",
-            name: "Arc",
-            path: "/Applications/Arc.app"
-        )
-        let recorder = DispatchRecorder(existingPaths: [arc.path.path])
-        let dispatcher = makeDispatcher(
-            browsers: [arc],
-            recorder: recorder
-        )
-
-        let result = try dispatcher.dispatch(
-            testURLString,
-            routeResult: makeRouteResult(
-                targetBrowserId: arc.id,
-                targetProfileId: "Profile 1"
-            )
-        )
-
-        XCTAssertEqual(result.method, .workspace)
-        XCTAssertEqual(result.openedBrowserId, arc.id)
-        XCTAssertNil(result.openedProfileId)
-        XCTAssertEqual(recorder.workspaceCalls, [
-            WorkspaceCall(url: URL(string: testURLString)!, applicationURL: arc.path)
-        ])
-        XCTAssertTrue(recorder.processArguments.isEmpty)
-    }
-
     func testUD04_missingTargetUsesConfiguredFallback() throws {
         let chrome = makeBrowser(
             id: "com.google.Chrome",

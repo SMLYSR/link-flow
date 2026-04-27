@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import OSLog
 
@@ -6,6 +5,7 @@ import OSLog
 internal final class URLDispatcher {
     internal enum DispatchMethod: String, Hashable {
         case process
+        case appleScript
         case workspace
     }
 
@@ -34,16 +34,18 @@ internal final class URLDispatcher {
         }
     }
 
-    private static let chromeBrowserId = "com.google.Chrome"
-    private static let edgeBrowserId = "com.microsoft.edgemac"
-    private static let braveBrowserId = "com.brave.Browser"
-    private static let safariPath = "/Applications/Safari.app"
+    fileprivate static let chromeBrowserId = "com.google.Chrome"
+    fileprivate static let edgeBrowserId = "com.microsoft.edgemac"
+    fileprivate static let braveBrowserId = "com.brave.Browser"
+    fileprivate static let arcBrowserId = "company.thebrowser.Browser"
+    fileprivate static let safariPath = "/Applications/Safari.app"
 
     private let browsersById: [String: DetectedBrowser]
     private let fallback: FallbackConfig
     private let fileChecker: BrowserFileChecking
     private let workspaceOpener: WorkspaceURLOpening
     private let processLauncher: BrowserProcessLaunching
+    private let arcSpaceOpener: ArcSpaceOpening
     private let browserResolver: InstalledBrowserResolving
     private let logger: Logger
     private let phaseRecorder: ((String) -> Void)?
@@ -54,6 +56,7 @@ internal final class URLDispatcher {
         fileChecker: BrowserFileChecking = FileManager.default,
         workspaceOpener: WorkspaceURLOpening = DefaultWorkspaceURLOpener(),
         processLauncher: BrowserProcessLaunching = OpenProcessLauncher(),
+        arcSpaceOpener: ArcSpaceOpening = DefaultArcSpaceOpener(),
         browserResolver: InstalledBrowserResolving = WorkspaceInstalledBrowserResolver(),
         phaseRecorder: ((String) -> Void)? = nil,
         logger: Logger = Logger(
@@ -61,13 +64,14 @@ internal final class URLDispatcher {
             category: "URLDispatcher"
         )
     ) {
-        self.browsersById = Dictionary(
+        browsersById = Dictionary(
             uniqueKeysWithValues: availableBrowsers.map { ($0.id, $0) }
         )
         self.fallback = fallback
         self.fileChecker = fileChecker
         self.workspaceOpener = workspaceOpener
         self.processLauncher = processLauncher
+        self.arcSpaceOpener = arcSpaceOpener
         self.browserResolver = browserResolver
         self.phaseRecorder = phaseRecorder
         self.logger = logger
@@ -122,8 +126,10 @@ internal final class URLDispatcher {
             reason: reason
         )
     }
+}
 
-    private func dispatchToFallback(
+private extension URLDispatcher {
+    func dispatchToFallback(
         _ url: URL,
         requestedBrowserId: String,
         reason: FallbackReason
@@ -165,12 +171,16 @@ internal final class URLDispatcher {
         )
     }
 
-    private func open(
+    func open(
         _ url: URL,
         browser: DetectedBrowser,
         profileId: String?,
         context: DispatchContext
     ) throws -> DispatchResult {
+        if browser.id == Self.arcBrowserId {
+            return try openInArcCurrentSpace(url, browser: browser, context: context)
+        }
+
         let effectiveProfileId = resolvedProfileId(
             for: browser,
             requestedProfileId: profileId
@@ -212,7 +222,68 @@ internal final class URLDispatcher {
         )
     }
 
-    private func dispatchURL(from rawURLString: String) throws -> URL {
+    func openInArcCurrentSpace(
+        _ url: URL,
+        browser: DetectedBrowser,
+        context: DispatchContext
+    ) throws -> DispatchResult {
+        do {
+            phaseRecorder?("browserHandoffInvoked")
+            try arcSpaceOpener.open(
+                url,
+                inCurrentSpaceOf: browser.path,
+                bundleId: browser.id
+            )
+            phaseRecorder?("browserHandoffReturned")
+
+            return DispatchResult(
+                requestedBrowserId: context.requestedBrowserId,
+                openedBrowserId: browser.id,
+                openedProfileId: nil,
+                method: .appleScript,
+                usedFallback: context.usedFallback,
+                fallbackReason: context.fallbackReason
+            )
+        } catch {
+            if let automationError = error as? ArcAutomationError,
+               automationError.isAuthorizationFailure {
+                logger.error(
+                    """
+                    Arc automation authorization denied: \
+                    browserId=\(browser.id, privacy: .public), \
+                    url=\(url.absoluteString, privacy: .public), \
+                    hint=Grant LinkFlow permission in System Settings > Privacy & Security > Automation
+                    """
+                )
+            }
+
+            logger.notice(
+                """
+                Arc automation failed, falling back to workspace open: \
+                browserId=\(browser.id, privacy: .public), \
+                url=\(url.absoluteString, privacy: .public), \
+                error=\(String(describing: error), privacy: .public)
+                """
+            )
+        }
+
+        phaseRecorder?("browserHandoffInvoked")
+        try workspaceOpener.open(url, withApplicationAt: browser.path)
+        phaseRecorder?("browserHandoffReturned")
+
+        return DispatchResult(
+            requestedBrowserId: context.requestedBrowserId,
+            openedBrowserId: browser.id,
+            openedProfileId: nil,
+            method: .workspace,
+            usedFallback: context.usedFallback,
+            fallbackReason: context.fallbackReason
+        )
+    }
+}
+
+private extension URLDispatcher {
+    func dispatchURL(from rawURLString: String) throws -> URL {
         let candidate = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard URLParser.parse(candidate) != nil else {
             throw DispatchError.invalidURL(rawURLString)
@@ -232,7 +303,7 @@ internal final class URLDispatcher {
         return url
     }
 
-    private func fallbackURL(from rawURLString: String) throws -> URL {
+    func fallbackURL(from rawURLString: String) throws -> URL {
         let candidate = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard candidate.isEmpty == false else {
             throw DispatchError.invalidURL(rawURLString)
@@ -253,7 +324,7 @@ internal final class URLDispatcher {
         return url
     }
 
-    private func availableBrowser(for browserId: String) -> DetectedBrowser? {
+    func availableBrowser(for browserId: String) -> DetectedBrowser? {
         guard let browser = browsersById[browserId] ?? browserResolver.browser(for: browserId),
               fileChecker.fileExists(atPath: browser.path.path) else {
             return nil
@@ -262,7 +333,7 @@ internal final class URLDispatcher {
         return browser
     }
 
-    private func availableSafariBrowser() -> DetectedBrowser? {
+    func availableSafariBrowser() -> DetectedBrowser? {
         if let safari = availableBrowser(for: FallbackConfig.safariBrowserId) {
             return safari
         }
@@ -270,7 +341,7 @@ internal final class URLDispatcher {
         let safari = DetectedBrowser(
             id: FallbackConfig.safariBrowserId,
             name: "Safari",
-            path: URL(fileURLWithPath: URLDispatcher.safariPath)
+            path: URL(fileURLWithPath: Self.safariPath)
         )
 
         guard fileChecker.fileExists(atPath: safari.path.path) else {
@@ -280,16 +351,14 @@ internal final class URLDispatcher {
         return safari
     }
 
-    private func isChromiumProfileCapable(browserId: String) -> Bool {
+    func isChromiumProfileCapable(browserId: String) -> Bool {
         [
-            URLDispatcher.chromeBrowserId,
-            URLDispatcher.edgeBrowserId,
-            URLDispatcher.braveBrowserId
+            Self.chromeBrowserId,
+            Self.edgeBrowserId,
+            Self.braveBrowserId
         ].contains(browserId)
     }
-}
 
-private extension URLDispatcher {
     func resolvedProfileId(
         for browser: DetectedBrowser,
         requestedProfileId: String?
@@ -320,39 +389,4 @@ private struct DispatchContext {
     let requestedBrowserId: String
     let usedFallback: Bool
     let fallbackReason: URLDispatcher.FallbackReason?
-}
-
-internal protocol BrowserFileChecking {
-    func fileExists(atPath path: String) -> Bool
-}
-
-extension FileManager: BrowserFileChecking {}
-
-internal protocol WorkspaceURLOpening {
-    func open(_ url: URL, withApplicationAt applicationURL: URL) throws
-}
-
-internal struct DefaultWorkspaceURLOpener: WorkspaceURLOpening {
-    internal func open(_ url: URL, withApplicationAt applicationURL: URL) throws {
-        let configuration = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.open(
-            [url],
-            withApplicationAt: applicationURL,
-            configuration: configuration,
-            completionHandler: nil
-        )
-    }
-}
-
-internal protocol BrowserProcessLaunching {
-    func launchOpen(arguments: [String]) throws
-}
-
-internal struct OpenProcessLauncher: BrowserProcessLaunching {
-    internal func launchOpen(arguments: [String]) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        process.arguments = arguments
-        try process.run()
-    }
 }

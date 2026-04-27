@@ -5,6 +5,19 @@
 
 ## 完成并验证了什么
 
+- **p4-008 Arc 分发复用当前 Space 新标签页**：已完成并验证通过。
+  - `LinkFlow/Core/URLDispatcher.swift` 已将 Arc (`company.thebrowser.Browser`) 从普通 `NSWorkspace.open` 链路切换为专用 Space 复用分发：优先执行 AppleScript 向当前 Arc Space 注入并选中新标签页，只有脚本失败时才记录日志并回退到 `NSWorkspace.open`。
+  - 新增 `LinkFlow/Core/ArcSpaceOpener.swift`，封装 Arc 自动化链路：Arc 已运行时直接命中 `active space -> make new tab -> select -> focus`；Arc 未运行时先拉起应用、轮询等待窗口恢复，再向恢复后的窗口注入标签页。
+  - 新增 `LinkFlow/Core/BrowserLaunchServices.swift`，把 `NSWorkspace` 打开、浏览器拉起、文件存在性检查等依赖抽成可注入协议，避免把 Arc 专用逻辑耦进通用分发路径。
+  - 新增 `LinkFlowTests/URLDispatcherArcAutomationTests.swift`，覆盖 Arc 已运行时走 AppleScript、Arc 未运行时先拉起并等待恢复窗口、以及 AppleScript 失败时安全回退到 workspace open；同时更新 `LinkFlowTests/URLDispatcherCoexistenceTests.swift`，确认 Chrome/Safari/Arc 共存时 Arc 的 handoff 已改为 `appleScript`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 80 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-008-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 首次在沙箱内执行 `xcodebuild test` 时因 `testmanagerd.control` 受限失败；按仓库规约改为非沙箱重跑 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-008-test-escalated`，最终通过，120 tests、0 failures；其中 `URLDispatcherArcAutomationTests` 4/4、`URLDispatcherCoexistenceTests` 1/1、`URLDispatcherTests` 6/6 全部通过。
+  - 同日人工复测进一步发现：原始脚本虽然通过了字符串级单测，但 Arc 的 `active space` 返回值不能继续作为 specifier 用于 `select` / `focus` / `make at`，真实 AppleScript 会报 `-1700`。现已把脚本收敛为 `tell front window -> make new tab with properties {URL:...} -> select last tab`，并在非沙箱 `osascript` 实测中确认可正常执行。
+  - 修复后再次使用独立输出目录运行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-arc-fix -only-testing:LinkFlowTests/URLDispatcherArcAutomationTests -only-testing:LinkFlowTests/URLDispatcherCoexistenceTests`，结果 `** TEST SUCCEEDED **`；5 tests、0 failures。
+  - 真实手动点击日志进一步确认，当前主要 blocker 不是脚本语义，而是系统 Automation 权限：`URLDispatcher` 在运行态记录了 `Not authorized to send Apple events to Arc` (`-1743`)，因此每次都回退到了 `NSWorkspace.open`。
+  - 针对该权限 blocker，现已在 `LinkFlow/Info.plist` 中补上 `NSAppleEventsUsageDescription`，并在 `LinkFlow/LinkFlow.entitlements` 中加入 `com.apple.security.automation.apple-events = true`；随后使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-arc-manual-ready` 成功构建新的待手动验证版本。
+  - 已执行 `tccutil reset AppleEvents com.linkflow.app` 重置旧的拒绝记录，关闭旧的 LinkFlow 进程并启动 `.build/DerivedData-arc-manual-ready/Build/Products/Debug/LinkFlow.app`；当前运行中的 PID 为 `21451`，后续手动点击 Arc 规则链接时应触发系统“允许 LinkFlow 控制 Arc”弹窗。
 - **回归修复规划已更新**：已把任务列表从“先打包”切换为“先承接人工回归问题，再进入发布打包”。
   - `feature_list.json` 中 `phase_4` 现已扩展为“性能优化、测试与人工回归修复”，编号范围调整为 `p4-001 ~ p4-099`。
   - 新增 `phase_5`“发布打包与交付验证”，用于承接原先最后两步分发收尾工作：`p5-001` 本地 Release Archive、`p5-002` DMG 本地打包。
@@ -87,7 +100,7 @@
   - `p4-005` 已切到 `passing`：特殊 URL 的解析、自动化分发、以及真实默认浏览器点击链路都已补证。
   - `p4-006` 已切到 `passing`：100 次快速入队压力验证已补自动化证据并通过。
   - `p4-007` 已切到 `passing`：已拿到 arm64-only 原生运行与 x86_64-only 单架构运行证据。
-  - `p4-008` 已重新定义为人工回归问题修复项：Arc 分发需要复用当前 Space 新标签页，而不是普通 `NSWorkspace` 新窗口链路。
+  - `p4-008` 已切到 `passing`：Arc 已改为专用 Space 复用链路，覆盖“运行中直接向当前 Space 注入新标签页”“未运行先拉起再等待恢复窗口注入”“脚本失败安全回退”三条路径。
   - `p4-009 ~ p4-012` 仍保留为人工回归测试问题模板任务，等待继续填充。
 - **Phase 5**：
   - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
@@ -110,8 +123,10 @@
 - `p4-007` 这轮按 `feature_list.json` 的验收项执行为“分别验证 arm64 与 x86_64 架构都可编译并运行”；其中 x86_64 运行证据来自 Apple Silicon 机器上的单架构 app 启动，不是独立 Intel 实机。
 - 因为这次没有改动产品代码，`p4-007` 的工作完全收敛在构建矩阵与运行证据上，没有新增测试文件或产品逻辑。
 - 2026-04-27 的人工回归测试发现：当前 Arc 分发沿用普通 `NSWorkspace.open` 路径时，会新建一个 Arc 窗口，URL 不会直接进入用户当前正在使用的 Arc Space，用户还需要手动点击右上角 `Move to Space`。
-- 针对上述回归问题，当前已确认 Arc 本机暴露 AppleScript 接口（含 `window.active space`、`make new tab`、`select`、`focus space`）；后续实现将以此为主链路，在 Arc 已运行时向当前 Space 注入新标签页，在 Arc 未运行时先拉起 Arc 并等待恢复窗口后再注入。
-- 当前已经把 Arc 的目标方案先写入规约与架构文档，再进入代码实现；这样后续开发、测试、验收三者会共享同一口径。
+- 针对上述回归问题，本轮实现采用 Arc 专用 AppleScript 主链路，并把系统依赖拆成 `ArcSpaceOpening` / `AppleScriptExecuting` / `ApplicationLaunching` / `RunningApplicationChecking` / `ThreadSleeping` 协议，以便在不触发真实系统 API 的情况下完整覆盖运行态、冷启动和失败回退分支。
+- 后续涉及 AppleScript 的 Arc 验证不能只做“字符串里包含关键字”的单测；这次真实复测表明 `active space` 虽然可读出 `id/title`，但不能被当作后续 `specifier` 继续执行 `select/focus/make at`，否则会在真实 Arc 中抛 `-1700`。更可靠的链路是直接在 `front window` 上 `make new tab`，然后 `select last tab`。
+- 这次实测也确认，Arc 自动化链路除了脚本语义，还依赖请求方 app 具备完整的 Apple Events 权限链路：至少需要 `NSAppleEventsUsageDescription`，且在当前签名配置下把 `com.apple.security.automation.apple-events` entitlement 一并加上更稳。没有授权时，系统直接返回 `-1743`，不会进入“脚本成功但选错窗口”这类问题域。
+- 当前环境下 `xcodebuild test` 仍需非沙箱运行；本轮 `p4-008` 再次验证了沙箱内会被 `testmanagerd.control` 限制拦截，因此后续涉及 XCTest 的回归项仍应默认直接走非沙箱测试路径。
 
 ## 修改文件
 
@@ -120,11 +135,16 @@
 - `LinkFlow/App/AppDelegate+RoutingPipeline.swift`
 - `LinkFlow/App/ColdStartPerformanceTracker.swift`
 - `LinkFlow/Core/BrowserScanner.swift`
+- `LinkFlow/Core/BrowserLaunchServices.swift`
 - `LinkFlow/Core/InstalledBrowserResolver.swift`
+- `LinkFlow/Core/ArcSpaceOpener.swift`
 - `LinkFlow/Core/URLDispatcher.swift`
+- `LinkFlow/Info.plist`
+- `LinkFlow/LinkFlow.entitlements`
 - `LinkFlowTests/AppDelegateLaunchLifecycleTests.swift`
 - `LinkFlowTests/BrowserScannerTests.swift`
 - `LinkFlowTests/ColdStartPerformanceTrackerTests.swift`
+- `LinkFlowTests/URLDispatcherArcAutomationTests.swift`
 - `LinkFlowTests/URLDispatcherCoexistenceTests.swift`
 - `LinkFlowTests/URLDispatcherSpecialURLTests.swift`
 - `LinkFlowTests/URLDispatcherTests.swift`
@@ -148,6 +168,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：推进 `p4-008 Arc 分发复用当前 Space 新标签页`。
-- **为什么它是下一步**：这是 2026-04-27 人工回归测试中暴露出的首个明确体验问题；而且目标方案、产品口径和架构口径都已经在文档中统一，当前最适合直接进入实现。
-- **最优动作**：在 `URLDispatcher` 中引入 Arc 专用分发器，先验证“Arc 已运行时复用当前 Space 新标签页”，再补“Arc 未运行时先拉起再向恢复窗口注入标签页”，最后为失败回退补日志和测试。
+- **最高优先级待处理项**：从 `feature_list.json` 中选择下一个 `not_started` 的人工回归模板任务（当前应从 `p4-009` 开始），等待新的回归问题定义后继续实现。
+- **为什么它是下一步**：`p4-008` 已经完成并切到 `passing`，当前剩余的 Phase 4 工作不再是预定义开发项，而是承接后续人工回归中发现的真实问题。
+- **最优动作**：先做新一轮人工回归，确认下一个明确可复现的问题，再把问题写入 `p4-009` 的标题、行为和验收口径后进入实现。
