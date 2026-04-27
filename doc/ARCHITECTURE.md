@@ -191,7 +191,8 @@ graph TD
 |---|---|---|
 | URL 事件监听 | `NSAppleEventManager` (kInternetEventClass/kAEGetURL) | 事件驱动，非轮询 |
 | 浏览器探测 | `LSCopyApplicationURLsForURL` | 交集过滤法 |
-| 非 Chromium 分发 | `NSWorkspace.shared.open(_:withApplicationAt:configuration:)` | 标准系统 API |
+| Arc 定向分发 | `NSAppleScript` / Apple Events | 优先向当前 Arc Window 的当前 Space 新建 Tab；冷启动时先拉起再注入 |
+| 非 Chromium 分发 | `NSWorkspace.shared.open(_:withApplicationAt:configuration:)` | Safari / Firefox 等标准系统 API |
 | Chromium 含 Profile 分发 | `Process()` + `/usr/bin/open -na` + `--args --profile-directory=` | CLI 参数方式 |
 | 默认浏览器检测 | `NSWorkspace.shared.urlForApplication(toOpen:)` | 比对 Bundle URL |
 | 开机自启 | `SMAppService.mainApp.register()` (macOS 13+) | 系统推荐方式 |
@@ -270,7 +271,7 @@ graph TB
     subgraph System["系统集成层 (System Integration)"]
         AE["NSAppleEventManager<br/>GURL 事件"]
         LS["Launch Services<br/>浏览器注册"]
-        NSW["NSWorkspace / Process<br/>应用启动"]
+        NSW["NSWorkspace / Process / AppleScript<br/>应用启动与注入"]
         SMA["SMAppService<br/>开机自启"]
     end
 
@@ -299,7 +300,7 @@ graph TB
 | **表现层** | SwiftUI 视图渲染、用户交互 | `MenuBarView`, `SettingsWindow`, `RuleCardView` |
 | **数据层** | 配置持久化、内存镜像、变更通知 | `RuleStore`, `AppConfiguration` |
 | **核心引擎层** | URL 匹配、浏览器分发、系统探测 | `RouterEngine`, `URLDispatcher`, `BrowserScanner` |
-| **系统集成层** | macOS 系统 API 交互 | `NSAppleEventManager`, `NSWorkspace`, `Process` |
+| **系统集成层** | macOS 系统 API 交互 | `NSAppleEventManager`, `NSWorkspace`, `Process`, `NSAppleScript` |
 
 ### 4.3 应用生命周期
 
@@ -335,7 +336,7 @@ stateDiagram-v2
 | 正则引擎 | `try Regex(pattern)` 运行时构造 | O(n) 保证，防 ReDoS，macOS 13 兼容 |
 | 数据存储 | JSON 文件 | PRD 要求扁平化，≤30MB 内存目标 |
 | 状态管理 | `@Observable` (14+) + `Combine` (13) | 兼容最低版本 |
-| 分发策略 | Chromium→`Process` CLI / 其他→`NSWorkspace` | Profile 参数仅 CLI 可传递 |
+| 分发策略 | Chromium→`Process` CLI / Arc→`NSAppleScript` 优先 + `NSWorkspace` 回退 / 其他→`NSWorkspace` | Arc 目标是复用当前 Space 新建标签页，Profile 参数仅 Chromium CLI 可传递 |
 
 ---
 
@@ -466,6 +467,13 @@ sequenceDiagram
     UD->>UD: 校验浏览器存在
     alt Chromium + Profile
         UD->>TB: Process + --profile-directory
+    else Arc
+        alt Arc 已运行
+            UD->>TB: AppleScript 新建当前 Space 标签页
+        else Arc 未运行
+            UD->>TB: NSWorkspace/Launch 拉起 Arc
+            UD->>TB: AppleScript 向恢复窗口注入新标签页
+        end
     else 其他浏览器
         UD->>TB: NSWorkspace.open()
     end
@@ -584,7 +592,14 @@ flowchart TD
     B -->|否| C["标记失效 + Fallback"]
     B -->|是| D{"Chromium + Profile?"}
     D -->|是| E["Process: open -na path --args --profile-directory=id url"]
-    D -->|否| F["NSWorkspace.open(url, withApplicationAt: path)"]
+    D -->|否| F{"Arc?"}
+    F -->|是| J{"Arc 正在运行?"}
+    J -->|是| K["AppleScript: 当前 Space 新建标签页"]
+    J -->|否| L["先拉起 Arc，再向恢复窗口注入标签页"]
+    K --> M{"脚本成功?"}
+    L --> M
+    M -->|否| N["回退 NSWorkspace.open(url, withApplicationAt: path)"]
+    F -->|否| O["NSWorkspace.open(url, withApplicationAt: path)"]
     C --> G{"Fallback 存在?"}
     G -->|是| H["打开 Fallback"]
     G -->|否| I["硬回退 Safari + 异常图标"]
@@ -637,9 +652,11 @@ flowchart TD
 |---|---|---|
 | UD-01 | Chrome + Profile 分发 | 调用 Process + `--profile-directory=Profile 1` |
 | UD-02 | Safari 分发 (无 Profile) | 调用 NSWorkspace.open |
-| UD-03 | Arc 直接转发 | 调用 NSWorkspace.open (不传 Profile) |
-| UD-04 | 目标浏览器已卸载 | 回退 Fallback + 日志记录 |
-| UD-05 | Fallback 也不可用 | 硬回退 Safari |
+| UD-03 | Arc 已运行时复用当前 Space | 调用 AppleScript 在当前 Space 新建并选中新标签页 |
+| UD-04 | Arc 未运行时冷启动注入 | 先拉起 Arc，再向恢复后的窗口注入新标签页 |
+| UD-05 | 目标浏览器已卸载 | 回退 Fallback + 日志记录 |
+| UD-06 | Arc 脚本链路失败 | 回退 NSWorkspace.open + 日志记录 |
+| UD-07 | Fallback 也不可用 | 硬回退 Safari |
 
 ### 8.4 BrowserScanner 测试
 

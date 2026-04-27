@@ -35,7 +35,7 @@ graph TD
     C --> D["URL 捕获<br/>Apple Events / GURL"]
     D --> E["URL 解析<br/>URLComponents"]
     E --> F["规则匹配引擎"]
-    F -->|"匹配成功"| G["分发到目标浏览器<br/>NSWorkspace + Profile 参数"]
+    F -->|"匹配成功"| G["分发到目标浏览器<br/>CLI / AppleScript / NSWorkspace"]
     F -->|"未匹配"| H["Fallback 兜底浏览器"]
     
     style C fill:#4A90D9,color:#fff
@@ -231,7 +231,7 @@ struct DetectedBrowser: Identifiable, Codable, Hashable {
 | Google Chrome | `com.google.Chrome` | `~/Library/Application Support/Google/Chrome/` |
 | Microsoft Edge | `com.microsoft.edgemac` | `~/Library/Application Support/Microsoft Edge/` |
 | Brave Browser | `com.brave.Browser` | `~/Library/Application Support/BraveSoftware/Brave-Browser/` |
-| Arc | `company.thebrowser.Browser` | *(不需要解析 Profile，直接转发)* |
+| Arc | `company.thebrowser.Browser` | *(不解析 Profile；优先注入当前 Space 的新标签页)* |
 
 **Profile 解析流程：**
 
@@ -258,9 +258,14 @@ struct BrowserProfile: Identifiable, Codable, Hashable {
 **分发时携带 Profile 参数：**
 
 ```swift
-// 带 Profile 打开 Chrome
 func openInBrowser(_ url: URL, browser: DetectedBrowser, profile: BrowserProfile?) {
-    if let profile = profile {
+    if browser.id == "company.thebrowser.Browser" {
+        // Arc: 优先向当前窗口的当前 Space 新建标签页
+        if arcDispatcher.openInCurrentSpace(url) == false {
+            // Arc 未运行时先拉起，等待恢复窗口后再注入标签页
+            arcDispatcher.launchAndOpenInRestoredWindow(url)
+        }
+    } else if let profile = profile {
         // Chromium 系: 使用命令行参数指定 Profile
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
@@ -272,7 +277,7 @@ func openInBrowser(_ url: URL, browser: DetectedBrowser, profile: BrowserProfile
         ]
         try? task.run()
     } else {
-        // 无 Profile / Arc 等: 直接使用 NSWorkspace
+        // Safari / Firefox 等: 直接使用 NSWorkspace
         NSWorkspace.shared.open(
             [url],
             withApplicationAt: browser.path,
@@ -283,7 +288,10 @@ func openInBrowser(_ url: URL, browser: DetectedBrowser, profile: BrowserProfile
 ```
 
 > [!TIP]
-> **Arc 浏览器的特殊处理**: Arc 内置了 Air Traffic Control 路由逻辑。LinkFlow 只需将 URL 直接传递给 Arc 的 Bundle ID (`company.thebrowser.Browser`)，无需解析其 Profile 或 Space。
+> **Arc 浏览器的特殊处理**: LinkFlow 不解析 Arc Profile，但会优先通过 Arc 的脚本接口把 URL 打开到“当前 Arc 窗口的当前 Space”中的新标签页；如果 Arc 尚未运行，则先拉起 Arc，等待其恢复已有窗口后再把 URL 注入为新标签页；只有当脚本链路失败时，才回退到普通应用打开。
+
+> [!IMPORTANT]
+> **Arc 自动化授权**: 首次使用 Arc 专用分发时，macOS 可能弹出“允许 LinkFlow 控制 Arc”的自动化权限提示。产品需要把这视为预期行为，并在失败时提供回退路径。
 
 ---
 
@@ -710,7 +718,7 @@ LinkFlow/
 |---|---|
 | 实现 `BrowserScanner` 交集过滤算法 | 自动探测已安装浏览器 |
 | 实现 `ProfileParser` Chromium Profile 解析 | 自动识别 Chrome/Edge/Brave 的 Profile |
-| Arc 浏览器特殊处理 | 直接转发到 Arc，不解析 Profile |
+| Arc 浏览器特殊处理 | 优先复用当前 Arc Space 新建标签页；未运行时先拉起再注入标签页 |
 
 ### Phase 3: UI 构建
 
@@ -746,7 +754,8 @@ LinkFlow/
 - [ ] 前缀匹配和正则匹配均可正确路由 URL
 - [ ] 自动探测系统中所有已安装的浏览器 (排除非浏览器应用)
 - [ ] 正确解析 Chrome/Edge/Brave 的多 Profile 并支持指定 Profile 打开
-- [ ] Arc 浏览器可正常接收转发的 URL
+- [ ] Arc 浏览器在已运行时可把 URL 打开到当前 Space 的新标签页
+- [ ] Arc 浏览器在未运行时可被拉起，并在恢复后的现有窗口中新增标签页打开 URL
 - [ ] Fallback 逻辑在无规则匹配时正确执行
 - [ ] Menu Bar Popover 显示最近拦截历史并支持重新打开
 - [ ] 配置窗口支持规则的增删改查、拖拽排序和 Inline Editing

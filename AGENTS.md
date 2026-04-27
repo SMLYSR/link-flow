@@ -74,7 +74,7 @@ LinkFlow/
 
 **`Core/` — 核心引擎层 (纯逻辑，禁止 import SwiftUI)**
 - **实现内容**: URL 解析与规则匹配、浏览器探测与 Profile 解析、URL 分发执行、默认浏览器状态管理
-- **关键类**: `RouterEngine` (优先级匹配 + 正则预编译)、`URLDispatcher` (Chromium CLI / NSWorkspace 混合分发)、`BrowserScanner` (交集过滤法)、`ProfileParser` (Chromium Local State 解析)、`DefaultBrowserManager` (状态检测 + 引导)
+- **关键类**: `RouterEngine` (优先级匹配 + 正则预编译)、`URLDispatcher` (Chromium CLI / Arc AppleScript / NSWorkspace 混合分发)、`BrowserScanner` (交集过滤法)、`ProfileParser` (Chromium Local State 解析)、`DefaultBrowserManager` (状态检测 + 引导)
 
 **`Models/` — 数据模型层 (零依赖，仅 Foundation)**
 - **实现内容**: 所有业务实体的纯数据定义，遵循 `Identifiable, Codable, Hashable`
