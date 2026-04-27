@@ -19,12 +19,15 @@ final class SettingsWindowPresenterTests: XCTestCase {
 
     func testPresenterReusesExistingWindowControllerWhileOpen() {
         var factoryCallCount = 0
+        var appActivatorCallCount = 0
         let presenter = SettingsWindowPresenter(
             windowControllerFactory: {
                 factoryCallCount += 1
                 return NSWindowController(window: NSWindow())
             },
-            appActivator: {}
+            appActivator: {
+                appActivatorCallCount += 1
+            }
         )
 
         presenter.show()
@@ -32,6 +35,7 @@ final class SettingsWindowPresenterTests: XCTestCase {
 
         XCTAssertTrue(presenter.isWindowLoaded)
         XCTAssertEqual(factoryCallCount, 1)
+        XCTAssertEqual(appActivatorCallCount, 2)
     }
 
     func testPresenterReleasesWindowControllerWhenWindowCloses() {

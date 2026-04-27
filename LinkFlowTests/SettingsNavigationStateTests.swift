@@ -88,4 +88,31 @@ final class SettingsNavigationStateTests: XCTestCase {
         XCTAssertEqual(aboutState.emptyStateTitle, "关于 LinkFlow")
         XCTAssertEqual(aboutState.emptyStateSymbolName, "info.circle")
     }
+
+    func testSidebarItemsUpdateSelectionForSettingsAndGroups() throws {
+        let group = RuleGroup(name: "开发内容", icon: "hammer")
+        let sidebarView = SidebarView(
+            groups: [group],
+            selection: .constant(.allRules)
+        )
+        let generalItem = try XCTUnwrap(
+            sidebarView.settingsItems.first(where: { $0.selection == .general })
+        )
+        let aboutItem = try XCTUnwrap(
+            sidebarView.settingsItems.first(where: { $0.selection == .about })
+        )
+        let groupItem = try XCTUnwrap(
+            sidebarView.ruleItems.first(where: { $0.selection == .group(group.id) })
+        )
+        var currentSelection: SettingsSidebarSelection? = .allRules
+
+        generalItem.activate(selection: &currentSelection)
+        XCTAssertEqual(currentSelection, .general)
+
+        aboutItem.activate(selection: &currentSelection)
+        XCTAssertEqual(currentSelection, .about)
+
+        groupItem.activate(selection: &currentSelection)
+        XCTAssertEqual(currentSelection, .group(group.id))
+    }
 }

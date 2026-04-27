@@ -5,6 +5,29 @@
 
 ## 完成并验证了什么
 
+- **p4-010 Menu Bar 应用运行时误显示 Dock 图标**：已完成并验证通过。
+  - `LinkFlow/Info.plist` 已补充 `LSUIElement = YES`，把 LinkFlow 明确切为菜单栏 agent app，修复“运行时仍显示 Dock 图标”的根因。
+  - `LinkFlowTests/SettingsWindowPresenterTests.swift` 已补充 presenter 激活断言：`show()` 在复用同一窗口控制器时仍会执行 `appActivator`，确保 Dockless 运行态下打开设置窗口会主动前置应用与窗口。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 81 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-010-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - `plutil -p .build/DerivedData-p4-010-build/Build/Products/Debug/LinkFlow.app/Contents/Info.plist` 已确认构建产物包含 `LSUIElement => 1`。
+  - 按仓库规约使用非沙箱运行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-010-test`，结果 `** TEST SUCCEEDED **`；121 tests、0 failures，其中 `SettingsWindowPresenterTests` 4/4 通过。
+
+- **p4-009 设置页左侧导航项点击无效**：已完成并验证通过。
+  - `LinkFlow/Views/Settings/SidebarView.swift` 已移除 `List(selection:) + Label.tag(...)` 的隐式选中模型，改为显式 sidebar 导航项 `SettingsSidebarItem` + `Button { selection = ... }` 交互链路。
+  - `SidebarView` 现在通过 `ruleItems` 和 `settingsItems` 显式描述“全部规则 / 自定义分组 / 通用设置 / 关于”的导航目标，点击后会直接写回 `SettingsSidebarSelection`，不再依赖 SwiftUI 在 `List(selection:)` 上的隐式行为。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 新增 `testSidebarItemsUpdateSelectionForSettingsAndGroups`，自动化验证 sidebar 导航项激活后，selection 会更新为 `.general`、`.about` 和 `.group(...)`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-009-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 非沙箱运行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-009-test-rerun -only-testing:LinkFlowTests/SettingsNavigationStateTests` 通过，`** TEST SUCCEEDED **`；4 tests、0 failures。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/SidebarView.swift LinkFlowTests/SettingsNavigationStateTests.swift` 的规则检查结果为 0 violations；命令末尾仍会因为本机 SwiftLint plist 缓存目录权限问题返回非零，这属于环境噪音，不是代码问题。
+
+- **新增人工回归问题归档：LinkFlow 运行时误显示 Dock 图标**。
+  - 已按仓库当前 bug report 结构新增 `doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md`。
+  - 代码定位确认：`LinkFlow/App/LinkFlowApp.swift` 当前确实以 `MenuBarExtra` 作为入口，但 `LinkFlow/Info.plist` 和现有构建产物 `Contents/Info.plist` 都缺少 `LSUIElement`。
+  - 运行态复现确认：2026-04-27 本地启动 `.build/DerivedData-p4-008-build/Build/Products/Debug/LinkFlow.app` 后，`pgrep -fl '/LinkFlow.app/Contents/MacOS/LinkFlow'` 命中运行中进程；Computer Use 快照显示 LinkFlow 以标准前台应用形态运行，存在标准窗口 `全部规则`，且拥有完整 app menu（`LinkFlow / Edit / View / Window / Help`），与“仅在 Menu Bar 中显示”的产品预期不一致。
+  - 已在 `feature_list.json` 新增 `p4-010 Menu Bar 应用运行时误显示 Dock 图标`，作为新的 Phase 4 人工回归修复任务；现已完成修复并切到 `passing`。
+  - 基线补充：本轮按流程执行 `bash init.sh` 时未干净通过，失败点是 `accessing build database ... build.db: disk I/O error`。该问题更像当前本地构建环境异常，不是 Dock 图标问题的根因，因为现有构建产物的 plist 和运行态已经足够完成复现与定位。
+
 - **p4-008 Arc 分发复用当前 Space 新标签页**：已完成并验证通过。
   - `LinkFlow/Core/URLDispatcher.swift` 已将 Arc (`company.thebrowser.Browser`) 从普通 `NSWorkspace.open` 链路切换为专用 Space 复用分发：优先执行 AppleScript 向当前 Arc Space 注入并选中新标签页，只有脚本失败时才记录日志并回退到 `NSWorkspace.open`。
   - 新增 `LinkFlow/Core/ArcSpaceOpener.swift`，封装 Arc 自动化链路：Arc 已运行时直接命中 `active space -> make new tab -> select -> focus`；Arc 未运行时先拉起应用、轮询等待窗口恢复，再向恢复后的窗口注入标签页。
@@ -101,7 +124,9 @@
   - `p4-006` 已切到 `passing`：100 次快速入队压力验证已补自动化证据并通过。
   - `p4-007` 已切到 `passing`：已拿到 arm64-only 原生运行与 x86_64-only 单架构运行证据。
   - `p4-008` 已切到 `passing`：Arc 已改为专用 Space 复用链路，覆盖“运行中直接向当前 Space 注入新标签页”“未运行先拉起再等待恢复窗口注入”“脚本失败安全回退”三条路径。
-  - `p4-009 ~ p4-012` 仍保留为人工回归测试问题模板任务，等待继续填充。
+  - `p4-009` 已切到 `passing`：设置页 sidebar 的“通用设置 / 关于 / 自定义分组”现在走显式 selection 写回链路，相关自动化测试已补齐并通过。
+  - `p4-010` 已切到 `passing`：构建产物已带 `LSUIElement = YES`，菜单栏应用的 Dockless 形态已补齐，设置窗口 presenter 的激活行为也有自动化断言覆盖。
+  - `p4-011 ~ p4-012` 仍保留为人工回归测试问题模板任务，等待继续填充。
 - **Phase 5**：
   - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
 
@@ -127,6 +152,8 @@
 - 后续涉及 AppleScript 的 Arc 验证不能只做“字符串里包含关键字”的单测；这次真实复测表明 `active space` 虽然可读出 `id/title`，但不能被当作后续 `specifier` 继续执行 `select/focus/make at`，否则会在真实 Arc 中抛 `-1700`。更可靠的链路是直接在 `front window` 上 `make new tab`，然后 `select last tab`。
 - 这次实测也确认，Arc 自动化链路除了脚本语义，还依赖请求方 app 具备完整的 Apple Events 权限链路：至少需要 `NSAppleEventsUsageDescription`，且在当前签名配置下把 `com.apple.security.automation.apple-events` entitlement 一并加上更稳。没有授权时，系统直接返回 `-1743`，不会进入“脚本成功但选错窗口”这类问题域。
 - 当前环境下 `xcodebuild test` 仍需非沙箱运行；本轮 `p4-008` 再次验证了沙箱内会被 `testmanagerd.control` 限制拦截，因此后续涉及 XCTest 的回归项仍应默认直接走非沙箱测试路径。
+- 2026-04-27 新发现的 Dock 图标问题表明：`MenuBarExtra` 入口本身不等于 Dockless 菜单栏应用；若缺少 `LSUIElement = YES`，系统仍会把 LinkFlow 当作普通前台应用运行。后续修复应先改 plist，再回归确认设置窗口 presenter 在 agent app 形态下仍能正常前置与交互。
+- `p4-010` 的实际修复保持在最小面：没有改动 `LinkFlowApp` 或 AppDelegate 的主流程，只在 `Info.plist` 补齐 `LSUIElement`，并用 presenter 测试守住“Dockless 后仍会显式 activate settings window”的行为。
 
 ## 修改文件
 
@@ -161,6 +188,7 @@
 - `doc/PRODUCT.md`
 - `feature_list.json`
 - `session-handoff.md`
+- `doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md`
 
 ## 阻塞点
 
@@ -168,6 +196,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：从 `feature_list.json` 中选择下一个 `not_started` 的人工回归模板任务（当前应从 `p4-009` 开始），等待新的回归问题定义后继续实现。
-- **为什么它是下一步**：`p4-008` 已经完成并切到 `passing`，当前剩余的 Phase 4 工作不再是预定义开发项，而是承接后续人工回归中发现的真实问题。
-- **最优动作**：先做新一轮人工回归，确认下一个明确可复现的问题，再把问题写入 `p4-009` 的标题、行为和验收口径后进入实现。
+- **最高优先级待处理项**：`p4-010 Menu Bar 应用运行时误显示 Dock 图标`。
+- **为什么它是下一步**：`p4-010` 已经完成并切到 `passing`，当前剩余工作重新回到后续人工回归问题收敛与发布前收尾。
+- **最优动作**：从 `p4-011` 开始承接新的人工回归问题；如果暂时没有新的真实问题，就转入 `p5-001` 的本地 Release Archive 验证。

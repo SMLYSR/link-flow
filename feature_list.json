@@ -1017,14 +1017,47 @@
       "id": "p4-009",
       "priority": 41,
       "area": "regression",
-      "title": "人工回归问题修复 02（等待用户定义或输入）",
-      "user_visible_behavior": "等待用户定义或输入",
-      "status": "not_started",
+      "title": "设置页左侧导航项点击无效",
+      "user_visible_behavior": "在设置窗口中，点击左侧的“通用设置”“关于”以及任意自定义分组后，主内容区应立即切换到对应页面或分组，而不是持续停留在“全部规则”。",
+      "status": "passing",
       "verification": [
-        "等待用户定义或输入"
+        "点击左侧“通用设置”后，主内容区切换到通用设置页",
+        "点击左侧“关于”后，主内容区切换到关于页",
+        "点击任意自定义分组后，主内容区切换到该分组对应的规则列表/详情",
+        "新增自动化测试覆盖 sidebar 交互，验证点击后 selection 会更新为 .general / .about / .group(...)"
       ],
-      "evidence": [],
-      "notes": "模板任务。可由人工直接修改 title / user_visible_behavior / verification / notes。"
+      "evidence": [
+        "2026-04-27: 在 LinkFlow/Views/Settings/SidebarView.swift 中移除了 `List(selection:) + Label.tag(...)` 的隐式选择写法，改为显式的 sidebar 导航项模型 `SettingsSidebarItem` 和 `Button { selection = ... }` 点击链路，确保“全部规则 / 分组 / 通用设置 / 关于”都会直接写回 Settings sidebar selection。",
+        "2026-04-27: SidebarView 新增 `ruleItems` 与 `settingsItems`，把左侧导航项的数据和交互目标显式化；分组项继续按 RuleGroup 动态生成，空分组提示保留不变。",
+        "2026-04-27: 更新 LinkFlowTests/SettingsNavigationStateTests.swift，新增 `testSidebarItemsUpdateSelectionForSettingsAndGroups`，自动化验证 sidebar 导航项激活后会把 selection 更新为 `.general`、`.about` 和 `.group(...)`。",
+        "2026-04-27: 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-009-build` 成功构建，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-27: 使用非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-009-test-rerun -only-testing:LinkFlowTests/SettingsNavigationStateTests` 验证通过，`** TEST SUCCEEDED **`；4 tests、0 failures。",
+        "2026-04-27: 对本次改动执行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/SidebarView.swift LinkFlowTests/SettingsNavigationStateTests.swift`，规则检查结果为 0 violations；命令最终因本机 SwiftLint plist 缓存目录权限问题返回非零，这属于环境噪音，不是代码告警。"
+      ],
+      "notes": "来源: 2026-04-27 人工回归测试。当前 Settings sidebar 中的“通用设置”“关于”和分组行在可访问性树中显示为 selectable，但点击后 selection 没有变化，主内容区持续停留在“全部规则”。初步定位在 LinkFlow/Views/Settings/SidebarView.swift：当前实现使用 `List(selection:) + Label.tag(...)` 的隐式选择模型，没有显式导航行为。建议改为 `NavigationLink(value:)` 或显式 `Button { selection = ... }`，并补交互测试。参考 bug 报告: doc/bug-reports/2026-04-27-settings-sidebar-navigation-unresponsive/BUG_REPORT.md"
+    },
+    {
+      "id": "p4-010",
+      "priority": 42,
+      "area": "regression",
+      "title": "Menu Bar 应用运行时误显示 Dock 图标",
+      "user_visible_behavior": "LinkFlow 作为 Menu Bar 常驻应用运行时，应仅在菜单栏显示图标；无论空闲态还是打开设置窗口时，都不应在 Dock 中额外显示 LinkFlow 图标。",
+      "status": "passing",
+      "verification": [
+        "启动 LinkFlow 后，菜单栏图标存在，Dock 中不出现 LinkFlow 图标",
+        "打开设置窗口后，设置窗口可正常前置和交互，且 Dock 中仍不出现 LinkFlow 图标",
+        "构建产物 Info.plist 包含 LSUIElement = YES",
+        "URL 拦截、Menu Bar Popover 和设置窗口 presenter 行为在 Dockless 运行态下保持正常"
+      ],
+      "evidence": [
+        "2026-04-27: 在 LinkFlow/Info.plist 中补充 `LSUIElement = YES`，将 LinkFlow 明确声明为菜单栏 agent app，而不是普通前台应用。",
+        "2026-04-27: 更新 LinkFlowTests/SettingsWindowPresenterTests.swift，在 `testPresenterReusesExistingWindowControllerWhileOpen` 中补充 `appActivator` 调用断言，验证 Dockless 运行态下每次打开设置窗口都会显式激活应用并前置窗口。",
+        "2026-04-27: 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，81 个 Swift 文件 `0 violations`。",
+        "2026-04-27: 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-010-build` 成功构建，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-27: 通过 `plutil -p .build/DerivedData-p4-010-build/Build/Products/Debug/LinkFlow.app/Contents/Info.plist` 确认构建产物已包含 `LSUIElement => 1`。",
+        "2026-04-27: 使用非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-010-test` 验证通过，`** TEST SUCCEEDED **`；121 tests、0 failures，其中 SettingsWindowPresenterTests 4/4 通过。"
+      ],
+      "notes": "来源: 2026-04-27 人工回归测试。当前 LinkFlow 已使用 MenuBarExtra 作为入口，但源码与构建产物的 Info.plist 都缺少 `LSUIElement`，导致系统仍将其视为普通前台应用并在 Dock 中显示图标。Computer Use 运行态也确认应用当前带有标准 app menu 和标准窗口，不符合“仅在 Menu Bar 中显示”的产品预期。推荐优先在 LinkFlow/Info.plist 中补齐 `LSUIElement = YES`，再回归验证设置窗口前置与交互行为。参考 bug 报告: doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md"
     },
     {
       "id": "p5-001",

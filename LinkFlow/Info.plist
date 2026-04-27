@@ -48,6 +48,8 @@
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>LinkFlow needs permission to control your selected browser so it can open matched links in the correct Arc window and tab.</string>
 	<key>NSPrincipalClass</key>
