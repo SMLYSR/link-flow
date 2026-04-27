@@ -1,7 +1,7 @@
 # 会话交接
 
 ## 本次会话时间：
-2026-04-24
+2026-04-27
 
 ## 完成并验证了什么
 
@@ -56,6 +56,12 @@
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-build` 成功，输出 `** BUILD SUCCEEDED **`。
   - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-005-rerun` 通过，116 tests、0 failures；其中 `URLParsingTests` 8/8、`URLDispatcherSpecialURLTests` 2/2、`URLDispatcherTests` 7/7 全部通过。
   - 真实默认浏览器链路也已手动补证：在 LinkFlow 未运行状态下点击 `https://example.com/%E8%B7%AF%E5%BE%84%20with%20space/%E5%AD%90%E9%A1%B5%E9%9D%A2?q=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC&tag=%E5%B7%B2%E7%BC%96%E7%A0%81%2520%E5%80%BC`，`/usr/bin/log show --last 5m --info` 确认 `Queued URL Apple Event`、`Parsed URL Apple Event: path=/路径 with space/子页面`、`Fallback URL handling: openedBrowserId=com.apple.Safari`；`~/Library/Application Support/LinkFlow/rules.json` 的 `recentURLs` 同时新增该 URL 记录。
+- **p4-006 快速点击压力测试**：已完成并验证通过。
+  - 补强 `LinkFlowTests/SerialURLProcessorTests.swift`，新增 `testRapidURLTasksDoNotOverlapOrDropWorkUnderLoad`，连续入队 100 个任务并在每个任务内引入 1ms 人工延迟。
+  - 新测试同时断言 100 个任务在 5 秒内全部完成、`processedValues.count == 100`、结果顺序与入队顺序完全一致，且 `maximumConcurrentTaskCount == 1`；把“串行队列存在”提升为“高频输入下无丢失、无乱序、无并发重入”的直接证据。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict` 通过，检查 78 个 Swift 文件，0 violations。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 首次在沙箱内执行 `xcodebuild test` 时被 `testmanagerd` 通信限制拦截；按仓库规约改为非沙箱重跑 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-test`，最终通过，117 tests、0 failures；其中 `SerialURLProcessorTests` 2/2 通过。
 
 ## 剩余工作
 
@@ -65,7 +71,8 @@
   - `p4-003` 已按新验收口径切到 `passing`：LinkFlow 自身从被系统拉起到开始执行 URL 转发的真实样本为 `67.50ms / 68.50ms`，满足 `<=100ms`；第三方浏览器实际被系统唤起的耗时不再纳入此任务。
   - `p4-004` 已按当前机器的真实安装环境切到 `passing`：Chrome/Safari/Arc 共存路径已补自动化测试并通过，主机实际额外检测到 Edge，Firefox 留待后续环境补证。
   - `p4-005` 已切到 `passing`：特殊 URL 的解析、自动化分发、以及真实默认浏览器点击链路都已补证。
-  - 下一项可继续顺序推进 `p4-006`。
+  - `p4-006` 已切到 `passing`：100 次快速入队压力验证已补自动化证据并通过。
+  - 下一项可继续顺序推进 `p4-007`。
 
 ## 决策记录
 
@@ -80,6 +87,8 @@
 - 新样本表明把 Apple Event 注册前移后，首个 URL 已能在第一次点击时及时进入 `Queued URL Apple Event`；后续拆分 timing 进一步确认 LinkFlow 自身的“启动到开始转发”已压到 `68.50ms`，剩余约 `173ms` 视为第三方浏览器被系统唤起成本，当前不纳入产品验收。
 - `p4-004` 本轮按用户要求以 Chrome / Safari / Arc 为主要真实验收对象；但实际 Launch Services 扫描发现同机还存在 Edge，因此文档里不能再写“本机只有 3 个浏览器”，需如实记录为“四个交集浏览器、Firefox 缺失”。
 - `p4-005` 的真实点击补证说明当前特殊 URL 兼容性没有额外产品缺口；本轮新增的主要是测试与证据，而不是产品逻辑修补。
+- `p4-006` 沿用“只补验证、不扩大产品改动面”的策略：本轮没有改动 `SerialURLProcessor` 或 `AppDelegate` 逻辑，而是把压力验证收敛到测试层，直接围绕 `p1-004` 的串行队列契约收集证据。
+- 当前环境下 `xcodebuild test` 仍需非沙箱运行；沙箱内会因为 `testmanagerd.control` 受限而失败，这属于环境限制，不是产品回归。
 
 ## 修改文件
 
@@ -97,6 +106,7 @@
 - `LinkFlowTests/URLDispatcherSpecialURLTests.swift`
 - `LinkFlowTests/URLDispatcherTests.swift`
 - `LinkFlowTests/URLParsingTests.swift`
+- `LinkFlowTests/SerialURLProcessorTests.swift`
 - `LinkFlow/App/LinkFlowApp.swift`
 - `LinkFlow/App/SettingsWindowPresenter.swift`
 - `LinkFlow/App/SettingsWindowRootView.swift`
@@ -113,6 +123,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：顺序推进 `p4-006 快速点击压力测试`。
-- **为什么它是下一步**：`p4-005` 已完成自动化 + 真实点击双重验证并切到 `passing`，Phase 4 可以继续验证串行队列在高频 URL 输入下的稳定性。
-- **最优动作**：在主开发分支上开始 `p4-006`，围绕连续 100 次 URL 分发的无丢失、无乱序收集证据。
+- **最高优先级待处理项**：顺序推进 `p4-007 双架构测试`。
+- **为什么它是下一步**：`p4-006` 已将串行队列的 100 次高频输入稳定性补证到 `passing`，Phase 4 现在剩下的最前置分发项是架构兼容性验证。
+- **最优动作**：优先确认当前机器可稳定给出 `arm64` 侧证据，再准备 Intel `x86_64` 运行/验证环境，为后续 `p4-008` 的 Release Archive 铺路。

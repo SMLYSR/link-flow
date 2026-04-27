@@ -1,6 +1,6 @@
 {
   "project": "LinkFlow — macOS 系统级 URL 编排器",
-  "last_updated": "2026-04-25",
+  "last_updated": "2026-04-27",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -948,12 +948,17 @@
       "area": "testing",
       "title": "快速点击压力测试",
       "user_visible_behavior": "连续100次 URL 分发无丢失、无卡顿。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "100次连续 URL 分发全部成功",
         "处理顺序正确无乱序"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-04-27: 补强 LinkFlowTests/SerialURLProcessorTests.swift，新增 testRapidURLTasksDoNotOverlapOrDropWorkUnderLoad，连续入队 100 个任务并在每个任务内引入 1ms 人工延迟；断言全部任务在 5 秒内完成、processedValues.count == 100、执行顺序与入队顺序完全一致，且 maximumConcurrentTaskCount == 1，验证无丢失、无乱序、无并发重入。",
+        "2026-04-27: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict 通过，检查 78 个 Swift 文件，0 violations。",
+        "2026-04-27: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-build 成功，输出 ** BUILD SUCCEEDED **。",
+        "2026-04-27: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-006-test 在非沙箱环境下通过，117 tests、0 failures；其中 SerialURLProcessorTests 2/2 通过。"
+      ],
       "notes": "依赖: p1-004。验证串行队列正确性。"
     },
     {
