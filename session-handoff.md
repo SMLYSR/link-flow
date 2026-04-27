@@ -5,6 +5,15 @@
 
 ## 完成并验证了什么
 
+- **p4-011 通用设置页三栏布局导致内容裁切与滚动异常**：已完成并验证通过。
+  - 已新增 `doc/bug-reports/2026-04-27-general-settings-three-column-clipping/BUG_REPORT.md`，记录用户截图、复现路径、根因和修复方案。
+  - `LinkFlow/Views/Settings/SettingsWindow.swift` 已补齐列可见性策略：`.general` 与 `.about` 现在会把 `NavigationSplitView` 切到 `.doubleColumn`，只保留 sidebar + 详情；`.allRules` 与 `.group(...)` 继续保持三栏规则编辑布局。
+  - 本轮没有改动 `GeneralSettingsView` 或 `AboutView` 的内容结构，修复面严格收敛在 `SettingsWindow` 的布局策略，避免继续让中间 summary/content 列占位，挤压右侧详情区并制造“不可点击 / 不可滚动 / 显示不全”的假象。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 已新增 `testSettingsSelectionsPreferDoubleColumnWhileRuleSelectionsKeepThreeColumns`，把“设置页双栏、规则页三栏”的切换规则落成自动化断言。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/SettingsWindow.swift LinkFlowTests/SettingsNavigationStateTests.swift` 对本次改动文件检查为 0 violations；命令末尾仍会受到本机 SwiftLint plist 缓存权限噪音影响，不属于代码问题。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-011-build` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 按仓库规约使用非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-011-test-rerun -only-testing:LinkFlowTests/SettingsNavigationStateTests`，结果 `** TEST SUCCEEDED **`；5 tests、0 failures。
+
 - **p4-010 Menu Bar 应用运行时误显示 Dock 图标**：已完成并验证通过。
   - `LinkFlow/Info.plist` 已补充 `LSUIElement = YES`，把 LinkFlow 明确切为菜单栏 agent app，修复“运行时仍显示 Dock 图标”的根因。
   - `LinkFlowTests/SettingsWindowPresenterTests.swift` 已补充 presenter 激活断言：`show()` 在复用同一窗口控制器时仍会执行 `appActivator`，确保 Dockless 运行态下打开设置窗口会主动前置应用与窗口。
@@ -181,6 +190,8 @@
 - `LinkFlow/App/SettingsWindowPresenter.swift`
 - `LinkFlow/App/SettingsWindowRootView.swift`
 - `LinkFlowTests/SettingsWindowPresenterTests.swift`
+- `LinkFlow/Views/Settings/SettingsWindow.swift`
+- `LinkFlowTests/SettingsNavigationStateTests.swift`
 - `LinkFlow.xcodeproj/project.pbxproj`
 - `AGENTS.md`
 - `doc/ARCHITECTURE.md`
@@ -189,6 +200,7 @@
 - `feature_list.json`
 - `session-handoff.md`
 - `doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md`
+- `doc/bug-reports/2026-04-27-general-settings-three-column-clipping/BUG_REPORT.md`
 
 ## 阻塞点
 
@@ -196,6 +208,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：`p4-010 Menu Bar 应用运行时误显示 Dock 图标`。
-- **为什么它是下一步**：`p4-010` 已经完成并切到 `passing`，当前剩余工作重新回到后续人工回归问题收敛与发布前收尾。
-- **最优动作**：从 `p4-011` 开始承接新的人工回归问题；如果暂时没有新的真实问题，就转入 `p5-001` 的本地 Release Archive 验证。
+- **最高优先级待处理项**：继续承接新的人工回归问题；如果没有新增真实问题，就转入 `p5-001 本地构建与 Release Archive`。
+- **为什么它是下一步**：`p4-009`、`p4-010`、`p4-011` 都已完成并切到 `passing`，当前 Phase 4 继续以真实回归收敛为主。
+- **最优动作**：先让用户手动复测“通用设置 / 关于”双栏展示是否恢复正常；若没有新问题，就开始 `p5-001` 的本地 Release Archive 验证。

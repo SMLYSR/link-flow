@@ -55,6 +55,10 @@ internal struct SettingsWindow: View {
         )
     }
 
+    var preferredColumnVisibility: NavigationSplitViewVisibility {
+        Self.preferredColumnVisibility(for: selection)
+    }
+
     internal var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
@@ -71,12 +75,16 @@ internal struct SettingsWindow: View {
                 .navigationTitle("详情")
         }
         .frame(minWidth: 860, idealWidth: 980, minHeight: 560, idealHeight: 640)
-        .onAppear(perform: synchronizeEditorContext)
+        .onAppear {
+            synchronizeEditorContext()
+            synchronizeColumnVisibility()
+        }
         .onChange(of: selection) { newSelection in
             if case .group = newSelection {
                 selectedRuleID = nil
             }
             synchronizeEditorContext()
+            synchronizeColumnVisibility()
         }
         .onChange(of: configuration) { _ in
             synchronizeEditorContext()
@@ -85,6 +93,25 @@ internal struct SettingsWindow: View {
             synchronizeEditorContext()
         }
         .onAppear(perform: onRefreshGeneralSettingsStatus)
+    }
+
+    func synchronizeColumnVisibility() {
+        let preferredVisibility = preferredColumnVisibility
+
+        if columnVisibility != preferredVisibility {
+            columnVisibility = preferredVisibility
+        }
+    }
+
+    static func preferredColumnVisibility(
+        for selection: SettingsSidebarSelection?
+    ) -> NavigationSplitViewVisibility {
+        switch selection {
+        case .general, .about:
+            return .doubleColumn
+        case .allRules, .group, nil:
+            return .all
+        }
     }
 
     private var ruleSummary: some View {

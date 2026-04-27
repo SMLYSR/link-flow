@@ -1060,6 +1060,29 @@
       "notes": "来源: 2026-04-27 人工回归测试。当前 LinkFlow 已使用 MenuBarExtra 作为入口，但源码与构建产物的 Info.plist 都缺少 `LSUIElement`，导致系统仍将其视为普通前台应用并在 Dock 中显示图标。Computer Use 运行态也确认应用当前带有标准 app menu 和标准窗口，不符合“仅在 Menu Bar 中显示”的产品预期。推荐优先在 LinkFlow/Info.plist 中补齐 `LSUIElement = YES`，再回归验证设置窗口前置与交互行为。参考 bug 报告: doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md"
     },
     {
+      "id": "p4-011",
+      "priority": 43,
+      "area": "regression",
+      "title": "通用设置页三栏布局导致内容裁切与滚动异常",
+      "user_visible_behavior": "点击“通用设置”后，设置窗口应以 sidebar + 详情的双栏结构展示，完整显示并可滚动所有设置项，而不是继续保留中间摘要列把右侧详情区挤压裁切。",
+      "status": "passing",
+      "verification": [
+        "点击左侧“通用设置”后，不再显示中间 summary/content 列，只保留 sidebar + 详情",
+        "GeneralSettingsView 底部内容和保存按钮完整可见，详情区可正常滚动",
+        "点击左侧“关于”后，同样使用 sidebar + 详情的双栏结构",
+        "新增自动化测试覆盖 selection 对应的列可见性策略，验证 `.general` / `.about` 使用双栏，规则页保持三栏"
+      ],
+      "evidence": [
+        "2026-04-27: 在 `LinkFlow/Views/Settings/SettingsWindow.swift` 中新增 `preferredColumnVisibility(for:)` 纯逻辑规则，并在 `onAppear` / `onChange(of: selection)` 中同步 `columnVisibility`：`.general` 与 `.about` 现在切到 `.doubleColumn`，规则页保持 `.all` 三栏。",
+        "2026-04-27: 保持 `GeneralSettingsView` 与 `AboutView` 原有内容结构不变，只修复 `NavigationSplitView` 的列可见性策略，避免中间 summary/content 列继续占位挤压右侧详情区。",
+        "2026-04-27: 更新 `LinkFlowTests/SettingsNavigationStateTests.swift`，新增 `testSettingsSelectionsPreferDoubleColumnWhileRuleSelectionsKeepThreeColumns`，验证 `.general` / `.about` 使用双栏，`.allRules` / `.group(...)` 继续使用三栏。",
+        "2026-04-27: 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow/Views/Settings/SettingsWindow.swift LinkFlowTests/SettingsNavigationStateTests.swift` 检查本次改动文件，结果 `0 violations`；命令末尾仍会受本机 SwiftLint plist 缓存权限噪音影响，不属于代码告警。",
+        "2026-04-27: 使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-011-build` 成功构建，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-27: 按仓库规约使用非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-011-test-rerun -only-testing:LinkFlowTests/SettingsNavigationStateTests` 验证通过，`** TEST SUCCEEDED **`；5 tests、0 failures。"
+      ],
+      "notes": "来源: 2026-04-27 人工回归测试与截图。当前点击“通用设置”后，SettingsWindow 仍按规则页的三栏 NavigationSplitView 展示：中间 content 列继续显示 settingsOverviewPane，右侧 detail 列才是真正的 GeneralSettingsView，导致详情区被挤压、内容显示不全，并表现出滚动和点击体验异常。根因定位在 LinkFlow/Views/Settings/SettingsWindow.swift 的列可见性策略缺失。参考 bug 报告: doc/bug-reports/2026-04-27-general-settings-three-column-clipping/BUG_REPORT.md"
+    },
+    {
       "id": "p5-001",
       "priority": 50,
       "area": "distribution",

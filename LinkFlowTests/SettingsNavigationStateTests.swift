@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import LinkFlow
 
@@ -114,5 +115,24 @@ final class SettingsNavigationStateTests: XCTestCase {
 
         groupItem.activate(selection: &currentSelection)
         XCTAssertEqual(currentSelection, .group(group.id))
+    }
+
+    func testSettingsSelectionsPreferDoubleColumnWhileRuleSelectionsKeepThreeColumns() {
+        XCTAssertEqual(
+            SettingsWindow.preferredColumnVisibility(for: .general),
+            .doubleColumn
+        )
+        XCTAssertEqual(
+            SettingsWindow.preferredColumnVisibility(for: .about),
+            .doubleColumn
+        )
+        XCTAssertEqual(
+            SettingsWindow.preferredColumnVisibility(for: .allRules),
+            .all
+        )
+        XCTAssertEqual(
+            SettingsWindow.preferredColumnVisibility(for: .group(UUID())),
+            .all
+        )
     }
 }
