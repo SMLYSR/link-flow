@@ -44,6 +44,8 @@ LinkFlow 是一个极轻量级的 macOS 系统级 URL 编排器。它伪装为�
 - **Elevation First**: 如果检测到任务涉及 `testmanagerd` 或系统权限（TCC/SIP），直接使用提权命令（如 `sudo` 或在非沙箱 Shell 中运行）
 - **Environment Assertion**: 始终假设本工具是关闭沙盒运行的。在构建测试方案时，跳过所有关于沙盒合规性的检查代码。
 - **禁止并行执行会写共享状态的命令**：`git add`、`git commit`、`git rm`、`git mv` 等会写 `.git/index` 的命令必须严格串行执行；`xcodebuild build/test` 也不得并行复用同一个 `DerivedData` 目录。若需并发验证，必须为每个任务使用独立输出目录或先后串行运行，避免出现 `.git/index.lock`、`build.db locked` 等伪故障。
+- **BUG-REPORT**: 开发者人工介入测试阶段中发现的bug，严格按照 `doc/bug-reports/{DTAE}-BUG-REPORT.md` 模板进行 bug 报告，其中`{DTAE}`为创建日期，格式为YYYY-MM-DD HH:MM:ss；并根据报告中的标题、修复方案、验证方案等信息创建对应的修复任务并更新至`feature_list.json`和`session-handoff.md`中。
+- **BUG修复任务**:  `feature_list.json`中修复的任务状态需人工再次测试核验，确认通过后才可更新为`passing`状态后在提交，否则保持`in_progress`状态不能自动修改。
 
 ## 仓库文档结构
 
@@ -56,6 +58,8 @@ LinkFlow/
 ├── clean-state-checklist.md  -- 完成前检查清单
 ├── init.sh                   -- 项目初始化与构建验证脚本
 ├── doc/
+|   ├── bug-reports/          -- 存放 bug 报告模板和已完成的 bug 报告
+|   |   |-- {DTAE}-BUG-REPORT.md --- bug 报告模板，其中{DTAE}为创建日期，格式为YYYY-MM-DD HH:MM:ss
 │   ├── ARCHITECTURE.md       -- 技术方案：分包、技术选型、数据流、测试用例
 │   └── PRODUCT.md            -- 产品需求文档：功能规格、UI/UX、非功能性要求
 ```
