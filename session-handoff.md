@@ -5,6 +5,14 @@
 
 ## 完成并验证了什么
 
+- **回归修复规划已更新**：已把任务列表从“先打包”切换为“先承接人工回归问题，再进入发布打包”。
+  - `feature_list.json` 中 `phase_4` 现已扩展为“性能优化、测试与人工回归修复”，编号范围调整为 `p4-001 ~ p4-099`。
+  - 新增 `phase_5`“发布打包与交付验证”，用于承接原先最后两步分发收尾工作：`p5-001` 本地 Release Archive、`p5-002` DMG 本地打包。
+  - 当前首个回归问题已落到 `p4-008 Arc 分发复用当前 Space 新标签页`，后续人工回归中发现的问题可继续填入 `p4-009` 及以后模板任务。
+- **Arc 分发方案文档已更新**：规约和设计口径已从“Arc 直接通过 NSWorkspace 转发”改为“Arc 专用 Space 复用链路”。
+  - `AGENTS.md` 已新增强制约束：Arc 属于特例链路，运行中优先向当前 Arc 窗口的当前 Space 注入新标签页；未运行时先拉起 Arc，等待恢复现有窗口后再注入标签页；仅在脚本链路失败时允许回退到 `NSWorkspace`。
+  - `doc/PRODUCT.md` 已更新产品目标行为、验收口径和 Phase 2 描述：Arc 不解析 Profile，但需要优先复用当前 Space 新开标签页，并记录首次自动化授权为预期行为。
+  - `doc/ARCHITECTURE.md` 已更新系统 API 选型、分发策略、时序图和 URLDispatcher 测试用例：Arc 现在是 `NSAppleScript` 优先、`NSWorkspace` 回退。
 - **p1-001 ~ p1-012**：前序功能保持 `passing`。
 - **p2-001 ~ p2-005**：保持 `passing`。
 - **p3-101 ~ p3-103**：保持 `passing`。
@@ -79,7 +87,10 @@
   - `p4-005` 已切到 `passing`：特殊 URL 的解析、自动化分发、以及真实默认浏览器点击链路都已补证。
   - `p4-006` 已切到 `passing`：100 次快速入队压力验证已补自动化证据并通过。
   - `p4-007` 已切到 `passing`：已拿到 arm64-only 原生运行与 x86_64-only 单架构运行证据。
-  - 下一项可继续顺序推进 `p4-008`。
+  - `p4-008` 已重新定义为人工回归问题修复项：Arc 分发需要复用当前 Space 新标签页，而不是普通 `NSWorkspace` 新窗口链路。
+  - `p4-009 ~ p4-012` 仍保留为人工回归测试问题模板任务，等待继续填充。
+- **Phase 5**：
+  - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
 
 ## 决策记录
 
@@ -98,6 +109,9 @@
 - 当前环境下 `xcodebuild test` 仍需非沙箱运行；沙箱内会因为 `testmanagerd.control` 受限而失败，这属于环境限制，不是产品回归。
 - `p4-007` 这轮按 `feature_list.json` 的验收项执行为“分别验证 arm64 与 x86_64 架构都可编译并运行”；其中 x86_64 运行证据来自 Apple Silicon 机器上的单架构 app 启动，不是独立 Intel 实机。
 - 因为这次没有改动产品代码，`p4-007` 的工作完全收敛在构建矩阵与运行证据上，没有新增测试文件或产品逻辑。
+- 2026-04-27 的人工回归测试发现：当前 Arc 分发沿用普通 `NSWorkspace.open` 路径时，会新建一个 Arc 窗口，URL 不会直接进入用户当前正在使用的 Arc Space，用户还需要手动点击右上角 `Move to Space`。
+- 针对上述回归问题，当前已确认 Arc 本机暴露 AppleScript 接口（含 `window.active space`、`make new tab`、`select`、`focus space`）；后续实现将以此为主链路，在 Arc 已运行时向当前 Space 注入新标签页，在 Arc 未运行时先拉起 Arc 并等待恢复窗口后再注入。
+- 当前已经把 Arc 的目标方案先写入规约与架构文档，再进入代码实现；这样后续开发、测试、验收三者会共享同一口径。
 
 ## 修改文件
 
@@ -121,6 +135,8 @@
 - `LinkFlow/App/SettingsWindowRootView.swift`
 - `LinkFlowTests/SettingsWindowPresenterTests.swift`
 - `LinkFlow.xcodeproj/project.pbxproj`
+- `AGENTS.md`
+- `doc/ARCHITECTURE.md`
 - `WORK_PLAN.md`
 - `doc/PRODUCT.md`
 - `feature_list.json`
@@ -132,6 +148,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：顺序推进 `p4-008 本地构建与 Release Archive`。
-- **为什么它是下一步**：`p4-007` 已把两种目标架构的 Debug 构建与运行证据补齐，后续分发链路现在可以继续推进到 Archive 产物验证。
-- **最优动作**：在当前主机上先生成本地 Release `.xcarchive`，验证导出的 `.app` 可双击启动，再为 `p4-009` 的 DMG 打包准备稳定输入。
+- **最高优先级待处理项**：推进 `p4-008 Arc 分发复用当前 Space 新标签页`。
+- **为什么它是下一步**：这是 2026-04-27 人工回归测试中暴露出的首个明确体验问题；而且目标方案、产品口径和架构口径都已经在文档中统一，当前最适合直接进入实现。
+- **最优动作**：在 `URLDispatcher` 中引入 Arc 专用分发器，先验证“Arc 已运行时复用当前 Space 新标签页”，再补“Arc 未运行时先拉起再向恢复窗口注入标签页”，最后为失败回退补日志和测试。
