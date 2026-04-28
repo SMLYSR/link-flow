@@ -111,19 +111,27 @@ internal final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
     }
 
     private static func windowSizing(appDelegate: AppDelegate) -> WindowSizing {
-        let metrics = SettingsWindow.layoutMetrics(
+        let preferredWidth = SettingsWindow.preferredInitialWindowWidth(
             configuration: appDelegate.currentConfiguration,
             selection: .allRules,
             availableBrowsers: appDelegate.availableBrowsers
         )
+        let minimumWidth = SettingsWindow.minimumResizableWindowWidth(
+            configuration: appDelegate.currentConfiguration,
+            selection: .allRules,
+            availableBrowsers: appDelegate.availableBrowsers
+        )
+        let visibleScreenWidth = NSScreen.main?.visibleFrame.width ?? 1440
+        let clampedContentWidth = min(preferredWidth, max(visibleScreenWidth - 80, minimumWidth))
+        let clampedMinimumWidth = max(620, min(minimumWidth, visibleScreenWidth - 80))
 
         return WindowSizing(
             contentSize: NSSize(
-                width: max(metrics.rulesWindowIdealWidth, 1180),
+                width: clampedContentWidth,
                 height: 640
             ),
             minSize: NSSize(
-                width: max(metrics.rulesWindowMinWidth, 1040),
+                width: clampedMinimumWidth,
                 height: 560
             )
         )

@@ -7,6 +7,7 @@ internal struct GeneralSettingsView: View {
     internal let fallbackResolution: FallbackResolver.Resolution?
     internal let launchAtLoginResolution: LaunchAtLoginManager.Resolution?
     @Binding internal var draft: GeneralSettingsDraft
+    internal let usesCompactLayout: Bool
     internal let isSavingSettings: Bool
     internal let settingsErrorMessage: String?
     internal let settingsStatusMessage: String?
@@ -20,7 +21,7 @@ internal struct GeneralSettingsView: View {
 
     internal var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: sectionSpacing) {
                 header
                 defaultBrowserCard
                 fallbackCard
@@ -28,13 +29,23 @@ internal struct GeneralSettingsView: View {
                 launchAtLoginCard
                 actionSection
             }
-            .padding(DesignTokens.spacingXL)
+            .padding(containerPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.linkFlowWindowBackground)
     }
 }
 
 private extension GeneralSettingsView {
+    var containerPadding: CGFloat {
+        usesCompactLayout ? DesignTokens.spacingLG : DesignTokens.spacingXL
+    }
+
+    var sectionSpacing: CGFloat {
+        usesCompactLayout ? 16 : 18
+    }
+
     var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("通用设置")
@@ -196,17 +207,30 @@ private extension GeneralSettingsView {
                 .disabled(isUpdatingLaunchAtLogin)
 
                 if launchAtLoginResolution?.requiresSystemSettingsApproval == true {
-                    HStack {
-                        Label("系统还需要你在“登录项”里批准这个应用。", systemImage: "lock.shield")
-                            .font(.system(.footnote, design: .rounded))
-                            .foregroundStyle(.orange)
+                    if usesCompactLayout {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("系统还需要你在“登录项”里批准这个应用。", systemImage: "lock.shield")
+                                .font(.system(.footnote, design: .rounded))
+                                .foregroundStyle(.orange)
 
-                        Spacer(minLength: 12)
-
-                        Button("打开系统设置") {
-                            onOpenLoginItemsSystemSettings()
+                            Button("打开系统设置") {
+                                onOpenLoginItemsSystemSettings()
+                            }
+                            .buttonStyle(.bordered)
                         }
-                        .buttonStyle(.bordered)
+                    } else {
+                        HStack {
+                            Label("系统还需要你在“登录项”里批准这个应用。", systemImage: "lock.shield")
+                                .font(.system(.footnote, design: .rounded))
+                                .foregroundStyle(.orange)
+
+                            Spacer(minLength: 12)
+
+                            Button("打开系统设置") {
+                                onOpenLoginItemsSystemSettings()
+                            }
+                            .buttonStyle(.bordered)
+                        }
                     }
                 }
 
@@ -354,7 +378,8 @@ private extension GeneralSettingsView {
 
             content()
         }
-        .padding(20)
+        .padding(usesCompactLayout ? 16 : 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .linkFlowPaperCard()
     }
 

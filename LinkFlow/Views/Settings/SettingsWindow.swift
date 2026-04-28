@@ -34,6 +34,7 @@ internal struct SettingsWindow: View {
     internal let onOpenLaunchAtLoginSystemSettings: () -> Void
 
     @State var selection: SettingsSidebarSelection? = .allRules
+    @State var isSidebarCollapsed = false
     @State var selectedRuleID: RoutingRule.ID?
     @State var editorDraft: RuleEditorDraft?
     @State var editorErrorMessage: String?

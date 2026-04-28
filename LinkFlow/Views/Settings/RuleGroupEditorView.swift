@@ -3,6 +3,7 @@ import SwiftUI
 internal struct RuleGroupEditorView: View {
     internal let ruleCount: Int
     @Binding internal var draft: RuleGroupEditorDraft
+    internal let usesCompactLayout: Bool
     internal let isSaving: Bool
     internal let errorMessage: String?
     internal let onSave: () -> Void
@@ -12,12 +13,12 @@ internal struct RuleGroupEditorView: View {
 
     internal var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: usesCompactLayout ? 16 : 18) {
                 header
                 formCard
                 actionSection
             }
-            .padding(DesignTokens.spacingXL)
+            .padding(usesCompactLayout ? DesignTokens.spacingLG : DesignTokens.spacingXL)
         }
         .background(Color.linkFlowWindowBackground)
         .alert(
@@ -75,20 +76,35 @@ private extension RuleGroupEditorView {
                 }
             }
 
-            HStack(spacing: DesignTokens.spacingMD) {
-                statCard(
-                    title: "分组内规则",
-                    value: "\(ruleCount)",
-                    systemImageName: "list.bullet"
-                )
-                statCard(
-                    title: "删除后的结果",
-                    value: ruleCount == 0 ? "仅删除分组" : "规则保留未分组",
-                    systemImageName: "tray"
-                )
+            if usesCompactLayout {
+                VStack(spacing: DesignTokens.spacingMD) {
+                    statCard(
+                        title: "分组内规则",
+                        value: "\(ruleCount)",
+                        systemImageName: "list.bullet"
+                    )
+                    statCard(
+                        title: "删除后的结果",
+                        value: ruleCount == 0 ? "仅删除分组" : "规则保留未分组",
+                        systemImageName: "tray"
+                    )
+                }
+            } else {
+                HStack(spacing: DesignTokens.spacingMD) {
+                    statCard(
+                        title: "分组内规则",
+                        value: "\(ruleCount)",
+                        systemImageName: "list.bullet"
+                    )
+                    statCard(
+                        title: "删除后的结果",
+                        value: ruleCount == 0 ? "仅删除分组" : "规则保留未分组",
+                        systemImageName: "tray"
+                    )
+                }
             }
         }
-        .padding(20)
+        .padding(usesCompactLayout ? 16 : 20)
         .linkFlowPaperCard()
     }
 
@@ -134,29 +150,54 @@ private extension RuleGroupEditorView {
                     .foregroundStyle(.red)
             }
 
-            HStack {
-                if draft.groupID != nil {
-                    Button(role: .destructive) {
-                        isShowingDeleteConfirmation = true
-                    } label: {
-                        Text("删除分组")
+            if usesCompactLayout {
+                VStack(alignment: .leading, spacing: 10) {
+                    if draft.groupID != nil {
+                        Button(role: .destructive) {
+                            isShowingDeleteConfirmation = true
+                        } label: {
+                            Text("删除分组")
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isSaving)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(isSaving)
-                }
 
-                Spacer(minLength: 0)
-
-                Button(action: onSave) {
-                    if isSaving {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Text(draft.groupID == nil ? "创建分组" : "保存更改")
+                    Button(action: onSave) {
+                        if isSaving {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Text(draft.groupID == nil ? "创建分组" : "保存更改")
+                        }
                     }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!draft.isSaveEnabled || isSaving)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(!draft.isSaveEnabled || isSaving)
+            } else {
+                HStack {
+                    if draft.groupID != nil {
+                        Button(role: .destructive) {
+                            isShowingDeleteConfirmation = true
+                        } label: {
+                            Text("删除分组")
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isSaving)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    Button(action: onSave) {
+                        if isSaving {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Text(draft.groupID == nil ? "创建分组" : "保存更改")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!draft.isSaveEnabled || isSaving)
+                }
             }
         }
     }

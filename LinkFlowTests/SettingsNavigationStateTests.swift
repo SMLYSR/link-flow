@@ -181,10 +181,50 @@ final class SettingsNavigationStateTests: XCTestCase {
             longMetrics.rulesWindowMinWidth,
             longMetrics.sidebarMinWidth + longMetrics.summaryMinWidth + longMetrics.detailMinWidth
         )
-        XCTAssertGreaterThanOrEqual(longMetrics.summaryMinWidth, 500)
-        XCTAssertGreaterThanOrEqual(longMetrics.summaryIdealWidth, 520)
         XCTAssertGreaterThan(longMetrics.summaryIdealWidth, shortMetrics.summaryIdealWidth)
         XCTAssertGreaterThanOrEqual(longMetrics.detailIdealWidth, shortMetrics.detailIdealWidth)
         XCTAssertGreaterThan(longMetrics.rulesWindowIdealWidth, shortMetrics.rulesWindowIdealWidth)
+    }
+
+    func testResponsiveRuleLayoutMetricsAllowCollapsedSidebarAndSmallerWindowWidth() {
+        let rule = RoutingRule(
+            name: "Responsive",
+            matchMode: .prefix,
+            pattern: "https://example.com/very/long/path",
+            targetBrowserId: "com.google.Chrome",
+            priority: 1
+        )
+        let browsers = [
+            DetectedBrowser(
+                id: "com.google.Chrome",
+                name: "Google Chrome",
+                path: URL(fileURLWithPath: "/Applications/Google Chrome.app")
+            )
+        ]
+        let expandedMetrics = SettingsWindow.layoutMetrics(
+            configuration: AppConfiguration(rules: [rule]),
+            selection: .allRules,
+            availableBrowsers: browsers,
+            availableWidth: 980,
+            isSidebarCollapsed: false
+        )
+        let collapsedMetrics = SettingsWindow.layoutMetrics(
+            configuration: AppConfiguration(rules: [rule]),
+            selection: .allRules,
+            availableBrowsers: browsers,
+            availableWidth: 980,
+            isSidebarCollapsed: true
+        )
+        let minimumWindowWidth = SettingsWindow.minimumResizableWindowWidth(
+            configuration: AppConfiguration(rules: [rule]),
+            selection: .allRules,
+            availableBrowsers: browsers
+        )
+
+        XCTAssertEqual(expandedMetrics.widthClass, .compact)
+        XCTAssertEqual(collapsedMetrics.sidebarMinWidth, 0)
+        XCTAssertLessThan(collapsedMetrics.rulesWindowMinWidth, expandedMetrics.rulesWindowMinWidth)
+        XCTAssertLessThan(minimumWindowWidth, expandedMetrics.rulesWindowMinWidth)
+        XCTAssertLessThanOrEqual(minimumWindowWidth, 760)
     }
 }

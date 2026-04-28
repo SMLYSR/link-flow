@@ -12,8 +12,16 @@ extension SettingsWindow {
         Self.usesSettingsDetailLayout(for: selection)
     }
 
-    var layoutMetrics: LayoutMetrics {
-        Self.layoutMetrics(
+    var minimumResizableWindowWidth: CGFloat {
+        Self.minimumResizableWindowWidth(
+            configuration: configuration,
+            selection: selection,
+            availableBrowsers: availableBrowsers
+        )
+    }
+
+    var preferredInitialWindowWidth: CGFloat {
+        Self.preferredInitialWindowWidth(
             configuration: configuration,
             selection: selection,
             availableBrowsers: availableBrowsers
@@ -21,20 +29,22 @@ extension SettingsWindow {
     }
 
     internal var body: some View {
-        Group {
-            if usesSettingsDetailLayout {
-                settingsSplitView
-            } else {
-                rulesSplitView
+        GeometryReader { proxy in
+            let metrics = responsiveMetrics(for: proxy.size.width)
+
+            Group {
+                if usesSettingsDetailLayout {
+                    settingsResponsiveLayout(metrics: metrics)
+                } else {
+                    rulesResponsiveLayout(metrics: metrics)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.linkFlowWindowBackground)
         }
         .frame(
-            minWidth: usesSettingsDetailLayout
-                ? layoutMetrics.settingsWindowMinWidth
-                : layoutMetrics.rulesWindowMinWidth,
-            idealWidth: usesSettingsDetailLayout
-                ? layoutMetrics.settingsWindowIdealWidth
-                : layoutMetrics.rulesWindowIdealWidth,
+            minWidth: minimumResizableWindowWidth,
+            idealWidth: preferredInitialWindowWidth,
             minHeight: 560,
             idealHeight: 640
         )
@@ -54,6 +64,11 @@ extension SettingsWindow {
             synchronizeEditorContext()
         }
         .onAppear(perform: onRefreshGeneralSettingsStatus)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                sidebarToggleButton
+            }
+        }
     }
 
     static func usesSettingsDetailLayout(
@@ -67,211 +82,237 @@ extension SettingsWindow {
         }
     }
 
-    private var sidebarColumn: some View {
+    private func responsiveMetrics(for availableWidth: CGFloat) -> LayoutMetrics {
+        Self.layoutMetrics(
+            configuration: configuration,
+            selection: selection,
+            availableBrowsers: availableBrowsers,
+            availableWidth: availableWidth,
+            isSidebarCollapsed: isSidebarCollapsed
+        )
+    }
+
+    private var sidebarToggleButton: some View {
+        Button {
+            withAnimation(DesignTokens.animationDefault) {
+                isSidebarCollapsed.toggle()
+            }
+        } label: {
+            Image(systemName: isSidebarCollapsed ? "sidebar.left" : "sidebar.leading")
+                .font(.system(size: 14, weight: .semibold))
+        }
+        .buttonStyle(.bordered)
+        .symbolRenderingMode(.monochrome)
+        .help(isSidebarCollapsed ? "展开左侧导航" : "收起左侧导航")
+        .accessibilityIdentifier("settings-sidebar-toggle")
+    }
+
+    @ViewBuilder
+    private func settingsResponsiveLayout(metrics: LayoutMetrics) -> some View {
+        if isSidebarCollapsed {
+            detailPane(metrics: metrics)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            NavigationSplitView {
+                sidebarColumn(metrics: metrics)
+            } detail: {
+                detailPane(metrics: metrics)
+                    .frame(
+                        minWidth: metrics.detailMinWidth,
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topLeading
+                    )
+                    .navigationTitle(navigationState.navigationTitle)
+                    .navigationSplitViewColumnWidth(
+                        min: metrics.detailMinWidth,
+                        ideal: metrics.detailIdealWidth
+                    )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rulesResponsiveLayout(metrics: LayoutMetrics) -> some View {
+        if isSidebarCollapsed {
+            collapsedRulesSplitView(metrics: metrics)
+        } else {
+            expandedRulesSplitView(metrics: metrics)
+        }
+    }
+
+    private func collapsedRulesSplitView(metrics: LayoutMetrics) -> some View {
+        NavigationSplitView {
+            summaryColumn(metrics: metrics)
+        } detail: {
+            detailColumn(metrics: metrics)
+        }
+    }
+
+    private func expandedRulesSplitView(metrics: LayoutMetrics) -> some View {
+        NavigationSplitView {
+            sidebarColumn(metrics: metrics)
+        } content: {
+            summaryColumn(metrics: metrics)
+        } detail: {
+            detailColumn(metrics: metrics)
+        }
+    }
+
+    private func summaryColumn(metrics: LayoutMetrics) -> some View {
+        ruleSummary(metrics: metrics)
+            .navigationTitle(navigationState.navigationTitle)
+            .frame(
+                minWidth: metrics.summaryMinWidth,
+                idealWidth: metrics.summaryIdealWidth,
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            )
+            .navigationSplitViewColumnWidth(
+                min: metrics.summaryMinWidth,
+                ideal: metrics.summaryIdealWidth,
+                max: metrics.summaryMaxWidth
+            )
+    }
+
+    private func detailColumn(metrics: LayoutMetrics) -> some View {
+        detailPane(metrics: metrics)
+            .navigationTitle("详情")
+            .frame(
+                minWidth: metrics.detailMinWidth,
+                idealWidth: metrics.detailIdealWidth,
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            )
+            .navigationSplitViewColumnWidth(
+                min: metrics.detailMinWidth,
+                ideal: metrics.detailIdealWidth,
+                max: metrics.detailMaxWidth
+            )
+    }
+
+    private func sidebarColumn(metrics: LayoutMetrics) -> some View {
         SidebarView(
             groups: configuration.ruleGroups,
             selection: $selection
         )
         .navigationSplitViewColumnWidth(
-            min: layoutMetrics.sidebarMinWidth,
-            ideal: layoutMetrics.sidebarIdealWidth,
-            max: layoutMetrics.sidebarMaxWidth
+            min: metrics.sidebarMinWidth,
+            ideal: metrics.sidebarIdealWidth,
+            max: metrics.sidebarMaxWidth
         )
     }
 
-    private var rulesSplitView: some View {
-        NavigationSplitView {
-            sidebarColumn
-        } content: {
-            ruleSummary
-                .navigationTitle(navigationState.navigationTitle)
-                .frame(
-                    minWidth: layoutMetrics.summaryMinWidth,
-                    idealWidth: layoutMetrics.summaryIdealWidth,
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .navigationSplitViewColumnWidth(
-                    min: layoutMetrics.summaryMinWidth,
-                    ideal: layoutMetrics.summaryIdealWidth,
-                    max: layoutMetrics.summaryMaxWidth
-                )
-        } detail: {
-            detailPane
-                .navigationTitle("详情")
-                .frame(
-                    minWidth: layoutMetrics.detailMinWidth,
-                    idealWidth: layoutMetrics.detailIdealWidth,
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .navigationSplitViewColumnWidth(
-                    min: layoutMetrics.detailMinWidth,
-                    ideal: layoutMetrics.detailIdealWidth,
-                    max: layoutMetrics.detailMaxWidth
-                )
-        }
-    }
+    private func ruleSummary(metrics: LayoutMetrics) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ruleSummaryHeader(metrics: metrics)
 
-    private var settingsSplitView: some View {
-        NavigationSplitView {
-            sidebarColumn
-        } detail: {
-            detailPane
-                .frame(
-                    minWidth: layoutMetrics.detailMinWidth,
-                    idealWidth: layoutMetrics.detailIdealWidth,
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topLeading
-                )
-                .navigationTitle(navigationState.navigationTitle)
-                .navigationSplitViewColumnWidth(
-                    min: layoutMetrics.detailMinWidth,
-                    ideal: layoutMetrics.detailIdealWidth,
-                    max: layoutMetrics.detailMaxWidth
-                )
-        }
-    }
+            Divider()
 
-    private var ruleSummary: some View {
-        Group {
-            if selection == .general {
-                settingsOverviewPane
-            } else if selection == .about {
-                aboutOverviewPane
+            if navigationState.displayedRules.isEmpty {
+                emptyRulesState
             } else {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(navigationState.navigationTitle)
-                                .font(.system(.title2, design: .rounded))
-                                .fontWeight(.semibold)
-                            Text(navigationState.summarySubtitle)
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundStyle(.secondary)
-                        }
+                RuleListView(
+                    allRules: configuration.rules,
+                    displayedRules: navigationState.displayedRules,
+                    selectedRuleID: selectedRuleID,
+                    onToggleRuleEnabled: onToggleRuleEnabled,
+                    onSelectRule: selectRule(withID:),
+                    onReorderRules: onReorderRules
+                )
+            }
+        }
+        .padding(metrics.contentPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.linkFlowPanelBackground)
+    }
 
-                        Spacer(minLength: 16)
+    @ViewBuilder
+    private func ruleSummaryHeader(metrics: LayoutMetrics) -> some View {
+        if metrics.usesStackedRuleHeader {
+            VStack(alignment: .leading, spacing: 12) {
+                ruleSummaryTitle
+                ruleSummaryActions
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                ruleSummaryTitle
+                Spacer(minLength: 16)
+                ruleSummaryActions
+            }
+        }
+    }
 
-                        if supportsGroupManagement {
-                            Button {
-                                startCreatingGroup()
-                            } label: {
-                                Label("新建分组", systemImage: "folder.badge.plus")
-                            }
-                            .buttonStyle(.bordered)
-                            .symbolRenderingMode(.monochrome)
-                        }
+    private var ruleSummaryTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(navigationState.navigationTitle)
+                .font(.system(.title2, design: .rounded))
+                .fontWeight(.semibold)
+            Text(navigationState.summarySubtitle)
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(.secondary)
+        }
+    }
 
-                        if selectedGroup != nil {
-                            Button {
-                                startEditingSelectedGroup()
-                            } label: {
-                                Label("编辑分组", systemImage: "slider.horizontal.3")
-                            }
-                            .buttonStyle(.bordered)
-                            .symbolRenderingMode(.monochrome)
-                        }
+    private var ruleSummaryActions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                ruleActionButtons
+                ruleCountBadge
+            }
 
-                        if supportsRuleEditing {
-                            Button {
-                                startCreatingRule()
-                            } label: {
-                                Label("新建规则", systemImage: "plus")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .symbolRenderingMode(.monochrome)
-                        }
-
-                        Text("\(navigationState.displayedRules.count)")
-                            .font(.system(.title3, design: .rounded))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Divider()
-
-                    if navigationState.displayedRules.isEmpty {
-                        emptyRulesState
-                    } else {
-                        RuleListView(
-                            allRules: configuration.rules,
-                            displayedRules: navigationState.displayedRules,
-                            selectedRuleID: selectedRuleID,
-                            onToggleRuleEnabled: onToggleRuleEnabled,
-                            onSelectRule: selectRule(withID:),
-                            onReorderRules: onReorderRules
-                        )
-                    }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ruleActionButtons
                 }
-                .padding(DesignTokens.spacingXL)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color.linkFlowPanelBackground)
+
+                HStack(spacing: 10) {
+                    ruleCountBadge
+                }
             }
         }
     }
 
-    private var detailPane: some View {
-        Group {
-            if selection == .general, let generalSettingsDraft {
-                GeneralSettingsView(
-                    configuration: configuration,
-                    availableBrowsers: availableBrowsers,
-                    defaultBrowserResolution: defaultBrowserResolution,
-                    fallbackResolution: fallbackResolution,
-                    launchAtLoginResolution: launchAtLoginResolution,
-                    draft: Binding(
-                        get: { generalSettingsDraft },
-                        set: { self.generalSettingsDraft = $0 }
-                    ),
-                    isSavingSettings: isSavingGeneralSettings,
-                    settingsErrorMessage: generalSettingsErrorMessage,
-                    settingsStatusMessage: generalSettingsStatusMessage,
-                    isUpdatingLaunchAtLogin: isUpdatingLaunchAtLogin,
-                    launchAtLoginErrorMessage: launchAtLoginErrorMessage,
-                    onSave: saveGeneralSettings,
-                    onRefreshDefaultBrowserStatus: onRefreshGeneralSettingsStatus,
-                    onOpenDefaultBrowserGuide: onOpenDefaultBrowserGuide,
-                    onSetLaunchAtLoginEnabled: setLaunchAtLoginEnabled(_:),
-                    onOpenLoginItemsSystemSettings: onOpenLaunchAtLoginSystemSettings
-                )
-            } else if selection == .about {
-                AboutView(appInfo: aboutAppInfo)
-            } else if let groupEditorDraft {
-                RuleGroupEditorView(
-                    ruleCount: currentGroupRuleCount,
-                    draft: Binding(
-                        get: { groupEditorDraft },
-                        set: { self.groupEditorDraft = $0 }
-                    ),
-                    isSaving: isSavingGroup,
-                    errorMessage: groupEditorErrorMessage,
-                    onSave: saveCurrentGroupDraft,
-                    onDelete: deleteCurrentGroup
-                )
-            } else if supportsRuleEditing, let editorDraft {
-                RuleEditorView(
-                    availableBrowsers: availableBrowsers,
-                    groups: configuration.ruleGroups,
-                    draft: Binding(
-                        get: { editorDraft },
-                        set: { self.editorDraft = $0 }
-                    ),
-                    isSaving: isSavingRule,
-                    errorMessage: editorErrorMessage,
-                    onSave: saveCurrentDraft
-                )
-            } else if supportsRuleEditing {
-                detailPlaceholder(
-                    title: navigationState.detailTitle,
-                    subtitle: "从左侧列表中选择一条规则，或者创建一条新的路由规则。"
-                )
-            } else {
-                settingsStatusPane
+    @ViewBuilder
+    private var ruleActionButtons: some View {
+        if supportsGroupManagement {
+            Button {
+                startCreatingGroup()
+            } label: {
+                Label("新建分组", systemImage: "folder.badge.plus")
             }
+            .buttonStyle(.bordered)
+            .symbolRenderingMode(.monochrome)
+        }
+
+        if selectedGroup != nil {
+            Button {
+                startEditingSelectedGroup()
+            } label: {
+                Label("编辑分组", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(.bordered)
+            .symbolRenderingMode(.monochrome)
+        }
+
+        if supportsRuleEditing {
+            Button {
+                startCreatingRule()
+            } label: {
+                Label("新建规则", systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .symbolRenderingMode(.monochrome)
         }
     }
+
+    private var ruleCountBadge: some View {
+        Text("\(navigationState.displayedRules.count)")
+            .font(.system(.title3, design: .rounded))
+            .fontWeight(.semibold)
+            .foregroundStyle(.secondary)
+    }
+
 }

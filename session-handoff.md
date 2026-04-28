@@ -1,9 +1,24 @@
 # 会话交接
 
 ## 本次会话时间：
-2026-04-27
+2026-04-28
 
 ## 完成并验证了什么
+
+- **p4-013 配置窗口响应式布局仍不完整，导致小屏幕无法缩小**：已完成并通过用户人工复测。
+  - 用户在 2026-04-28 新增反馈：上一轮“规则页内容完整展示”的修复虽然消除了挤压错位，但本质上是通过抬高三栏宽度和窗口最小宽度换来的，因此在小屏幕或笔记本上会超出可视范围，窗口无法正常缩小。
+  - 已新增 `doc/bug-reports/2026-04-28-settings-responsive-collapse-and-adaptive-width/BUG_REPORT.md`，并在 `feature_list.json` 中创建 `p4-013`；现已由用户人工确认通过并切到 `passing`。
+  - `LinkFlow/Views/Settings/SettingsWindow.swift` 新增 `isSidebarCollapsed` 状态；`SettingsWindow+Layout.swift` 现在会在规则页渲染左栏折叠按钮，并在折叠后把规则页从三栏切为双栏、把设置页从双栏切为单栏详情布局。
+  - 新增 `LinkFlow/Views/Settings/SettingsWindow+ResponsiveDetail.swift`，把右侧详情区拆成独立的响应式 detail helper；`GeneralSettingsView.swift`、`RuleEditorView.swift`、`RuleGroupEditorView.swift` 现在都支持 `usesCompactLayout`，会在窄宽度下收紧 card padding、字段间距和操作区排布。
+  - `LinkFlow/Views/Settings/SettingsWindowLayoutMetrics.swift` 已从“按最长内容抬高固定宽度”改为“按可用宽度切换 `wide / regular / compact` 档位”的响应式策略；左栏折叠时 sidebar 宽度可降为 0，并同步降低规则页窗口的最小可缩宽度。
+  - `LinkFlow/App/SettingsWindowPresenter.swift` 现在会基于新的响应式最小宽度计算 `contentSize` / `minSize`，并结合主屏幕 `visibleFrame.width` 做 clamp，避免展开三栏宽度继续把小屏幕窗口锁死。
+  - `LinkFlowTests/SettingsNavigationStateTests.swift` 新增 `testResponsiveRuleLayoutMetricsAllowCollapsedSidebarAndSmallerWindowWidth`；`LinkFlowTests/SettingsWindowPresenterTests.swift` 也已更新为验证 Presenter 不会主动再触发扩容，同时保持新的响应式最小宽度策略。
+  - 后续根据用户视觉反馈继续收口：折叠按钮已从正文顶栏移到标题栏 toolbar，避免把页面整体向下挤；“通用设置 / 关于”页不再限制 detail 列最大宽度，并把 `GeneralSettingsView`、`DefaultBrowserGuide`、`AboutView` 的卡片容器统一改为横向占满，修复右侧不铺满与卡片未对齐的问题。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-013-build-4` 成功，输出 `** BUILD SUCCEEDED **`。
+  - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-013-build-6` 成功，输出 `** BUILD SUCCEEDED **`。
+  - 非沙箱运行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-013-test-2 -only-testing:LinkFlowTests/SettingsNavigationStateTests -only-testing:LinkFlowTests/SettingsWindowPresenterTests`，结果 `** TEST SUCCEEDED **`；13 tests、0 failures。
+  - `/bin/zsh -lc 'DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict ...'` 对本次 10 个相关文件检查为 `0 violations`；命令末尾仍有本机 SwiftLint plist 缓存目录权限噪音，不属于代码问题。
+  - 2026-04-28 用户最终人工复测确认：响应式问题已修复，规则页折叠能力正常，小屏幕可继续缩小，“通用设置 / 关于”两栏页右侧已能自适应撑满，卡片对齐正常。
 
 - **p4-012 规则设置页三栏宽度失衡导致中间规则列被压缩**：代码修复已完成，并已通过用户人工复测。
   - 已新增 `doc/bug-reports/2026-04-27-rules-three-column-width-compression/BUG_REPORT.md`，记录用户截图、复现路径、根因和修复方案。

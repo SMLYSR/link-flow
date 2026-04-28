@@ -1130,6 +1130,31 @@
       "notes": "来源: 2026-04-27 用户再次人工回归。上一个 p4-011 只修复了列可见性策略，但真实运行态仍会保留幽灵 content 列；同时仓库当前 sidebar 实现已经与 p4-009 的修复记录发生漂移，重新回到了隐式导航链路。随后同一页又继续暴露出两条相关回归：兜底浏览器/Profile 保存后 UI 回弹，以及登录项开关在 `.notFound` 状态下无响应。本轮又补充暴露出规则设置页三栏宽度失衡的问题：最初根因是视图层列宽和窗口下限冲突，后续又确认 `SettingsWindowPresenter` 仍在用旧的 980/860 窗口尺寸硬编码；而用户最新反馈“效果和刚才一样”后，进一步定位出剩余问题还包括 split view 默认配比仍偏向右侧 detail 列，以及 `RuleCardView` 的状态胶囊内部会在窄列下折成竖排。相关设置窗口回归现已全部收口，并已由用户人工复测确认通过。参考 bug 报告: doc/bug-reports/2026-04-27-general-settings-ghost-content-column/BUG_REPORT.md、doc/bug-reports/2026-04-27-general-settings-fallback-save-reverts/BUG_REPORT.md、doc/bug-reports/2026-04-27-launch-at-login-toggle-inert/BUG_REPORT.md、doc/bug-reports/2026-04-27-rules-three-column-width-compression/BUG_REPORT.md"
     },
     {
+      "id": "p4-013",
+      "priority": 45,
+      "area": "regression",
+      "title": "配置窗口三栏布局缺少真正响应式适配，导致小屏幕无法缩小",
+      "user_visible_behavior": "设置窗口在小屏幕或笔记本上仍可缩小到屏幕可承载范围；左侧导航栏支持一键折叠/展开；中间规则列表与右侧配置表单会随窗口宽度自适应重排，而不是通过抬高最小宽度强行占满屏幕。",
+      "status": "passing",
+      "verification": [
+        "规则页左侧导航栏提供可点击的小图标，可一键折叠和展开",
+        "折叠左栏后，设置窗口最小宽度会下降，用户可继续缩小窗口",
+        "中间规则列表在窄宽度下仍能完整显示，不出现超出屏幕范围或错位",
+        "右侧规则编辑页与通用设置页会根据窗口宽度调整间距、按钮排布或字段布局，不再依赖超大最小宽度",
+        "自动化测试覆盖新的响应式宽度策略、左栏折叠状态与窗口最小宽度约束"
+      ],
+      "evidence": [
+        "2026-04-28: 新增 bug 报告 `doc/bug-reports/2026-04-28-settings-responsive-collapse-and-adaptive-width/BUG_REPORT.md`，记录用户关于“小屏幕无法缩小、需要左栏可收缩和真正响应式布局”的回归反馈、根因分析与修复方向。",
+        "2026-04-28: `LinkFlow/Views/Settings/SettingsWindow.swift`、`SettingsWindow+Layout.swift`、`SettingsWindow+ResponsiveDetail.swift` 与 `SettingsWindowLayoutMetrics.swift` 已改为真正的响应式布局系统：新增左栏折叠按钮与状态，规则页在折叠左栏后切为双栏布局，设置页在折叠左栏后切为单栏详情布局；同时按当前可用宽度切换 `wide / regular / compact` 档位，动态收紧 summary / detail 列、卡片 padding、按钮排布与表单间距。",
+        "2026-04-28: `LinkFlow/App/SettingsWindowPresenter.swift` 已把设置窗口 `contentSize` / `minSize` 改成响应式下限策略，并结合 `NSScreen.main?.visibleFrame.width` 对初始宽度和最小宽度做 clamp，避免继续把窗口锁死在“大于小屏幕舒适范围”的展开三栏尺寸。",
+        "2026-04-28: 非沙箱运行 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-013-test-2 -only-testing:LinkFlowTests/SettingsNavigationStateTests -only-testing:LinkFlowTests/SettingsWindowPresenterTests`，结果 `** TEST SUCCEEDED **`；13 tests、0 failures。",
+        "2026-04-28: `/bin/zsh -lc 'DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict ...'` 对本次 10 个相关文件检查为 `0 violations`；命令末尾仍有本机 SwiftLint plist 缓存目录权限噪音，不属于代码问题。",
+        "2026-04-28: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-013-build-4` 成功，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-28: 用户人工复测确认响应式问题已修复；规则页支持折叠左栏，小屏幕可继续缩小，且“通用设置 / 关于”两栏页右侧已能自适应撑满，通用设置卡片对齐正常。"
+      ],
+      "notes": "来源: 2026-04-28 用户新的人工回归。`p4-012` 虽然修复了规则页内容挤压错位，但策略仍偏向“确保完整展示”，通过抬高列宽和窗口最小宽度来避免压缩，导致窗口在小屏幕上不具备真正的响应式能力。当前需要把设置窗口从“固定安全宽度”升级为“可折叠左栏 + 中间/右栏按可用宽度分级适配”的布局系统。参考 bug 报告: doc/bug-reports/2026-04-28-settings-responsive-collapse-and-adaptive-width/BUG_REPORT.md"
+    },
+    {
       "id": "p5-001",
       "priority": 50,
       "area": "distribution",

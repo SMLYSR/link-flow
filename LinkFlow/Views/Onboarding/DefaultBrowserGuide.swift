@@ -54,6 +54,7 @@ internal struct DefaultBrowserGuide: View {
             }
         }
         .padding(DesignTokens.spacingLG)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .linkFlowPaperCard()
     }
 }

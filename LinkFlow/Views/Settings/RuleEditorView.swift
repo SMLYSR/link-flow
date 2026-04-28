@@ -4,6 +4,7 @@ internal struct RuleEditorView: View {
     internal let availableBrowsers: [DetectedBrowser]
     internal let groups: [RuleGroup]
     @Binding internal var draft: RuleEditorDraft
+    internal let usesCompactLayout: Bool
     internal let isSaving: Bool
     internal let errorMessage: String?
     internal let onSave: () -> Void
@@ -29,12 +30,12 @@ internal struct RuleEditorView: View {
 
     internal var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: usesCompactLayout ? 16 : 18) {
                 header
                 formCard
                 saveSection
             }
-            .padding(DesignTokens.spacingXL)
+            .padding(usesCompactLayout ? DesignTokens.spacingLG : DesignTokens.spacingXL)
         }
         .background(Color.linkFlowWindowBackground)
         .onChange(of: draft.targetBrowserId) { _ in
@@ -143,7 +144,7 @@ private extension RuleEditorView {
 
             testURLSection
         }
-        .padding(20)
+        .padding(usesCompactLayout ? 16 : 20)
         .linkFlowPaperCard()
     }
 

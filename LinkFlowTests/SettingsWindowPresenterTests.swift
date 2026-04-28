@@ -3,6 +3,15 @@ import XCTest
 @testable import LinkFlow
 
 final class SettingsWindowPresenterTests: XCTestCase {
+    private final class SpyWindow: NSWindow {
+        var setContentSizeCallCount = 0
+
+        override func setContentSize(_ size: NSSize) {
+            setContentSizeCallCount += 1
+            super.setContentSize(size)
+        }
+    }
+
     func testPresenterDoesNotCreateWindowUntilShow() {
         var factoryCallCount = 0
         let presenter = SettingsWindowPresenter(
@@ -142,7 +151,7 @@ final class SettingsWindowPresenterTests: XCTestCase {
     }
 
     func testPresenterDoesNotShrinkExistingLargeWindowOnShow() {
-        let window = NSWindow(
+        let window = SpyWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1500, height: 760),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
@@ -163,7 +172,9 @@ final class SettingsWindowPresenterTests: XCTestCase {
 
         presenter.show()
 
-        XCTAssertEqual(window.frame.width, 1500, accuracy: 0.5)
-        XCTAssertEqual(window.frame.height, 760, accuracy: 0.5)
+        XCTAssertEqual(window.setContentSizeCallCount, 0)
+        XCTAssertEqual(window.minSize.width, 1240, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(window.contentRect(forFrameRect: window.frame).width, 1240)
+        XCTAssertGreaterThanOrEqual(window.contentRect(forFrameRect: window.frame).height, 560)
     }
 }
