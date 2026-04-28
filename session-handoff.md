@@ -5,6 +5,31 @@
 
 ## 完成并验证了什么
 
+- **p4-014 规则设置页拖拽排序交互未真正打通，导致优先级无法通过 UI 调整**：已完成修复，并通过用户人工复测确认。
+  - 用户在 2026-04-28 新反馈：规则页虽然显示了拖拽手柄图标，但实际无法拖动排序，与产品要求不符。
+  - 已新增 `doc/bug-reports/2026-04-28-rule-drag-reorder-unresponsive/BUG_REPORT.md`，报告中已记录需求证据、复现路径、代码定位和修复建议。
+  - 已在 `feature_list.json` 中新增 `p4-014`，并设为当前唯一 `in_progress` 任务。
+  - 当前定位结论：
+    - 产品文档和架构文档都明确要求规则支持拖拽排序，并在拖拽后自动重算 `priority`。
+    - `LinkFlow/Views/Settings/RuleListView.swift` 已具备 `.onMove` 和 `RuleListReorderer`，`LinkFlow/App/AppDelegate+RuleSettings.swift` 已具备排序持久化链路。
+    - 真正缺失的是 macOS 端“用户拖拽动作如何可靠触发 `.onMove`”这一层 UI 交互桥梁；`RuleCardView.swift` 当前的手柄图标更像视觉提示，而非真实拖拽入口。
+  - 当前修复策略：
+    - 先按方案 A 做最小可验证修复，尽量保留现有 `List + .onMove` 链路。
+    - 优先验证是否可以通过补齐编辑上下文、行结构或拖拽入口，让当前卡片列表在 macOS 上稳定触发 reorder。
+    - 若该路径验证后仍不稳定，再升级为显式拖拽实现。
+  - 2026-04-28 当前实现进展：
+    - `LinkFlow/Views/Settings/SettingsWindow.swift` 新增 `isRuleReordering` 状态。
+    - `LinkFlow/Views/Settings/SettingsWindow+Layout.swift` 新增“调整顺序 / 完成排序”按钮，并在切换页面或配置变化时自动退出排序模式。
+    - `LinkFlow/Views/Settings/RuleListView.swift` 在排序模式下不再用整行 `Button` 包裹规则卡片，同时通过 `moveDisabled(!isReordering)` 明确只在排序模式下开放 `.onMove`。
+    - `LinkFlow/Views/Settings/RuleCardView.swift` 新增 `areControlsEnabled`，排序模式下关闭 Toggle，减少与拖拽手势竞争。
+    - `LinkFlowTests/SettingsNavigationStateTests.swift` 新增 `testRuleReorderingSupportRequiresRuleSelectionAndMultipleRules`，覆盖排序模式启用边界。
+  - 2026-04-28 当前验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-014-build-g` 成功，输出 `** BUILD SUCCEEDED **`。
+    - `swiftlint lint --strict` 对本次相关文件检查为 `0 violations`；命令末尾仍有本机 SwiftLint plist 缓存目录权限噪音，因此进程返回非零，不属于代码问题。
+    - 沙箱内 `xcodebuild test` 仍因 `com.apple.testmanagerd.control` 的 Sandbox restriction 失败。
+    - 按仓库规约发起的非沙箱 `xcodebuild test` 提权请求本轮被平台额度限制拒绝，不是代码失败；这条自动化证据仍未补跑。
+    - 用户随后人工复测确认“调整顺序”模式下规则可正常拖拽、顺序会更新，问题已修复，并要求直接提交。
+
 - **p4-013 配置窗口响应式布局仍不完整，导致小屏幕无法缩小**：已完成并通过用户人工复测。
   - 用户在 2026-04-28 新增反馈：上一轮“规则页内容完整展示”的修复虽然消除了挤压错位，但本质上是通过抬高三栏宽度和窗口最小宽度换来的，因此在小屏幕或笔记本上会超出可视范围，窗口无法正常缩小。
   - 已新增 `doc/bug-reports/2026-04-28-settings-responsive-collapse-and-adaptive-width/BUG_REPORT.md`，并在 `feature_list.json` 中创建 `p4-013`；现已由用户人工确认通过并切到 `passing`。
@@ -189,6 +214,7 @@
   - `p4-010` 已切到 `passing`：构建产物已带 `LSUIElement = YES`，菜单栏应用的 Dockless 形态已补齐，设置窗口 presenter 的激活行为也有自动化断言覆盖。
   - `p4-011` 保持 `passing`，作为第一轮列可见性修复记录。
   - `p4-012` 已切到 `passing`：设置窗口相关的双栏、保存回弹、登录项无响应与规则页三栏宽度挤压问题都已收口，并完成用户人工复测。
+  - `p4-014` 已切到 `passing`：方案 A 修复已落地，用户人工复测通过；唯一残留是非沙箱 XCTest 因平台提权额度限制未能在本轮补跑。
 - **Phase 5**：
   - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
 
@@ -218,6 +244,8 @@
 - `p4-010` 的实际修复保持在最小面：没有改动 `LinkFlowApp` 或 AppDelegate 的主流程，只在 `Info.plist` 补齐 `LSUIElement`，并用 presenter 测试守住“Dockless 后仍会显式 activate settings window”的行为。
 - 2026-04-27 这次新的手测截图说明：对 macOS 三栏 `NavigationSplitView` 来说，单纯切 `columnVisibility = .doubleColumn` 不能可靠表达“sidebar + detail”这种页面结构。设置页要避免残留幽灵列，必须直接切换到真实的双栏 split view，而不是继续让规则页和设置页共用同一个三栏容器。
 - 同一次排查也确认，仓库当前 `SidebarView.swift` 已经与 `p4-009` 的历史记录发生漂移：文档写的是显式 `Button`，源码却回到了 `NavigationLink(value:)`。后续处理人工回归问题时，应优先相信当前源码与最新手测证据，而不是无条件沿用旧的 handoff 结论。
+- 2026-04-28 针对规则拖拽排序失效的问题，当前决定先走方案 A：优先保留现有 `List + .onMove + RuleListReorderer + setRuleOrder(_:)` 链路，只修补 macOS 端真实交互上下文，先做最小可验证版本；如果验证结果表明该链路在当前卡片式列表中仍不稳定，再切到显式拖拽实现，避免过早扩大修复面。
+- 2026-04-28 本轮验证再次确认：当前环境下沙箱内 `xcodebuild test` 会因为 `com.apple.testmanagerd.control` 被 Sandbox restriction 拦截；本应改走非沙箱 XCTest，但这次提权申请又被平台额度限制拒绝。因此后续要补齐 `p4-014` 的自动化证据，仍需在可用的非沙箱测试窗口重新执行，而不是把这次失败误判为产品回归。
 
 ## 修改文件
 
@@ -250,14 +278,17 @@
 - `LinkFlow/Views/Settings/SettingsWindowLayoutMetrics.swift`
 - `LinkFlow/Views/Settings/RuleCardView.swift`
 - `LinkFlow/Views/Settings/SidebarView.swift`
+- `LinkFlow/Views/Settings/RuleListView.swift`
 - `LinkFlowTests/SettingsNavigationStateTests.swift`
 - `doc/bug-reports/2026-04-27-general-settings-ghost-content-column/BUG_REPORT.md`
+- `doc/bug-reports/2026-04-28-rule-drag-reorder-unresponsive/BUG_REPORT.md`
 - `LinkFlow.xcodeproj/project.pbxproj`
 - `AGENTS.md`
 - `doc/ARCHITECTURE.md`
 - `WORK_PLAN.md`
 - `doc/PRODUCT.md`
 - `feature_list.json`
+- `session-handoff.md`
 - `session-handoff.md`
 - `doc/bug-reports/2026-04-27-dock-icon-visible-for-menubar-app/BUG_REPORT.md`
 - `doc/bug-reports/2026-04-27-general-settings-three-column-clipping/BUG_REPORT.md`

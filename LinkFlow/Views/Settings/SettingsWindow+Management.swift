@@ -164,6 +164,7 @@ extension SettingsWindow {
             return
         }
 
+        isRuleReordering = false
         selectedRuleID = ruleID
         editorErrorMessage = nil
         groupEditorDraft = nil
@@ -174,6 +175,7 @@ extension SettingsWindow {
     }
 
     func startCreatingRule() {
+        isRuleReordering = false
         selectedRuleID = nil
         editorErrorMessage = nil
         groupEditorDraft = nil
@@ -192,6 +194,7 @@ extension SettingsWindow {
             selection = .allRules
         }
 
+        isRuleReordering = false
         selectedRuleID = nil
         editorDraft = nil
         editorErrorMessage = nil
@@ -206,6 +209,7 @@ extension SettingsWindow {
             return
         }
 
+        isRuleReordering = false
         selectedRuleID = nil
         editorDraft = nil
         editorErrorMessage = nil
@@ -369,7 +373,6 @@ extension SettingsWindow {
             resetDetailState()
             return
         }
-
         selectedRuleID = firstRule.id
         groupEditorDraft = nil
         groupEditorErrorMessage = nil
@@ -384,7 +387,6 @@ extension SettingsWindow {
             availableBrowsers: availableBrowsers
         )
     }
-
     func resetDetailState() {
         selectedRuleID = nil
         editorDraft = nil

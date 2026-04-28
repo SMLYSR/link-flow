@@ -227,4 +227,37 @@ final class SettingsNavigationStateTests: XCTestCase {
         XCTAssertLessThan(minimumWindowWidth, expandedMetrics.rulesWindowMinWidth)
         XCTAssertLessThanOrEqual(minimumWindowWidth, 760)
     }
+
+    func testRuleReorderingSupportRequiresRuleSelectionAndMultipleRules() {
+        XCTAssertTrue(
+            SettingsWindow.supportsRuleReordering(
+                for: .allRules,
+                displayedRuleCount: 2
+            )
+        )
+        XCTAssertTrue(
+            SettingsWindow.supportsRuleReordering(
+                for: .group(UUID()),
+                displayedRuleCount: 3
+            )
+        )
+        XCTAssertFalse(
+            SettingsWindow.supportsRuleReordering(
+                for: .allRules,
+                displayedRuleCount: 1
+            )
+        )
+        XCTAssertFalse(
+            SettingsWindow.supportsRuleReordering(
+                for: .general,
+                displayedRuleCount: 4
+            )
+        )
+        XCTAssertFalse(
+            SettingsWindow.supportsRuleReordering(
+                for: .about,
+                displayedRuleCount: 4
+            )
+        )
+    }
 }

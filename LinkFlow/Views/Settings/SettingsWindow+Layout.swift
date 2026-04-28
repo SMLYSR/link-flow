@@ -1,6 +1,18 @@
 import SwiftUI
 
 extension SettingsWindow {
+    static func supportsRuleReordering(
+        for selection: SettingsSidebarSelection?,
+        displayedRuleCount: Int
+    ) -> Bool {
+        switch selection {
+        case .general, .about:
+            return false
+        case .allRules, .group, nil:
+            return displayedRuleCount > 1
+        }
+    }
+
     var navigationState: SettingsNavigationState {
         SettingsNavigationState(
             configuration: configuration,
@@ -10,6 +22,13 @@ extension SettingsWindow {
 
     var usesSettingsDetailLayout: Bool {
         Self.usesSettingsDetailLayout(for: selection)
+    }
+
+    var supportsRuleReordering: Bool {
+        Self.supportsRuleReordering(
+            for: selection,
+            displayedRuleCount: navigationState.displayedRules.count
+        )
     }
 
     var minimumResizableWindowWidth: CGFloat {
@@ -50,14 +69,21 @@ extension SettingsWindow {
         )
         .onAppear {
             synchronizeEditorContext()
+            if !supportsRuleReordering {
+                isRuleReordering = false
+            }
         }
         .onChange(of: selection) { newSelection in
             if case .group = newSelection {
                 selectedRuleID = nil
             }
+            isRuleReordering = false
             synchronizeEditorContext()
         }
         .onChange(of: configuration) { _ in
+            if !supportsRuleReordering {
+                isRuleReordering = false
+            }
             synchronizeEditorContext()
         }
         .onChange(of: availableBrowsers) { _ in
@@ -217,6 +243,7 @@ extension SettingsWindow {
                 RuleListView(
                     allRules: configuration.rules,
                     displayedRules: navigationState.displayedRules,
+                    isReordering: isRuleReordering,
                     selectedRuleID: selectedRuleID,
                     onToggleRuleEnabled: onToggleRuleEnabled,
                     onSelectRule: selectRule(withID:),
@@ -277,6 +304,26 @@ extension SettingsWindow {
 
     @ViewBuilder
     private var ruleActionButtons: some View {
+        if supportsRuleReordering {
+            Button {
+                withAnimation(DesignTokens.animationDefault) {
+                    isRuleReordering.toggle()
+                }
+            } label: {
+                Label(
+                    isRuleReordering ? "完成排序" : "调整顺序",
+                    systemImage: isRuleReordering ? "checkmark.circle" : "arrow.up.arrow.down.circle"
+                )
+            }
+            .modifier(RuleReorderingButtonStyleModifier(isActive: isRuleReordering))
+            .symbolRenderingMode(.monochrome)
+            .help(
+                isRuleReordering
+                    ? "结束规则排序模式"
+                    : "进入规则排序模式后，可直接拖拽卡片调整优先级"
+            )
+        }
+
         if supportsGroupManagement {
             Button {
                 startCreatingGroup()
@@ -315,4 +362,16 @@ extension SettingsWindow {
             .foregroundStyle(.secondary)
     }
 
+}
+
+private struct RuleReorderingButtonStyleModifier: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content.buttonStyle(.borderedProminent)
+        } else {
+            content.buttonStyle(.bordered)
+        }
+    }
 }

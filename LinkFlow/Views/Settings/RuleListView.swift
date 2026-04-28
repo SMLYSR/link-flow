@@ -3,6 +3,7 @@ import SwiftUI
 internal struct RuleListView: View {
     internal let allRules: [RoutingRule]
     internal let displayedRules: [RoutingRule]
+    internal let isReordering: Bool
     internal let selectedRuleID: RoutingRule.ID?
     internal let onToggleRuleEnabled: (RoutingRule.ID, Bool) -> Void
     internal let onSelectRule: (RoutingRule.ID) -> Void
@@ -11,23 +12,13 @@ internal struct RuleListView: View {
     internal var body: some View {
         List {
             ForEach(displayedRules) { rule in
-                Button {
-                    onSelectRule(rule.id)
-                } label: {
-                    RuleCardView(
-                        rule: rule,
-                        isSelected: rule.id == selectedRuleID,
-                        showsDragHandle: displayedRules.count > 1
-                    ) { isEnabled in
-                        onToggleRuleEnabled(rule.id, isEnabled)
-                    }
-                }
-                .buttonStyle(.plain)
-                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                rowView(for: rule)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
             }
             .onMove(perform: moveRules)
+            .moveDisabled(!isReordering)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -36,6 +27,33 @@ internal struct RuleListView: View {
 }
 
 private extension RuleListView {
+    @ViewBuilder
+    func rowView(for rule: RoutingRule) -> some View {
+        if isReordering {
+            RuleCardView(
+                rule: rule,
+                isSelected: rule.id == selectedRuleID,
+                showsDragHandle: displayedRules.count > 1,
+                areControlsEnabled: false
+            ) { _ in
+                // 排序模式下关闭行内开关，避免与拖拽手势竞争。
+            }
+        } else {
+            Button {
+                onSelectRule(rule.id)
+            } label: {
+                RuleCardView(
+                    rule: rule,
+                    isSelected: rule.id == selectedRuleID,
+                    showsDragHandle: displayedRules.count > 1
+                ) { isEnabled in
+                    onToggleRuleEnabled(rule.id, isEnabled)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     func moveRules(fromOffsets: IndexSet, toOffset: Int) {
         let reorderedRules = RuleListReorderer.reorderedRules(
             allRules: allRules,

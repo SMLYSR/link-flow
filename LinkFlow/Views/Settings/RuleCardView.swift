@@ -4,6 +4,7 @@ internal struct RuleCardView: View {
     internal let rule: RoutingRule
     internal let isSelected: Bool
     internal let showsDragHandle: Bool
+    internal let areControlsEnabled: Bool
     internal let onToggleEnabled: (Bool) -> Void
 
     private var viewModel: RuleCardViewModel {
@@ -39,11 +40,13 @@ internal struct RuleCardView: View {
         rule: RoutingRule,
         isSelected: Bool = false,
         showsDragHandle: Bool = false,
+        areControlsEnabled: Bool = true,
         onToggleEnabled: @escaping (Bool) -> Void
     ) {
         self.rule = rule
         self.isSelected = isSelected
         self.showsDragHandle = showsDragHandle
+        self.areControlsEnabled = areControlsEnabled
         self.onToggleEnabled = onToggleEnabled
     }
 }
@@ -84,6 +87,7 @@ private extension RuleCardView {
             }
             .toggleStyle(.switch)
             .labelsHidden()
+            .disabled(!areControlsEnabled)
             .help(rule.isEnabled ? "停用这条规则" : "启用这条规则")
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

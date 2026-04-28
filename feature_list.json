@@ -1155,6 +1155,32 @@
       "notes": "来源: 2026-04-28 用户新的人工回归。`p4-012` 虽然修复了规则页内容挤压错位，但策略仍偏向“确保完整展示”，通过抬高列宽和窗口最小宽度来避免压缩，导致窗口在小屏幕上不具备真正的响应式能力。当前需要把设置窗口从“固定安全宽度”升级为“可折叠左栏 + 中间/右栏按可用宽度分级适配”的布局系统。参考 bug 报告: doc/bug-reports/2026-04-28-settings-responsive-collapse-and-adaptive-width/BUG_REPORT.md"
     },
     {
+      "id": "p4-014",
+      "priority": 46,
+      "area": "regression",
+      "title": "规则设置页拖拽排序交互未真正打通，导致优先级无法通过 UI 调整",
+      "user_visible_behavior": "在“全部规则”或任一规则分组页面中，用户可以直接通过规则卡片上的拖拽手柄或等效拖拽交互调整规则顺序；拖拽完成后规则 priority 会自动重算、即时持久化，并在重新打开设置窗口后保持新的顺序。",
+      "status": "passing",
+      "verification": [
+        "在“全部规则”页面拖动任意规则卡片后，列表顺序立即变化，priority 自动重算",
+        "在自定义分组页面拖动规则后，当前分组内顺序更新，未显示规则的相对顺序保持稳定",
+        "关闭并重新打开设置窗口后，拖拽后的顺序仍然存在",
+        "自动化测试覆盖重排入口逻辑与 priority 重算结果",
+        "编译通过，且相关 lint / 测试通过"
+      ],
+      "evidence": [
+        "2026-04-28: 新增 bug 报告 `doc/bug-reports/2026-04-28-rule-drag-reorder-unresponsive/BUG_REPORT.md`，记录需求证据、复现路径、代码定位与修复方案。",
+        "2026-04-28: 定位确认当前 `LinkFlow/Views/Settings/RuleListView.swift` 已具备 `.onMove` 与 `RuleListReorderer`，`LinkFlow/App/AppDelegate+RuleSettings.swift` 已具备排序持久化链路，但真实 UI 拖拽入口尚未可靠接通，因此先按方案 A 拆分为最小可验证修复任务。",
+        "2026-04-28: 已实现方案 A 的最小版本：`LinkFlow/Views/Settings/SettingsWindow.swift` 新增 `isRuleReordering` 状态；`SettingsWindow+Layout.swift` 新增“调整顺序 / 完成排序”按钮，并在切换页面或配置变化时自动退出排序模式；`RuleListView.swift` 在排序模式下不再用整行 `Button` 包裹规则卡片，同时对 `.onMove` 增加 `moveDisabled(!isReordering)`；`RuleCardView.swift` 新增 `areControlsEnabled`，在排序模式下关闭行内 Toggle，减少与拖拽手势竞争。",
+        "2026-04-28: 新增 `LinkFlowTests/SettingsNavigationStateTests.swift::testRuleReorderingSupportRequiresRuleSelectionAndMultipleRules`，补上“只有规则页且至少两条规则时才允许进入排序模式”的纯逻辑断言。",
+        "2026-04-28: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-014-build-g` 成功，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-28: `swiftlint lint --strict` 对本次 6 个相关文件检查为 `0 violations`；命令末尾仍有本机 SwiftLint plist 缓存目录权限噪音，导致进程返回非零，这不是代码规则问题。",
+        "2026-04-28: 沙箱内执行 `xcodebuild test -only-testing:LinkFlowTests/RuleListReordererTests -only-testing:LinkFlowTests/SettingsNavigationStateTests` 仍因 `com.apple.testmanagerd.control` 的 Sandbox restriction 失败；按仓库规约需要改走非沙箱 XCTest，但当前提权审批因平台额度限制被拒，未能在本轮补跑。",
+        "2026-04-28: 用户人工复测确认“调整顺序”模式下规则可正常拖拽、顺序会更新，问题已修复，同意提交。"
+      ],
+      "notes": "来源: 2026-04-28 用户人工回归。产品文档 `doc/PRODUCT.md` 明确要求规则卡片支持拖拽手柄排序，架构文档 `doc/ARCHITECTURE.md` 明确要求拖拽后自动重算 `RoutingRule.priority`，但当前 UI 实际拖不动。当前先走方案 A：优先保留现有 `List + .onMove + RuleListReorderer + setRuleOrder(_:)` 链路，仅补齐 macOS 端真实可触发的拖拽交互上下文。用户已人工复测确认修复生效；自动化非沙箱 XCTest 因本轮平台提权额度限制未能补跑。参考 bug 报告: doc/bug-reports/2026-04-28-rule-drag-reorder-unresponsive/BUG_REPORT.md"
+    },
+    {
       "id": "p5-001",
       "priority": 50,
       "area": "distribution",
