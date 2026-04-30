@@ -1,9 +1,78 @@
 # 会话交接
 
 ## 本次会话时间：
-2026-04-28
+2026-04-30
 
 ## 完成并验证了什么
+
+- **p4-015 从 Menu Bar 打开配置时菜单弹层未自动消失，导致与设置窗口互相遮挡**：已完成修复，并通过用户人工复测确认。
+  - 用户在 2026-04-30 新反馈：从 Menu Bar 点击“打开配置…”时，设置窗口虽然会正常弹出，但原菜单弹层没有自动收起，导致两层界面同时停留在屏幕上、互相遮挡。
+  - 当前定位结论：
+    - `LinkFlow/App/LinkFlowApp.swift` 中，Menu Bar 菜单把“打开配置…”动作传给 `AppDelegate.showSettingsWindow()`
+    - `LinkFlow/App/AppDelegate.swift` 里的 `showSettingsWindow()` 只负责显示 `SettingsWindowPresenter`，没有对“调用源来自 Menu Bar 弹层”做特殊收口
+    - 真正缺的是一个 App 层的协调动作：先关闭当前 Menu Bar 弹层，再在下一个主线程轮次打开设置窗口
+  - 本轮修复：
+    - 首轮方案尝试在 `AppDelegate` 里直接关闭 `NSApp.keyWindow`，但用户立即反馈这条路径既没有稳定收起菜单，还会触发系统提示音，因此已回退
+    - 当前改为在 `LinkFlow/Views/MenuBar/MenuBarView.swift` 内使用 SwiftUI `dismiss()` 先收起当前 Menu Bar 弹层，再通过 `DispatchQueue.main.async` 调用既有 `onOpenSettings`
+    - `LinkFlow/App/LinkFlowApp.swift` 已恢复为直接复用 `appDelegate.showSettingsWindow()`；`Cmd+,` 等普通入口继续保持原行为
+    - 新增 `doc/bug-reports/2026-04-30-menubar-settings-popover-overlap/BUG_REPORT.md`
+  - 当前验证结果：
+    - 当前自动化验证重点回到 lint / build；这次修正依赖 SwiftUI `dismiss()` 的真实呈现上下文，因此最终以用户人工复测为准
+    - 用户已人工复测确认：设置窗口弹出前菜单会先消失，且系统提示音问题已消失；`p4-015` 已切为 `passing`
+
+- **p5-006 嵌入式 App Icon 圆角裁切与统一展示**：已完成并验证通过。
+  - 用户在 2026-04-30 继续反馈：虽然上一轮已经把 `AppIcon.appiconset` 恢复成完整应用图标资源，但默认浏览器确认弹窗里看到的图标仍然像“方形画布里嵌一个小圆角图标”，说明问题不只在资源文件本身，还在嵌入式展示逻辑。
+  - 当前定位结论：
+    - `LinkFlow/App/AppDelegate.swift` 的 `presentDefaultBrowserGuideConfirmation()` 使用 `NSAlert`，此前没有显式设置 `alert.icon`，默认展示链路会直接暴露原始方形位图画布。
+    - `LinkFlow/Views/Settings/AboutView.swift` 此前也是直接 `Image(appInfo.iconAssetName)`，没有抽象统一的嵌入式 App Icon 渲染规范。
+    - 这次问题应与 `p5-005` 分开看待：`p5-005` 修的是 App Icon 资源本身，`p5-006` 修的是“代码内嵌展示时如何按苹果图标规范显示”。
+  - 本轮修正：
+    - 在 `LinkFlow/App/AboutAppInfoProvider.swift` 中新增 `EmbeddedAppIconRenderer`，统一从正式 App Icon 资源生成嵌入式展示图，对外层画布施加固定 inset 与圆角裁切。
+    - `LinkFlow/App/AppDelegate.swift` 的默认浏览器确认弹窗现在显式设置 `alert.icon` 为 `EmbeddedAppIconRenderer` 输出。
+    - `LinkFlow/Views/Onboarding/DefaultBrowserGuide.swift` 与 `LinkFlow/Views/Settings/AboutView.swift` 也改为复用同一渲染结果，统一嵌入式图标视觉。
+    - 新增 `doc/bug-reports/2026-04-30-embedded-app-icon-square-canvas/BUG_REPORT.md`，明确记录这次回归的复现路径、根因与验证方案。
+    - `LinkFlowTests/AboutAppInfoTests.swift` 新增像素级单测，验证圆角角区透明、外层 inset 透明，同时保留既有版本描述测试。
+  - 验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow LinkFlowTests` 结果为 84 个 Swift 文件 `0 violations`；命令末尾仍有 SwiftLint 缓存 plist 权限噪音，不属于代码问题。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p5-006-build` 通过。
+    - 非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p5-006-test -only-testing:LinkFlowTests/AboutAppInfoTests` 结果 `** TEST SUCCEEDED **`；4 tests、0 failures。
+
+- **p5-005 App Icon 圆角规范修正与菜单栏图标重校准**：已完成资源回退与分场景修正，并通过构建验证。
+  - 用户在 2026-04-30 提供系统弹窗截图，指出当前 App Icon 失去了原图里的圆角白色底板，变成透明前景图叠在系统灰底上，视觉上像“一个方块里的图形”，不符合苹果应用图标的常见呈现。
+  - 当前结论：上一轮 `p5-004` 的“透明底”处理适用于菜单栏模板图，但不适用于 App Icon 本身。App Icon 与 Menu Bar Icon 需要分别按各自规范处理，不能复用同一套透明前景位图。
+  - 本轮修正：
+    - 重新使用用户原始 PNG 直接生成 `LinkFlow/Assets.xcassets/AppIcon.appiconset` 全尺寸资源，恢复原图自带的完整圆角应用图标底板。
+    - 保留 `LinkFlow/Assets.xcassets/MenuBarIcon.imageset` 作为菜单栏模板图，但重新从同一张原图提取单色前景，确保风格统一。
+    - `LinkFlow/Views/MenuBar/MenuBarIconState.swift` 无需改回 SF Symbol，继续使用 `MenuBarIcon` 模板资源渲染。
+  - 验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow LinkFlowTests` 结果为 84 个 Swift 文件 `0 violations`。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p5-005-build` 通过。
+    - 构建产物继续包含 `Assets.car` 与 `AppIcon.icns`，说明新的 App Icon 资源已重新打包进应用。
+
+- **p5-004 透明底图标与 Menu Bar 自定义图标接入**：已完成资源替换与菜单栏图标切换，并通过构建验证。
+  - 用户在 2026-04-30 继续反馈：当前新图标的白色底板在真实桌面环境里观感突兀，希望改成透明背景；同时要求 Menu Bar 图标不再使用 SF Symbol，而是改为与 App 图标同风格的自定义图。
+  - 已重新处理 `LinkFlow/Assets.xcassets/AppIcon.appiconset`：把源图中的白色背景区域转成透明 alpha，仅保留黑色主图形及抗锯齿边缘。
+  - 已新增 `LinkFlow/Assets.xcassets/MenuBarIcon.imageset`，包含 `1x` / `2x` 模板图资源，并在 `Contents.json` 中声明模板渲染。
+  - `LinkFlow/Views/MenuBar/MenuBarIconState.swift` 已从 `Image(systemName:)` 切换为优先加载 `NSImage(named: "MenuBarIcon")`；同时显式设置 `isTemplate = true`，保留 active / paused / attention 三态着色，以及 attention 红点提醒。
+  - 验证结果：
+    - `sips -g hasAlpha LinkFlow/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png` 返回 `hasAlpha: yes`。
+    - `sips -g hasAlpha LinkFlow/Assets.xcassets/MenuBarIcon.imageset/menu-bar-icon@2x.png` 返回 `hasAlpha: yes`。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p5-004-build` 通过。
+    - 构建日志确认 `LinkAssetCatalog LinkFlow/Assets.xcassets` 执行，产物中包含 `Assets.car` 与 `AppIcon.icns`。
+
+- **p5-003 App Icon 资产接入**：已完成工程接线，并通过构建验证资源被打包进应用。
+  - 用户在 2026-04-30 提供了 `1254x1254` 的方形 PNG：`/Users/joker/Downloads/ChatGPT Image 2026年4月30日 16_03_41.png`，要求将其作为 LinkFlow 的正式应用图标。
+  - 当前项目此前没有 `LinkFlow/Assets.xcassets`，`LinkFlow.xcodeproj/project.pbxproj` 中 `ASSETCATALOG_COMPILER_APPICON_NAME` 也为空，说明应用虽然可构建，但没有真正的 App Icon 资产链路。
+  - 已新增 `LinkFlow/Assets.xcassets/Contents.json` 与 `LinkFlow/Assets.xcassets/AppIcon.appiconset/Contents.json`，并按 macOS App Icon 规范生成整套位图尺寸。
+  - 已更新 `LinkFlow.xcodeproj/project.pbxproj`：
+    - 将 `Assets.xcassets` 纳入工程分组与 LinkFlow target 的 Resources build phase。
+    - 将 Debug / Release 的 `ASSETCATALOG_COMPILER_APPICON_NAME` 统一设为 `AppIcon`。
+  - 验证结果：
+    - `bash init.sh` 在本轮修改前通过，确认基线构建干净。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`；未把 `.build` 下的 Xcode 派生源码纳入 lint 范围。
+    - `xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p5-003-build` 通过。
+    - 构建产物中可见编译后的 `Assets.car`，说明自定义 App Icon 已被打进 `.app`。
 
 - **p4-014 规则设置页拖拽排序交互未真正打通，导致优先级无法通过 UI 调整**：已完成修复，并通过用户人工复测确认。
   - 用户在 2026-04-28 新反馈：规则页虽然显示了拖拽手柄图标，但实际无法拖动排序，与产品要求不符。
@@ -203,6 +272,7 @@
 
 - **Phase 3**：已全部完成。
 - **Phase 4**：
+  - `p4-015` 已切到 `passing`：用户人工复测确认从 Menu Bar 打开配置时，菜单弹层会先消失，且不再出现系统提示音。
   - `p4-001`、`p4-002` 已切到 `passing`。
   - `p4-003` 已按新验收口径切到 `passing`：LinkFlow 自身从被系统拉起到开始执行 URL 转发的真实样本为 `67.50ms / 68.50ms`，满足 `<=100ms`；第三方浏览器实际被系统唤起的耗时不再纳入此任务。
   - `p4-004` 已按当前机器的真实安装环境切到 `passing`：Chrome/Safari/Arc 共存路径已补自动化测试并通过，主机实际额外检测到 Edge，Firefox 留待后续环境补证。
@@ -216,6 +286,7 @@
   - `p4-012` 已切到 `passing`：设置窗口相关的双栏、保存回弹、登录项无响应与规则页三栏宽度挤压问题都已收口，并完成用户人工复测。
   - `p4-014` 已切到 `passing`：方案 A 修复已落地，用户人工复测通过；唯一残留是非沙箱 XCTest 因平台提权额度限制未能在本轮补跑。
 - **Phase 5**：
+  - `p5-006` 已切到 `passing`：默认浏览器确认弹窗、关于页和默认浏览器引导卡片现在统一走嵌入式 App Icon 渲染链路，相关像素级测试已补齐并通过。
   - `p5-001` 本地 Release Archive 与 `p5-002` DMG 本地打包已后移，待人工回归问题收敛后再执行。
 
 ## 决策记录

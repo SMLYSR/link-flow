@@ -1,6 +1,9 @@
 import SwiftUI
 
 internal struct MenuBarView: View {
+    @Environment(\.dismiss)
+    private var dismiss
+
     internal let configuration: AppConfiguration
     internal let defaultBrowserResolution: DefaultBrowserManager.Resolution?
     internal let currentDefaultBrowserName: String?
@@ -106,7 +109,7 @@ internal struct MenuBarView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spacingSM) {
-            Button("打开配置…", action: onOpenSettings)
+            Button("打开配置…", action: openSettings)
                 .font(.system(.body, design: .rounded))
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -115,5 +118,12 @@ internal struct MenuBarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.borderless)
+    }
+
+    private func openSettings() {
+        dismiss()
+        DispatchQueue.main.async {
+            onOpenSettings()
+        }
     }
 }
