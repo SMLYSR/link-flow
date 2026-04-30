@@ -1,12 +1,12 @@
 {
   "images" : [
     {
-      "filename" : "Frame 7.png",
+      "filename" : "menu-bar.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "Frame 6.png",
+      "filename" : "menu-bar-icon@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
