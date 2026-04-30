@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 internal enum MenuBarIconState: Hashable {
     case active
@@ -29,15 +30,6 @@ internal enum MenuBarIconState: Hashable {
         }
     }
 
-    fileprivate var symbolName: String {
-        switch self {
-        case .active, .attention:
-            return "link.circle.fill"
-        case .paused:
-            return "link.circle"
-        }
-    }
-
     fileprivate var foregroundColor: Color {
         switch self {
         case .active:
@@ -55,8 +47,11 @@ internal struct MenuBarIconView: View {
 
     internal var body: some View {
         ZStack(alignment: .topTrailing) {
-            Image(systemName: state.symbolName)
-                .linkFlowMonochromeSymbol(state.foregroundColor)
+            menuBarTemplateImage
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .foregroundStyle(state.foregroundColor)
 
             if state == .attention {
                 Circle()
@@ -68,5 +63,14 @@ internal struct MenuBarIconView: View {
         }
         .frame(width: 18, height: 18)
         .accessibilityLabel(state.accessibilityLabel)
+    }
+
+    private var menuBarTemplateImage: Image {
+        if let image = NSImage(named: "MenuBarIcon") {
+            image.isTemplate = true
+            return Image(nsImage: image)
+        }
+
+        return Image(systemName: "link.circle")
     }
 }

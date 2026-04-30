@@ -33,7 +33,6 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     @Published internal var launchAtLoginResolution: LaunchAtLoginManager.Resolution?
     @Published internal var availableBrowsers: [DetectedBrowser] = []
     @Published internal var aboutAppInfo = AboutAppInfoProvider.load()
-
     internal let urlEventProcessor = SerialURLProcessor()
     private var cancellables = Set<AnyCancellable>()
     internal var ruleStore: RuleStore?
@@ -258,6 +257,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         alert.messageText = "将 LinkFlow 设为默认浏览器"
         alert.informativeText = "接下来系统会打开“桌面与程序坞”设置，请在默认网页浏览器一项里选择 LinkFlow。"
         alert.alertStyle = .informational
+        alert.icon = EmbeddedAppIconRenderer.makeImage(size: CGSize(width: 96, height: 96))
         alert.addButton(withTitle: "打开系统设置")
         alert.addButton(withTitle: "取消")
         return alert.runModal() == .alertFirstButtonReturn

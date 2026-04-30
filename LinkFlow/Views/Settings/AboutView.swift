@@ -18,14 +18,29 @@ internal struct AboutView: View {
 }
 
 private extension AboutView {
-    var header: some View {
-        HStack(alignment: .center, spacing: DesignTokens.spacingLG) {
+    @ViewBuilder
+    var appIconView: some View {
+        if let image = EmbeddedAppIconRenderer.makeImage(
+            assetName: appInfo.iconAssetName,
+            size: CGSize(width: 72, height: 72)
+        ) {
+            Image(nsImage: image)
+                .interpolation(.high)
+                .frame(width: 72, height: 72)
+                .shadow(color: Color.linkFlowPaperShadow, radius: 10, y: 4)
+        } else {
             Image(appInfo.iconAssetName)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cornerRadiusLG, style: .continuous))
                 .shadow(color: Color.linkFlowPaperShadow, radius: 10, y: 4)
+        }
+    }
+
+    var header: some View {
+        HStack(alignment: .center, spacing: DesignTokens.spacingLG) {
+            appIconView
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(appInfo.appName)

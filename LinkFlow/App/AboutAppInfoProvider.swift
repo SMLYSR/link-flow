@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 internal enum AboutAppInfoProvider {
@@ -28,6 +29,97 @@ internal enum AboutAppInfoProvider {
         }
 
         return "LinkFlow"
+    }
+}
+
+internal enum EmbeddedAppIconRenderer {
+    private static let embeddedInsetFraction: CGFloat = 0.07
+    private static let cornerRadiusFraction: CGFloat = 0.23
+
+    internal static func makeImage(
+        assetName: String = "AppIcon",
+        size: CGSize
+    ) -> NSImage? {
+        guard let sourceImage = sourceImage(named: assetName) else {
+            return nil
+        }
+
+        return makeImage(
+            from: sourceImage,
+            size: size,
+            insetFraction: embeddedInsetFraction,
+            cornerRadiusFraction: cornerRadiusFraction
+        )
+    }
+
+    internal static func makeImage(
+        from sourceImage: NSImage,
+        size: CGSize,
+        insetFraction: CGFloat,
+        cornerRadiusFraction: CGFloat
+    ) -> NSImage? {
+        guard size.width > 0, size.height > 0 else {
+            return nil
+        }
+
+        let sourceRect = NSRect(origin: .zero, size: sourceImage.size)
+        guard !sourceRect.isEmpty else {
+            return nil
+        }
+
+        let canvasRect = NSRect(origin: .zero, size: size)
+        let clipRect = canvasRect.insetBy(
+            dx: size.width * insetFraction,
+            dy: size.height * insetFraction
+        )
+        let cornerRadius = min(clipRect.width, clipRect.height) * cornerRadiusFraction
+
+        let renderedImage = NSImage(size: size)
+        renderedImage.lockFocus()
+        defer {
+            renderedImage.unlockFocus()
+        }
+
+        NSColor.clear.setFill()
+        canvasRect.fill()
+
+        guard let graphicsContext = NSGraphicsContext.current else {
+            return nil
+        }
+
+        graphicsContext.imageInterpolation = .high
+        graphicsContext.cgContext.setShouldAntialias(true)
+
+        let clipPath = NSBezierPath(
+            roundedRect: clipRect,
+            xRadius: cornerRadius,
+            yRadius: cornerRadius
+        )
+        clipPath.addClip()
+        sourceImage.draw(
+            in: clipRect,
+            from: sourceRect,
+            operation: .sourceOver,
+            fraction: 1
+        )
+        renderedImage.isTemplate = false
+        return renderedImage
+    }
+
+    private static func sourceImage(named assetName: String) -> NSImage? {
+        if let assetImage = NSImage(named: NSImage.Name(assetName)) {
+            return assetImage
+        }
+
+        if let bundleImage = Bundle.main.image(forResource: NSImage.Name(assetName)) {
+            return bundleImage
+        }
+
+        guard let applicationIcon = NSApplication.shared.applicationIconImage else {
+            return nil
+        }
+
+        return applicationIcon.size == .zero ? nil : applicationIcon
     }
 }
 

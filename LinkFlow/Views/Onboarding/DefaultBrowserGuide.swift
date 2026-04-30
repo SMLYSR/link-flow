@@ -9,14 +9,7 @@ internal struct DefaultBrowserGuide: View {
     internal var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.spacingMD) {
             HStack(alignment: .top, spacing: DesignTokens.spacingMD) {
-                Image(systemName: "safari")
-                    .font(.system(size: 20, weight: .semibold))
-                    .linkFlowMonochromeSymbol(.accentColor)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color.linkFlowAccentWash)
-                    )
+                guideIcon
 
                 VStack(alignment: .leading, spacing: DesignTokens.spacingXS) {
                     Text(title)
@@ -60,6 +53,25 @@ internal struct DefaultBrowserGuide: View {
 }
 
 private extension DefaultBrowserGuide {
+    @ViewBuilder
+    var guideIcon: some View {
+        if let image = EmbeddedAppIconRenderer.makeImage(size: CGSize(width: 44, height: 44)) {
+            Image(nsImage: image)
+                .interpolation(.high)
+                .frame(width: 44, height: 44)
+                .shadow(color: Color.linkFlowPaperShadow.opacity(0.35), radius: 6, y: 2)
+        } else {
+            Image(systemName: "safari")
+                .font(.system(size: 20, weight: .semibold))
+                .linkFlowMonochromeSymbol(.accentColor)
+                .frame(width: 28, height: 28)
+                .background(
+                    Circle()
+                        .fill(Color.linkFlowAccentWash)
+                )
+        }
+    }
+
     var title: String {
         switch resolution?.status {
         case .unableToDetermine:

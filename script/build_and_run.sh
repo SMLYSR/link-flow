@@ -17,6 +17,26 @@ kill_existing_app() {
   pkill -x "$APP_NAME" >/dev/null 2>&1 || true
 }
 
+clean_artifacts() {
+  echo "Scanning and cleaning intermediate build products..."
+  # Clean the specific derived data path used by this script
+  if [ -d "$DERIVED_DATA_PATH" ]; then
+    echo "Removing derived data: $DERIVED_DATA_PATH"
+    rm -rf "$DERIVED_DATA_PATH"
+  fi
+
+  # Scan for any other common build artifacts in the project root
+  # This includes standard Swift Package Manager .build folders and other DerivedData
+  find "$ROOT_DIR" -maxdepth 2 -name ".build" -type d | while read -r dir; do
+    if [ -d "$dir" ] && [ "$dir" != "$DERIVED_DATA_PATH" ]; then
+      echo "Cleaning additional build directory: $dir"
+      rm -rf "$dir"
+    fi
+  done
+  
+  echo "Cleanup complete. Starting fresh build..."
+}
+
 build_app() {
   xcodebuild build \
     -project "$ROOT_DIR/$PROJECT_NAME.xcodeproj" \
@@ -56,6 +76,7 @@ attach_debugger() {
 }
 
 kill_existing_app
+clean_artifacts
 build_app
 
 case "$MODE" in
