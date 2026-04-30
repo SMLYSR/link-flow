@@ -53,6 +53,9 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
     let defaultBrowserGuidePrompter: () -> Bool
     let defaultBrowserGuideOpener: (URL) -> Void
     let appleEventHandlerRegistrar: AppleEventHandling
+    let runningApplicationQuery: RunningApplicationQuerying
+    let duplicateLaunchPrompter: () -> Void
+    let applicationTerminator: () -> Void
     internal lazy var settingsWindowPresenter = SettingsWindowPresenter(appDelegate: self)
 
     internal let logger = Logger(
@@ -60,6 +63,7 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         category: "AppDelegate"
     )
     private var hasPreparedColdStartLaunchState = false
+    var shouldTerminateForDuplicateLaunch = false
 
     internal override init() {
         defaultBrowserManager = DefaultBrowserManager()
@@ -71,6 +75,11 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         defaultBrowserGuidePrompter = AppDelegate.presentDefaultBrowserGuideConfirmation
         defaultBrowserGuideOpener = { guideURL in
             NSWorkspace.shared.open(guideURL)
+        }
+        runningApplicationQuery = WorkspaceRunningApplicationQuery()
+        duplicateLaunchPrompter = AppDelegate.presentDuplicateLaunchAlert
+        applicationTerminator = {
+            NSApp.terminate(nil)
         }
         super.init()
     }
@@ -85,6 +94,11 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         defaultBrowserGuidePrompter: @escaping () -> Bool = AppDelegate.presentDefaultBrowserGuideConfirmation,
         defaultBrowserGuideOpener: @escaping (URL) -> Void = { guideURL in
             NSWorkspace.shared.open(guideURL)
+        },
+        runningApplicationQuery: RunningApplicationQuerying = WorkspaceRunningApplicationQuery(),
+        duplicateLaunchPrompter: @escaping () -> Void = AppDelegate.presentDuplicateLaunchAlert,
+        applicationTerminator: @escaping () -> Void = {
+            NSApp.terminate(nil)
         }
     ) {
         self.defaultBrowserManager = defaultBrowserManager
@@ -95,28 +109,28 @@ internal final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObj
         self.appleEventHandlerRegistrar = appleEventHandlerRegistrar
         self.defaultBrowserGuidePrompter = defaultBrowserGuidePrompter
         self.defaultBrowserGuideOpener = defaultBrowserGuideOpener
+        self.runningApplicationQuery = runningApplicationQuery
+        self.duplicateLaunchPrompter = duplicateLaunchPrompter
+        self.applicationTerminator = applicationTerminator
         super.init()
     }
 
     internal func applicationWillFinishLaunching(_ notification: Notification) {
+        if handleDuplicateLaunchIfNeeded() {
+            return
+        }
         prepareColdStartLaunchStateIfNeeded(phase: "willFinishLaunching")
     }
 
     internal func applicationDidFinishLaunching(_ notification: Notification) {
+        guard shouldTerminateForDuplicateLaunch == false else {
+            return
+        }
         prepareColdStartLaunchStateIfNeeded(phase: "didFinishLaunching")
         initializeRoutingPipeline()
         deferredLaunchScheduler { [weak self] in
             self?.refreshDeferredLaunchState()
         }
-    }
-
-    internal func applicationDidBecomeActive(_ notification: Notification) {
-        refreshDefaultBrowserStatus(context: "becomeActive")
-        refreshLaunchAtLoginStatus(context: "becomeActive")
-    }
-
-    internal func applicationWillTerminate(_ notification: Notification) {
-        appleEventHandlerRegistrar.removeURLHandler()
     }
 
     @objc internal func handleGetURL(

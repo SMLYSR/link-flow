@@ -3,7 +3,52 @@
 ## 本次会话时间：
 2026-04-30
 
+## 当前进行中
+
+- 当前没有进行中的功能任务；`feature_list.json` 已回到全量 `passing` 状态。
+
 ## 完成并验证了什么
+
+- **p4-016 App 已在运行时缺少实例去重检查，导致重复启动会继续打开第二个实例**：已完成修复，并通过用户人工复测确认。
+  - 用户 2026-04-30 新反馈：当前已有一个 LinkFlow 正在运行时，再次手动打开应用不会提示“已在运行”，第二个实例仍会继续启动。
+  - 当前定位结论：
+    - `LinkFlow/App/AppDelegate.swift` 的启动链路原先只有 URL Apple Event 注册和路由初始化，没有在最早阶段检查“相同 bundle id 的其他运行中实例”。
+    - 因为缺少 singleton/去重协调器，手动重复启动会让第二个 LinkFlow 继续走完整启动流程。
+  - 本轮修正：
+    - 新增 `LinkFlow/App/AppInstanceCoordinator.swift`，统一封装运行实例枚举与激活能力。
+    - `AppDelegate` 现在会在 `applicationWillFinishLaunching` 最早期检测重复实例；若发现已有实例，就弹出“LinkFlow 已在运行”提示、激活已有实例、终止当前重复实例，并跳过后续初始化。
+    - `LinkFlowTests/AppDelegateLaunchLifecycleTests.swift` 已新增对应单测，钉住 duplicate path 下“不注册 handler / 不开始 cold start / 会提示并终止”的行为。
+  - 验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，85 个 Swift 文件 `0 violations`。
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-016-build` 成功，输出 `** BUILD SUCCEEDED **`。
+    - 非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-016-test-final -only-testing:LinkFlowTests/AppDelegateLaunchLifecycleTests` 通过，3 tests、0 failures；测试日志中可见 `Duplicate launch detected`。
+    - 用户人工复测确认通过：已有一个 LinkFlow 运行时，再次拉起应用后不会留下第二个常驻实例。
+
+- **p5-002 DMG 本地打包**：已完成并验证通过。
+  - 当前定位结论：
+    - `p5-001` 产出的 `.xcarchive` 已可作为稳定输入，DMG 打包只需补一条复用 archive 的本地分发脚本。
+    - 在当前沙箱里直接跑 `hdiutil create` 会报 `create failed - 设备未配置`，因此真实 DMG 生成和挂载验证需要切到非沙箱命令执行。
+  - 本轮修正：
+    - 新增 `script/package_dmg.sh`，自动从 `.xcarchive` 提取 `LinkFlow.app`，构建 staging 目录，加入 `Applications -> /Applications` 符号链接，并用 `hdiutil create -format UDZO` 生成只读压缩 DMG。
+    - `feature_list.json` 已将 `p5-002` 从 `not_started` → `in_progress` → `passing`，并写入 DMG 生成、挂载与安装启动验证证据。
+  - 验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`。
+    - 非沙箱执行 `script/package_dmg.sh .build/archives/LinkFlow-p5-001.xcarchive .build/dmg/LinkFlow-p5-002.dmg` 成功，`hdiutil verify` 返回镜像有效。
+    - `hdiutil attach .build/dmg/LinkFlow-p5-002.dmg -mountpoint .build/mounts/LinkFlow-p5-002 -readonly -nobrowse -noautoopen` 成功挂载；卷内存在 `LinkFlow.app` 与 `Applications -> /Applications`。
+    - 通过 `ditto` 将 DMG 内应用复制到 `/Applications/LinkFlow-DMG-Verify.app` 后，`/usr/bin/open -n` 成功启动；`pgrep -fl '/Applications/LinkFlow-DMG-Verify.app/Contents/MacOS/LinkFlow'` 返回运行进程，确认安装后可正常运行。
+
+- **p5-001 本地构建与 Release Archive**：已完成并验证通过。
+  - 当前定位结论：
+    - 工程本身已具备 Release Archive 能力，但终端默认活跃开发目录指向 `/Library/Developer/CommandLineTools`，如果不显式切回完整 Xcode，直接 `xcodebuild archive` 会失败。
+    - 归档阶段还缺一项发布元数据：`LinkFlow/Info.plist` 没有 `LSApplicationCategoryType`，会触发 `No App Category is set for target 'LinkFlow'` 警告。
+  - 本轮修正：
+    - 新增 `script/archive_release.sh`，统一使用 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 执行 `xcodebuild archive`，并在归档完成后对 archive 内 `.app` 执行 `codesign --verify --deep --strict --verbose=2`。
+    - `LinkFlow/Info.plist` 新增 `LSApplicationCategoryType=public.app-category.productivity`，补齐发布分类元数据并移除 archive 警告。
+    - `feature_list.json` 已将 `p5-001` 从 `not_started` → `in_progress` → `passing`，并写入本轮验证证据。
+  - 验证结果：
+    - `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`。
+    - `script/archive_release.sh .build/archives/LinkFlow-p5-001.xcarchive` 通过，输出 `** ARCHIVE SUCCEEDED **`，且 `codesign` 校验 archive 内 `LinkFlow.app` 有效。
+    - `/usr/bin/open -n .build/archives/LinkFlow-p5-001.xcarchive/Products/Applications/LinkFlow.app` 可直接拉起归档产物；`pgrep -fl LinkFlow` 能看到 archive 内可执行文件路径，说明导出的 `.app` 可在本机启动运行。
 
 - **p4-015 从 Menu Bar 打开配置时菜单弹层未自动消失，导致与设置窗口互相遮挡**：已完成修复，并通过用户人工复测确认。
   - 用户在 2026-04-30 新反馈：从 Menu Bar 点击“打开配置…”时，设置窗口虽然会正常弹出，但原菜单弹层没有自动收起，导致两层界面同时停留在屏幕上、互相遮挡。
@@ -370,6 +415,6 @@
 
 ## 下一步最佳动作
 
-- **最高优先级待处理项**：如果没有新的人工回归问题，就转入 `p5-001 本地构建与 Release Archive`。
-- **为什么它是下一步**：`p4-009`、`p4-010`、`p4-011` 都已完成并切到 `passing`，当前 Phase 4 继续以真实回归收敛为主。
-- **最优动作**：先让用户手动复测“通用设置 / 关于”双栏展示是否恢复正常；若没有新问题，就开始 `p5-001` 的本地 Release Archive 验证。
+- **最高优先级待处理项**：如果没有新的人工回归问题，就进入收尾检查与提交阶段。
+- **为什么它是下一步**：`p5-001` 与 `p5-002` 都已完成，功能列表中的剩余主线任务已全部收敛。
+- **最优动作**：对照 `clean-state-checklist.md` 做最终干净状态检查，确认是否保留 `/Applications/LinkFlow-DMG-Verify.app` 这个验证副本，然后按仓库规约提交变更。

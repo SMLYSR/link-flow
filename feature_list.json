@@ -1,6 +1,6 @@
 {
   "project": "LinkFlow — macOS 系统级 URL 编排器",
-  "last_updated": "2026-04-27",
+  "last_updated": "2026-04-30",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -1203,18 +1203,50 @@
       "notes": "来源: 2026-04-30 用户新的人工回归。该问题属于 Menu Bar 场景下的窗口协调缺失，不需要改动设置窗口布局；经过用户追加反馈，修复方案从“App 层直接关闭宿主窗口”调整为“MenuBarView 内部先走 SwiftUI dismiss，再异步打开设置”，以消除菜单残留和系统提示音。用户已人工复测通过，任务切为 `passing`。参考 bug 报告: doc/bug-reports/2026-04-30-menubar-settings-popover-overlap/BUG_REPORT.md"
     },
     {
+      "id": "p4-016",
+      "priority": 48,
+      "area": "regression",
+      "title": "App 已在运行时缺少实例去重检查，导致重复启动会继续打开第二个实例",
+      "user_visible_behavior": "当系统中已经有一个 LinkFlow 在运行时，再次手动打开 LinkFlow，会提示“LinkFlow 已在运行”，并阻止第二个实例继续启动；已有实例保持运行。",
+      "status": "passing",
+      "verification": [
+        "已有一个 LinkFlow 运行时再次手动打开应用，会出现“已在运行”提示",
+        "第二个实例不会继续完成启动，也不会留下重复常驻实例",
+        "原有运行中的 LinkFlow 仍保持可用",
+        "自动化测试覆盖“检测到重复实例后不继续初始化”的启动行为",
+        "相关 lint / build / 单元测试通过"
+      ],
+      "evidence": [
+        "2026-04-30: 新增 bug 报告 `doc/bug-reports/2026-04-30-duplicate-instance-launch/BUG_REPORT.md`，记录用户关于“重复启动 LinkFlow 会继续打开第二个实例”的回归反馈、复现路径、定位结论与修复方案。",
+        "2026-04-30: 新增 `LinkFlow/App/AppInstanceCoordinator.swift`，抽出 App 层运行实例查询能力，统一封装当前 bundle id 对应的其他运行中实例枚举与激活逻辑。",
+        "2026-04-30: `LinkFlow/App/AppDelegate.swift` 在 `applicationWillFinishLaunching` 最早期接入重复实例检查；检测到已有实例后会弹出“LinkFlow 已在运行”提示、激活现有实例、终止当前重复实例，并跳过后续 Apple Event 注册与路由初始化。",
+        "2026-04-30: `LinkFlowTests/AppDelegateLaunchLifecycleTests.swift` 新增重复实例测试，断言 duplicate path 下不会启动 cold-start tracker、不会注册 URL handler，同时会触发提示、激活现有实例与终止当前实例。",
+        "2026-04-30: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，85 个 Swift 文件 `0 violations`。",
+        "2026-04-30: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-016-build` 成功，输出 `** BUILD SUCCEEDED **`。",
+        "2026-04-30: 非沙箱 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project LinkFlow.xcodeproj -scheme LinkFlow -destination 'platform=macOS' -derivedDataPath .build/DerivedData-p4-016-test-final -only-testing:LinkFlowTests/AppDelegateLaunchLifecycleTests` 通过，3 tests、0 failures；日志包含 `Duplicate launch detected`，证明重复实例分支已被执行。",
+        "2026-04-30: 用户人工复测确认通过；在已有一个 LinkFlow 运行时，按真实桌面启动路径再次拉起应用后，重复实例被拦截，未继续保留第二个常驻实例。"
+      ],
+      "notes": "来源: 2026-04-30 用户新的人工回归。该问题属于 App 启动阶段缺少 singleton/去重协调；现已补上重复实例检测、提示、激活既有实例与终止新实例的完整链路，并已通过自动化验证与用户人工复测。参考 bug 报告: doc/bug-reports/2026-04-30-duplicate-instance-launch/BUG_REPORT.md"
+    },
+    {
       "id": "p5-001",
       "priority": 50,
       "area": "distribution",
       "title": "本地构建与 Release Archive",
       "user_visible_behavior": "通过 xcodebuild archive 生成 Release 产物(.app)，确保本地可双击启动运行，无需 Apple Developer 账号。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "xcodebuild archive 成功生成 .xcarchive",
         "导出的 .app 可在本地双击启动并正常运行"
       ],
-      "evidence": [],
-      "notes": "依赖: 所有人工回归修复任务收敛后再推进。仅本地构建，不涉及公证和签名分发。"
+      "evidence": [
+        "2026-04-30: 新增 `script/archive_release.sh`，将本地 Release Archive 固化为仓库内脚本；脚本显式设置 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`，避免 shell 默认落在 `/Library/Developer/CommandLineTools` 时 `xcodebuild archive` 直接失败。",
+        "2026-04-30: `LinkFlow/Info.plist` 新增 `LSApplicationCategoryType=public.app-category.productivity`，消除 archive 阶段 `No App Category is set for target 'LinkFlow'` 警告，补齐发布元数据。",
+        "2026-04-30: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`。",
+        "2026-04-30: `script/archive_release.sh .build/archives/LinkFlow-p5-001.xcarchive` 通过，输出 `** ARCHIVE SUCCEEDED **`，并通过 `codesign --verify --deep --strict --verbose=2` 校验 archive 内 `LinkFlow.app` 有效。",
+        "2026-04-30: `/usr/bin/open -n .build/archives/LinkFlow-p5-001.xcarchive/Products/Applications/LinkFlow.app` 启动归档产物成功；随后 `pgrep -fl LinkFlow` 同时看到 `.build/RunDerivedData/.../Debug/LinkFlow.app` 与 `.build/archives/LinkFlow-p5-001.xcarchive/Products/Applications/LinkFlow.app/Contents/MacOS/LinkFlow`，确认 archive 导出的 `.app` 可在本机直接运行。"
+      ],
+      "notes": "依赖已满足。该任务仅覆盖本地 Release Archive 与本机运行验证，不涉及 Developer ID、公证或外部分发。下一步为 `p5-002` 的 DMG 本地打包。"
     },
     {
       "id": "p5-002",
@@ -1222,13 +1254,19 @@
       "area": "distribution",
       "title": "DMG 本地打包",
       "user_visible_behavior": "使用 hdiutil 创建 DMG 安装包，拖拽 .app 到 /Applications 后可正常启动运行。",
-      "status": "not_started",
+      "status": "passing",
       "verification": [
         "hdiutil 打包生成 .dmg 文件",
         "挂载 DMG 后拖拽安装，应用可正常启动"
       ],
-      "evidence": [],
-      "notes": "依赖: p5-001。仅本地打包，不涉及公证签名。"
+      "evidence": [
+        "2026-04-30: 新增 `script/package_dmg.sh`，复用 `.build/archives/LinkFlow-p5-001.xcarchive/Products/Applications/LinkFlow.app` 组装 DMG staging 目录，自动放入 `LinkFlow.app` 与 `Applications -> /Applications` 符号链接，并用 `hdiutil create -format UDZO` 输出只读压缩 DMG。",
+        "2026-04-30: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swiftlint lint --strict --no-cache LinkFlow LinkFlowTests` 通过，84 个 Swift 文件 `0 violations`。",
+        "2026-04-30: 沙箱内首次执行 `script/package_dmg.sh` 时，`hdiutil create` 返回 `create failed - 设备未配置`；随后按真实分发链路在非沙箱环境重跑，同一路径成功生成 `.build/dmg/LinkFlow-p5-002.dmg`，并通过 `hdiutil verify` 校验镜像有效。",
+        "2026-04-30: 通过 `hdiutil attach .build/dmg/LinkFlow-p5-002.dmg -mountpoint .build/mounts/LinkFlow-p5-002 -readonly -nobrowse -noautoopen` 成功挂载 DMG；卷内 `ls -la` 显示同时存在 `LinkFlow.app` 与 `Applications -> /Applications`，`readlink` 进一步确认安装快捷入口指向系统 Applications 目录。",
+        "2026-04-30: `codesign --verify --deep --strict --verbose=2` 对挂载卷内 `LinkFlow.app` 以及安装后的 `/Applications/LinkFlow-DMG-Verify.app` 都返回有效；随后使用 `ditto` 将 DMG 内应用复制到 `/Applications/LinkFlow-DMG-Verify.app` 并 `/usr/bin/open -n` 启动，`pgrep -fl '/Applications/LinkFlow-DMG-Verify.app/Contents/MacOS/LinkFlow'` 返回对应进程，确认安装后可正常运行。"
+      ],
+      "notes": "依赖已满足。本任务覆盖本地 DMG 生成、挂载结构校验与一次不覆盖现有应用的 `/Applications` 安装运行验证；验证用安装副本路径为 `/Applications/LinkFlow-DMG-Verify.app`。"
     },
     {
       "id": "p5-003",

@@ -32,6 +32,7 @@
 		A10000000000000000000117 /* ArcSpaceOpener.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000116 /* ArcSpaceOpener.swift */; };
 		A10000000000000000000119 /* URLDispatcherArcAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000118 /* URLDispatcherArcAutomationTests.swift */; };
 		A1000000000000000000011B /* BrowserLaunchServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000011A /* BrowserLaunchServices.swift */; };
+		A10000000000000000000125 /* AppInstanceCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000124 /* AppInstanceCoordinator.swift */; };
 		A1000000000000000000009B /* BrowserScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* BrowserScanner.swift */; };
 		A1000000000000000000009D /* BrowserScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009C /* BrowserScannerTests.swift */; };
 		A1000000000000000000009F /* FallbackResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009E /* FallbackResolver.swift */; };
@@ -134,6 +135,7 @@
 		A10000000000000000000116 /* ArcSpaceOpener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcSpaceOpener.swift; sourceTree = "<group>"; };
 		A10000000000000000000118 /* URLDispatcherArcAutomationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLDispatcherArcAutomationTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000011A /* BrowserLaunchServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserLaunchServices.swift; sourceTree = "<group>"; };
+		A10000000000000000000124 /* AppInstanceCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInstanceCoordinator.swift; sourceTree = "<group>"; };
 		A1000000000000000000009A /* BrowserScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserScanner.swift; sourceTree = "<group>"; };
 		A1000000000000000000009C /* BrowserScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserScannerTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000009E /* FallbackResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FallbackResolver.swift; sourceTree = "<group>"; };
@@ -244,6 +246,7 @@
 			children = (
 				A10000000000000000000020 /* LinkFlowApp.swift */,
 				A10000000000000000000024 /* AppDelegate.swift */,
+				A10000000000000000000124 /* AppInstanceCoordinator.swift */,
 				A10000000000000000000109 /* ColdStartPerformanceTracker.swift */,
 				A100000000000000000000EE /* AboutAppInfoProvider.swift */,
 				A10000000000000000000103 /* SettingsWindowPresenter.swift */,
@@ -508,6 +511,7 @@
 			files = (
 				A10000000000000000000010 /* LinkFlowApp.swift in Sources */,
 				A10000000000000000000011 /* AppDelegate.swift in Sources */,
+				A10000000000000000000125 /* AppInstanceCoordinator.swift in Sources */,
 				A10000000000000000000108 /* ColdStartPerformanceTracker.swift in Sources */,
 				A100000000000000000000ED /* AboutAppInfoProvider.swift in Sources */,
 				A10000000000000000000102 /* SettingsWindowPresenter.swift in Sources */,

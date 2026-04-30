@@ -60,6 +60,60 @@ final class AppDelegateLaunchLifecycleTests: XCTestCase {
 
         XCTAssertEqual(appleEventRegistrar.removeCallCount, 1)
     }
+
+    func testApplicationWillFinishLaunchingTerminatesDuplicateInstanceBeforeLaunchSetup() {
+        let defaultBrowserManager = TrackingDefaultBrowserManager(
+            resolutions: [
+                DefaultBrowserManager.Resolution(
+                    status: .currentDefault,
+                    currentDefaultBrowserURL: Bundle.main.bundleURL,
+                    guideURL: DefaultBrowserManager.defaultGuideURL
+                )
+            ]
+        )
+        let tracker = TrackingColdStartPerformanceTracker()
+        let appleEventRegistrar = RecordingAppleEventHandlerRegistrar()
+        let runningApplicationQuery = StubRunningApplicationQuery(
+            runningApplications: [
+                RunningAppInstance(
+                    processIdentifier: ProcessInfo.processInfo.processIdentifier + 1,
+                    activate: {
+                        true
+                    }
+                )
+            ]
+        )
+        var duplicatePromptCallCount = 0
+        var applicationTerminatorCallCount = 0
+        let delegate = AppDelegate(
+            defaultBrowserManager: defaultBrowserManager,
+            coldStartPerformanceTracker: tracker,
+            deferredLaunchScheduler: { _ in },
+            appleEventHandlerRegistrar: appleEventRegistrar,
+            defaultBrowserGuidePrompter: { false },
+            defaultBrowserGuideOpener: { _ in },
+            runningApplicationQuery: runningApplicationQuery,
+            duplicateLaunchPrompter: {
+                duplicatePromptCallCount += 1
+            },
+            applicationTerminator: {
+                applicationTerminatorCallCount += 1
+            }
+        )
+
+        delegate.applicationWillFinishLaunching(
+            Notification(name: NSApplication.willFinishLaunchingNotification)
+        )
+        delegate.applicationDidFinishLaunching(
+            Notification(name: NSApplication.didFinishLaunchingNotification)
+        )
+
+        XCTAssertEqual(tracker.beginCallCount, 0)
+        XCTAssertEqual(appleEventRegistrar.setCallCount, 0)
+        XCTAssertEqual(duplicatePromptCallCount, 1)
+        XCTAssertEqual(applicationTerminatorCallCount, 1)
+        XCTAssertEqual(runningApplicationQuery.activationCallCount, 1)
+    }
 }
 
 private final class RecordingAppleEventHandlerRegistrar: AppleEventHandling {
@@ -104,5 +158,26 @@ private final class TrackingDefaultBrowserManager: DefaultBrowserStatusChecking 
         let resolution = resolutions[safeIndex]
         currentIndex += 1
         return resolution
+    }
+}
+
+private final class StubRunningApplicationQuery: RunningApplicationQuerying {
+    let sourceApplications: [RunningAppInstance]
+    private(set) var activationCallCount = 0
+
+    init(runningApplications: [RunningAppInstance]) {
+        sourceApplications = runningApplications
+    }
+
+    func runningApplications(withBundleIdentifier bundleIdentifier: String) -> [RunningAppInstance] {
+        sourceApplications.map { application in
+            RunningAppInstance(
+                processIdentifier: application.processIdentifier,
+                activate: { [weak self] in
+                    self?.activationCallCount += 1
+                    return application.activate()
+                }
+            )
+        }
     }
 }

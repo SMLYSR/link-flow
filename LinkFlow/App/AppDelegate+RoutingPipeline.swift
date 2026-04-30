@@ -69,6 +69,18 @@ internal extension AppDelegate {
         coldStartPerformanceTracker.markPhaseIfNeeded("deferredLaunchCompleted")
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard shouldTerminateForDuplicateLaunch == false else {
+            return
+        }
+        refreshDefaultBrowserStatus(context: "becomeActive")
+        refreshLaunchAtLoginStatus(context: "becomeActive")
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        appleEventHandlerRegistrar.removeURLHandler()
+    }
+
     func updateRoutingConfiguration(_ configuration: AppConfiguration) {
         routingStateQueue.sync {
             effectiveFallback = configuration.fallback
