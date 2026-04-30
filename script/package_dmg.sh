@@ -3,7 +3,7 @@ set -euo pipefail
 
 APP_NAME="LinkFlow"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ARCHIVE_PATH="${1:-$ROOT_DIR/.build/archives/LinkFlow-p5-001.xcarchive}"
+ARCHIVE_PATH="${1:-$ROOT_DIR/.build/archives/LinkFlow.xcarchive}"
 APP_BUNDLE="$ARCHIVE_PATH/Products/Applications/$APP_NAME.app"
 STAGING_ROOT="$ROOT_DIR/.build/dmg-staging"
 STAGING_DIR="$STAGING_ROOT/$APP_NAME"

@@ -9,6 +9,10 @@
 
 ## 完成并验证了什么
 
+- **版本复盘文档归档**：已新增 [doc/POSTMORTEM.md](/Users/joker/developer/workspace/joker-sp/zhangcb/AI-Lab/AI%20Lab/Vibe%20Coding/LinkFlow/doc/POSTMORTEM.md:1)。
+  - 文档基于 `feature_list.json`、`session-handoff.md`、`AGENTS.md`、发布脚本与各轮人工回归记录，系统整理了本版本从 MVP 到发布交付的关键坑点、根因、修复手段与流程沉淀。
+  - 后续如果需要做版本回顾、交接 onboarding、复用打包流程或继续承接桌面级回归问题，优先先读这份复盘，再回看对应任务和 bug report。
+
 - **p4-016 App 已在运行时缺少实例去重检查，导致重复启动会继续打开第二个实例**：已完成修复，并通过用户人工复测确认。
   - 用户 2026-04-30 新反馈：当前已有一个 LinkFlow 正在运行时，再次手动打开应用不会提示“已在运行”，第二个实例仍会继续启动。
   - 当前定位结论：
