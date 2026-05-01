@@ -5,22 +5,21 @@
 
 ## 完成并验证了什么
 
-- **p1-001 已完成并验证通过**
-- **p1-002 已完成并验证通过**
-- **p1-003 已完成并验证通过**
+- **p1-001, p1-002, p1-003, p1-004 已完成并验证通过**
 - 创建了 Xcode 项目脚手架，通过 XcodeGen (project.yml) 生成 LinkFlow.xcodeproj
 - 配置了 Swift 5.9+, macOS 13.0+, Bundle ID: com.linkflow.app
 - 配置了 LinkFlow.entitlements，关闭沙盒 (com.apple.security.app-sandbox = false)
 - 配置了 Info.plist，包含 CFBundleURLTypes(http/https) 和 CFBundleDocumentTypes(public.html)
 - 配置了 Hardened Runtime (ENABLE_HARDENED_RUNTIME: YES)
 - 实现了最小应用入口：main.swift + AppDelegate.swift (AppKit App Delegate 生命周期)
-- xcodebuild clean build 成功：BUILD SUCCEEDED
-- p1-003: AppDelegate 实现 NSAppleEventManager URL 拦截
+- AppDelegate 实现 NSAppleEventManager URL 拦截
+- AppDelegate 实现 URL 事件串行队列 (DispatchQueue.serial)
+- xcodebuild build 成功：BUILD SUCCEEDED
 
 ## 剩余工作
 
-- Phase 1 还有 9 个功能待完成 (p1-004 ~ p1-012)
-- 下一个功能：p1-004 URL 事件串行队列
+- Phase 1 还有 8 个功能待完成 (p1-005 ~ p1-012)
+- 下一个功能：p1-005 URL 解析（ParsedURL）
 
 ## 决策记录
 

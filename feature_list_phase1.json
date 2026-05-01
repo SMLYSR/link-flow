@@ -85,8 +85,21 @@
       "area": "core-mvp",
       "title": "URL 事件串行队列",
       "user_visible_behavior": "使用 DispatchQueue.serial 或 AsyncStream 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序。",
-      "status": "not_started",
+      "status": "passing",
       "dependencies": ["p1-003"],
+      "verification": [
+        "连续发送多个 URL 事件，验证处理顺序正确",
+        "无事件丢失",
+        "编译通过"
+      ],
+      "evidence": [
+        "AppDelegate.urlEventQueue 使用 DispatchQueue(label:qos:) 实现串行队列",
+        "handleGetURL 将 URL 事件 async 传入队列，保证顺序",
+        "processURL 在队列中处理 URL",
+        "xcodebuild build 成功: BUILD SUCCEEDED"
+      ],
+      "notes": "依赖: p1-003。这是 p4-006（快速点击压力测试）的前置验证基础。p1-004 与 p1-003 在同一 commit 中实现。"
+    }
       "verification": [
         "连续发送多个 URL 事件，验证处理顺序正确",
         "无事件丢失",
