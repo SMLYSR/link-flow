@@ -1,9 +1,25 @@
 # LinkFlow — 技术方案
 
-> **版本**: v1.1 | **日期**: 2026-04-23 | **基于**: LinkFlow-PRD v1.0
+> **版本**: v1.2 | **日期**: 2026-05-01 | **基于**: LinkFlow-PRD v1.1
 
 > [!IMPORTANT]
 > 本文档中标记为 **强制规约** 的内容为 AI 编码代理的硬性约束，执行任务时必须严格遵守，不得自行变更。
+
+---
+
+## 更新说明 (v1.2)
+- §1.2: 补充 Hardened Runtime 启用方式说明
+- §2.2: 澄清模块依赖规则，禁止规则从"反向依赖"改为"调用系统 API 的边界"
+- §3.2: 增加 Arc 浏览器分发 API 选型行
+- §3.3: 正则引擎补充禁止字面量语法约束；存储读取方式与 PRD 保持一致
+- §3.5: 明确 Swift Package Manager 本身可用，仅禁止外部依赖包
+- §4.3: 补充 MenuBar 图标三种状态与 Idle 的关系
+- §5.1: 补充 RuleGroup.ruleIds 维护方说明
+- §6.1: 明确 matchedRuleName 在 RecentURL 记录时的取值
+- §7.4: 引导流程图增加 NSAlert 预确认步骤
+- §8.2 UP-06: 明确 ftp 协议直接走 Fallback
+- §9.1 SMK-09: 补充通知形式说明
+- §四: 补充 p3-208 与 p2-005 的软依赖关系
 
 ---
 
@@ -32,6 +48,8 @@
 
 > [!CAUTION]
 > **必须关闭沙盒**。LinkFlow 需要读取 `~/Library/Application Support/` 下其他浏览器的 Profile 数据，沙盒模式下无法访问。
+
+**Hardened Runtime 启用方式**：在 Xcode Signing & Capabilities 中勾选 "Hardened Runtime"。本地开发使用 Development 签名即可；导出可分发版本（.app）需要 Developer ID 证书并完成公证 (Notarization)。
 
 ### 1.3 Info.plist 必配项
 
@@ -159,9 +177,12 @@ graph TD
 |---|---|
 | **Models 零依赖** | `Models/` 不得 import 任何项目内其他模块，仅依赖 Foundation |
 | **Core 禁止 UI** | `Core/` 不得 import SwiftUI，仅依赖 Foundation + AppKit 系统 API |
-| **Views 禁止系统 API** | `Views/` 不得直接调用 NSWorkspace/Process/Launch Services，须通过 Core 层 |
-| **Storage 单向** | `Storage/` 仅被 Core 和 Views 引用，不得反向引用 |
+| **Views 禁止系统 API** | `Views/` 不得直接调用 NSWorkspace/Process/Launch Services，须通过 Core 层中转 |
+| **Storage 单向** | `Storage/` 仅被 Core 和 Views 引用，不得反向引用任何层 |
 | **单一职责** | 每个 `.swift` 文件只包含一个主要 struct/class/enum |
+
+> [!NOTE]
+> `Views → Core` 是合法的依赖方向（Views 通过 Core 提供的接口调用系统能力），但 Views 不得越过 Core 层直接调用 AppKit/Launch Services 系统 API。
 
 ### 2.3 文件命名规范
 
@@ -195,6 +216,7 @@ graph TD
 | Chromium 含 Profile 分发 | `Process()` + `/usr/bin/open -na` + `--args --profile-directory=` | CLI 参数方式 |
 | 默认浏览器检测 | `NSWorkspace.shared.urlForApplication(toOpen:)` | 比对 Bundle URL |
 | 开机自启 | `SMAppService.mainApp.register()` (macOS 13+) | 系统推荐方式 |
+| Arc 浏览器分发 | `NSWorkspace.shared.open()` 直接转发 | Arc 不支持 Profile 参数，不解析 Local State |
 | Menu Bar | `MenuBarExtra` (macOS 13+) | SwiftUI 原生组件 |
 
 ### 3.3 数据与状态管理
@@ -218,7 +240,7 @@ graph TD
 
 ### 3.5 第三方依赖
 
-> **零第三方依赖**。本项目不引入任何 SPM / CocoaPods / Carthage 第三方库。所有功能基于 Apple 原生框架实现。
+> **零第三方依赖**。本项目不引入任何 Swift Package Manager / CocoaPods / Carthage 外部依赖包。Apple 原生框架（Foundation、AppKit、SwiftUI、Combine 等）不受此限制。
 
 | 禁止引入的库类型 | 理由 |
 |---|---|
@@ -327,6 +349,11 @@ stateDiagram-v2
     Idle --> [*]: 退出
 ```
 
+> **MenuBar 图标状态**：Idle 状态下，图标根据 `isInterceptionEnabled` 和 `isDefaultBrowser` 显示三种状态之一：
+> - **活跃**（实心，随 Accent Color）：启用拦截且为默认浏览器
+> - **暂停**（空心描边，灰色）：拦截已关闭
+> - **异常**（实心 + 小红点）：非默认浏览器，或 Fallback 不可用
+
 ### 4.4 关键设计决策
 
 | 决策项 | 方案 | 理由 |
@@ -395,6 +422,8 @@ erDiagram
         Date timestamp
     }
 ```
+
+> **注意**：`RuleGroup.ruleIds` 的增删由 `RuleStore` 在规则创建/删除/移动时同步维护。
 
 ### 5.2 运行时缓存模型（非持久化）
 
@@ -469,7 +498,7 @@ sequenceDiagram
     else 其他浏览器
         UD->>TB: NSWorkspace.open()
     end
-    UD->>RS: 记录 RecentURL
+    UD->>RS: 记录 RecentURL (matchedRuleName = compiled.rule.name 或 "__fallback__")
 ```
 
 ### 6.2 配置变更数据流
@@ -629,7 +658,7 @@ flowchart TD
 | UP-03 | 中文 URL | `https://zh.wikipedia.org/wiki/测试` | 正确解析，不崩溃 |
 | UP-04 | 编码字符 | `https://example.com/path%20with%20spaces` | path=/path with spaces |
 | UP-05 | 空字符串 | `""` | 返回 nil，走 Fallback |
-| UP-06 | 非 HTTP 协议 | `ftp://files.example.com` | scheme=ftp（仍需处理） |
+| UP-06 | 非 HTTP 协议 | `ftp://files.example.com` | scheme=ftp，但 LinkFlow 仅处理 http/https，ftp 协议直接走 Fallback，不进行规则匹配 |
 
 ### 8.3 URLDispatcher 测试
 
@@ -686,7 +715,7 @@ flowchart TD
 | **SMK-06** | **最近记录显示** | 已完成 SMK-03/04/05 | 1. 点击 MenuBar 图标 | Popover 显示最近拦截的 URL 记录 | P1 |
 | **SMK-07** | **规则 CRUD** | 打开配置窗口 | 1. 添加新规则 2. 编辑规则 3. 拖拽排序 4. 删除规则 | 所有操作正常，配置即时生效 | P0 |
 | **SMK-08** | **全局开关** | 开关设为关闭 | 1. 点击任意链接 | 所有 URL 直接走 Fallback 浏览器 | P1 |
-| **SMK-09** | **浏览器卸载降级** | 规则指向已卸载的浏览器 | 1. 卸载目标浏览器 2. 点击匹配该规则的 URL | 自动走 Fallback + 用户收到通知 | P1 |
+| **SMK-09** | **浏览器卸载降级** | 规则指向已卸载的浏览器 | 1. 卸载目标浏览器 2. 点击匹配该规则的 URL | 自动走 Fallback；异常状态通过 MenuBar 图标旁小红点指示，同时在配置窗口顶部显示横幅提示受影响的规则列表 | P1 |
 | **SMK-10** | **快速连续点击** | 已配置多条规则 | 1. 5 秒内连续点击 10 个不同 URL | 所有 URL 按顺序正确分发，无丢失 | P1 |
 | **SMK-11** | **正则实时验证** | 打开规则编辑器 | 1. 输入无效正则 `[invalid` 2. 输入有效正则 `.*test.*` | 无效时红色提示，有效时正常保存 | P1 |
 | **SMK-12** | **Dark Mode 适配** | 系统切换到深色模式 | 1. 查看 MenuBar 2. 打开配置窗口 | 所有 UI 元素正确适配深色模式 | P2 |

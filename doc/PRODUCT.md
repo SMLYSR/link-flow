@@ -1,7 +1,8 @@
 # LinkFlow — 产品需求文档 (PRD)
 
-> **版本**: v1.0  
-> **日期**: 2026-04-22  
+> **版本**: v1.1
+> **日期**: 2026-05-01
+> **更新说明**: 修正 matchedRuleName 语义、增加 RuleGroup 维护逻辑、补充 URL 解析失败行为、明确 DesignTokens 设计原则、统一术语（"拦截"→"路由"）、说明 Arc 不解析 Profile 原因、可配置历史记录上限、明确默认浏览器检测触发时机。  
 > **目标读者**: AI 编码代理  
 > **源文件**: [架构优化与技术规范研究报告](file:///Users/joker/developer/workspace/joker-sp/zhangcb/AI-Lab/AI%20Lab/Vibe%20Coding/LinkFlow/LinkFlow%EF%BC%9AmacOS-%E7%B3%BB%E7%BB%9F%E7%BA%A7-URL-%E5%88%86%E5%8F%91%E5%B7%A5%E5%85%B7%E7%9A%84%E6%9E%B6%E6%9E%84%E4%BC%98%E5%8C%96%E4%B8%8E%E6%8A%80%E6%9C%AF%E8%A7%84%E8%8C%83%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A.md)
 
@@ -119,7 +120,7 @@ func isDefaultBrowser() -> Bool {
 | 2. 非默认提示 | 若非默认，在主界面展示醒目引导卡片 | SwiftUI 视图，包含"设为默认浏览器"按钮 |
 | 3. 预确认弹窗 | 点击按钮后先弹出 `NSAlert` 说明 | 告知用户"接下来系统将弹出确认窗口，请点击确认" |
 | 4. 跳转系统设置 | 打开系统设置的默认浏览器页面 | 使用深层链接 URL（见下表） |
-| 5. 状态缓存 | 仅在配置变更或应用重启时重新检测 | 避免触发苹果的频率限制 (Rate Limiting) |
+| 5. 状态缓存 | 仅在以下时机重新检测：① 应用激活时 (`applicationDidBecomeActive`)、② 用户主动触发检测时。LinkFlow **不主动轮询**系统默认浏览器状态，以避免触发苹果的频率限制 |
 
 **系统设置深层链接：**
 
@@ -178,7 +179,7 @@ struct ParsedURL {
 **解析实现要求：**
 - 使用 `URLComponents` 进行解析
 - 对特殊字符（空格、中文、编码后的字符）做容错处理
-- 对解析失败的 URL，直接走 Fallback 逻辑
+- 对解析失败的 URL，**将原始 `absoluteString` 直接传递给 Fallback 浏览器**，不走规则匹配
 
 ---
 
@@ -283,7 +284,7 @@ func openInBrowser(_ url: URL, browser: DetectedBrowser, profile: BrowserProfile
 ```
 
 > [!TIP]
-> **Arc 浏览器的特殊处理**: Arc 内置了 Air Traffic Control 路由逻辑。LinkFlow 只需将 URL 直接传递给 Arc 的 Bundle ID (`company.thebrowser.Browser`)，无需解析其 Profile 或 Space。
+> **Arc 浏览器的特殊处理**: Arc 内置了 Air Traffic Control 路由逻辑（支持 Space 级别的路由管理），LinkFlow 只需将 URL 直接传递给 Arc 的 Bundle ID (`company.thebrowser.Browser`)，无需解析其 Profile。强行解析可能破坏 Arc 自身的路由机制。
 
 ---
 
@@ -397,12 +398,16 @@ struct RuleGroup: Identifiable, Codable {
     var name: String            // 分组名称, e.g. "开发", "社交", "金融"
     var ruleIds: [UUID]         // 组内规则 ID 列表
     var icon: String            // SF Symbol 名称
+
+    /// 维护逻辑：由 `RuleStore` 负责在以下场景中自动同步：
+    /// - 规则被删除时：从所有分组的 `ruleIds` 中移除该 ID
+    /// - 规则在分组间移动时：从原分组移除，添加到目标分组
 }
 
 struct RecentURL: Identifiable, Codable {
     let id: UUID
     let url: String
-    let matchedRuleName: String?      // 命中的规则名称 (nil = Fallback)
+    let matchedRuleName: String      // 命中的规则名称，Fallback 时为 `"__fallback__"`（非 nil）
     let targetBrowserName: String
     let timestamp: Date
 }
@@ -414,9 +419,9 @@ struct RecentURL: Identifiable, Codable {
 |---|---|
 | 存储格式 | JSON (UTF-8) |
 | 存储路径 | `~/Library/Application Support/LinkFlow/rules.json` |
-| 读取方式 | `Memory-Mapped I/O` 或标准 `Data(contentsOf:)` |
+| 读取方式 | `FileHandle` 或标准 `Data(contentsOf:)`（30KB 级 JSON 文件无需 mmap） |
 | 写入策略 | 每次配置变更时原子写入 (`Data.write(to:options:.atomic)`) |
-| 历史记录上限 | `recentURLs` 最多保存 50 条，FIFO 淘汰 |
+| 历史记录上限 | `recentURLs` 默认 50 条，用户可在通用设置中调整（范围 10~200），FIFO 淘汰 |
 
 > [!WARNING]
 > 不使用 Core Data、SQLite 或其他重型数据库。扁平化 JSON 文件足以满足需求，且更符合轻量级定位。
@@ -444,22 +449,24 @@ struct RecentURL: Identifiable, Codable {
 
 #### 设计系统常量
 
+> 设计原则：基准间距单位为 4pt，圆角为 2× 基准，边框为 1/4 基准，其他按倍数递增。
+
 ```swift
 enum DesignTokens {
-    // 间距
-    static let spacingXS: CGFloat = 4
-    static let spacingSM: CGFloat = 8
-    static let spacingMD: CGFloat = 12
-    static let spacingLG: CGFloat = 16
-    static let spacingXL: CGFloat = 24
-    
-    // 圆角
+    // 间距 — 基准 4pt，倍数递增
+    static let spacingXS: CGFloat = 4   // 1× 基准
+    static let spacingSM: CGFloat = 8   // 2× 基准
+    static let spacingMD: CGFloat = 12  // 3× 基准
+    static let spacingLG: CGFloat = 16  // 4× 基准
+    static let spacingXL: CGFloat = 24  // 6× 基准
+
+    // 圆角 — 2× 基准
     static let cornerRadius: CGFloat = 8
     static let cornerRadiusLG: CGFloat = 12
-    
-    // 边框
+
+    // 边框 — 1/4 基准
     static let borderWidth: CGFloat = 1
-    
+
     // 动画
     static let animationDefault: Animation = .spring(duration: 0.3)
 }
@@ -486,7 +493,7 @@ enum DesignTokens {
 ┌──────────────────────────────────┐
 │  LinkFlow                    ●   │  ← 应用名 + 总开关 (Toggle)
 ├──────────────────────────────────┤
-│  [最近拦截]                        │  ← Section 标题
+│  [最近路由]                        │  ← Section 标题（"拦截"为内部术语，对外展示为"路由"）
 │  ┌────────────────────────────┐  │
 │  │ github.com/user/repo      │  │  ← 最近 URL 1 → Chrome (工作)
 │  │ notion.so/workspace       │  │  ← 最近 URL 2 → Arc

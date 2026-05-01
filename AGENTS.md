@@ -122,8 +122,10 @@ LinkFlow/
 
 **关键依赖注意**:
 - Phase 3 中的 `p3-205` (规则编辑器) 的浏览器/Profile Picker **软依赖** Phase 2，未完成时可用 Phase 1 的硬编码白名单数据
-- Phase 3 中的 `p3-208` (通用设置页) 的开机自启 Toggle **软依赖** `p2-005` (SMAppService API)
-- 完整依赖图请参考 `WORK_PLAN.md` §四
+- Phase 3 中的 `p3-208` (通用设置页) 的开机自启 Toggle **软依赖** `p2-005` (SMAppService API)，硬依赖 Phase 1 完成
+- Phase 3 整体 **硬依赖** Phase 1 完成，**可与 Phase 2 并行**
+- Phase 4 整体 **依赖** Phase 2 + Phase 3 完成
+- 完整依赖图请参考 `WORK_PLAN.md` §四 及 `doc/ARCHITECTURE.md` §四
 
 ---
 

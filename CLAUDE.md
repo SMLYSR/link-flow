@@ -103,6 +103,13 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 5. 更新 `feature_list.json` → `passing` + 证据 → 提交（引用功能 ID）
 6. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
 
+## 设计系统
+
+- 所有视觉和 UI 决策均定义在 `doc/DESIGN.md` 中。
+- 实现任何 UI 功能前，必须先阅读 `doc/DESIGN.md`。
+- 不要偏离设计系统中的颜色、字体、间距、圆角、阴影和动效规范。
+- 如需调整，必须经过 `/design-consultation` 流程并更新 `doc/DESIGN.md`。
+
 ## 重要约束
 
 - **非沙盒**: 需要访问 `~/Library/Application Support/` 下其他浏览器 Profile 数据

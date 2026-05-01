@@ -1,9 +1,11 @@
 # LinkFlow — 工作计划
 
-> **基于**: LinkFlow-PRD v1.0 (2026-04-22)
+> **基于**: LinkFlow-PRD v1.1 (2026-05-01) + doc/DESIGN.md v1.0 (2026-05-01)
 > **生成日期**: 2026-04-22
-> **修订日期**: 2026-04-22 (交叉审查修订)
+> **修订日期**: 2026-05-01 (交叉审查修订，DESIGN.md 对齐)
 > **项目**: macOS 系统级 URL 编排器
+>
+> **任务跟踪真实来源**: `feature_list.json`（41 个功能，状态：`passing`/`in_progress`/`not_started`/`blocked`）
 
 ---
 
@@ -54,10 +56,11 @@ LinkFlow/
 │   │   └── Onboarding/
 │   │       └── DefaultBrowserGuide.swift  # 默认浏览器引导
 │   ├── DesignSystem/
-│   │   ├── DesignTokens.swift             # 设计系统常量
-│   │   └── ColorExtensions.swift         # 颜色扩展 (Dark Mode)
+│   │   ├── DesignTokens.swift             # 设计系统常量（间距/圆角/动画常量）
+│   │   ├── ColorExtensions.swift         # 颜色扩展（Light/Dark Mode）
+│   │   └── Typography.swift              # 字体层级（Title/Body/Caption/Mono）
 │   └── Resources/
-│       └── Assets.xcassets                # 图标资源
+│       └── Assets.xcassets                # 图标资源（SF Symbols 渲染）
 ```
 
 ---
@@ -76,8 +79,8 @@ LinkFlow/
 | 1.4 | URL 事件串行队列 | `AppDelegate.swift` | 使用 `DispatchQueue.serial` 或 `AsyncStream` 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序 | 高并发 URL 事件有序处理 |
 | 1.5 | URL 解析 | `ParsedURL` (内嵌) | 使用 `URLComponents` 解析 URL，构造 `ParsedURL` 结构体，含 scheme/host/path/queryItems/fullDomain；对特殊字符（空格、中文、编码后的字符）做容错处理；解析失败直接走 Fallback | 结构化的 URL 数据供匹配使用 |
 | 1.6 | 数据模型定义 | `Models/` 全部 | 实现 `RoutingRule` (含 MatchMode)、`DetectedBrowser`、`BrowserProfile`、`AppConfiguration`、`RecentURL`、`FallbackConfig`、`RuleGroup` | 所有数据模型就绪，支持 Codable |
-| 1.7 | RuleStore 持久化 | `RuleStore.swift` | JSON 文件存储到 `~/Library/Application Support/LinkFlow/rules.json`，原子写入，Memory-Mapped 读取，@Observable (macOS 14+) / Combine (macOS 13) 通知机制；**`recentURLs` 实现 FIFO 淘汰策略，最多保存 50 条** | 规则可存储和加载，变更即时生效 |
-| 1.8 | RouterEngine 匹配 | `RouterEngine.swift` | 按 priority 排序遍历规则，前缀匹配 + 正则匹配（使用 `try Regex(pattern)` 运行时构造，**不使用字面量语法**，预编译缓存），输出 (DetectedBrowser, BrowserProfile?) 或 Fallback | 匹配延迟 < 5ms |
+| 1.7 | RuleStore 持久化 | `RuleStore.swift` | JSON 文件存储到 `~/Library/Application Support/LinkFlow/rules.json`，原子写入，Memory-Mapped 读取，@Observable (macOS 14+) / Combine (macOS 13) 通知机制；**recentURLs 实现 FIFO 淘汰策略，限制可配置（默认 50 条，范围 10-200）**；matchedRuleName="__fallback__" 用于 Fallback 路由记录 | 规则可存储和加载，变更即时生效 |
+| 1.8 | RouterEngine 匹配 | `RouterEngine.swift` | 按 priority 排序遍历规则，前缀匹配 + 正则匹配（使用 `try Regex(pattern)` 运行时构造，**不使用字面量语法**，预编译缓存）；matchedRuleName 记录命中的规则名或 "__fallback__"；匹配延迟 < 5ms | 匹配延迟 < 5ms |
 | 1.9 | URLDispatcher 分发 | `URLDispatcher.swift` | **分发前通过 `FileManager.fileExists(atPath:)` 校验目标浏览器是否存在**，不存在则走 Fallback 并通知用户规则失效；Chromium 系通过 `Process()` + `/usr/bin/open` + `--args --profile-directory=` 参数分发；其他浏览器用 `NSWorkspace.shared.open` | 能打开目标浏览器含 Profile 参数，目标不存在时优雅降级 |
 | 1.10 | Fallback 逻辑 | `RouterEngine` + `URLDispatcher` | 未匹配时走 Fallback，默认 Safari，支持用户配置；**启动时校验 Fallback 浏览器是否仍在系统中，若已卸载自动回退到 Safari，同时 Menu Bar 图标展示异常状态** | 未匹配 URL 有兜底处理，Fallback 不可用时自动降级 |
 | 1.11 | 硬编码浏览器白名单 | `BrowserScanner` 早期版 | MVP 阶段先用 Bundle ID 硬编码白名单 (Chrome/Edge/Brave/Safari/Arc/Firefox) | 无需自动探测即可完成 MVP |
@@ -104,36 +107,45 @@ LinkFlow/
 **目标**: 完整的 Menu Bar + 配置窗口 UI
 
 > **并行说明**: Phase 3 可与 Phase 2 并行开发。但任务 3.2.5 (规则编辑器) 中的浏览器/Profile 选择 Picker **软依赖** Phase 2 的 BrowserScanner 和 ProfileParser。在 Phase 2 未完成时，可先使用 Phase 1 的硬编码白名单数据。
+>
+> **设计系统前置**: 所有 UI 任务依赖 p3-301（DesignTokens），必须在开始任何 View 实现前先完成设计系统常量定义。
+
+#### 3.0 设计系统（前置任务）
+
+| # | 任务 | 文件 | 具体内容 | 产出 |
+|---|---|---|---|---|
+| 3.0.1 | 设计系统常量 | `DesignTokens.swift` | **基于 doc/DESIGN.md §5-§8**：间距基准 4px（space-1:4px ~ space-8:32px）、圆角层级（6/10/14/9999px）、阴影层级（card/popover/modal）、动画常量（80ms~350ms spring curves） | 统一的设计语言基础 |
+| 3.0.2 | 颜色扩展 | `ColorExtensions.swift` | Light Mode（#F7F8F8 bg / #FF6B35 accent / #6366F1 secondary）+ Dark Mode（#0F1117 bg / #FF8F5A accent / #818CF8 secondary）；语义色（success/warning/error）；系统 Accent Color 跟随 | Dark Mode 全适配 |
+| 3.0.3 | 字体层级 | `Typography.swift` | SF Pro 系统字体栈、Title(18px/600) / Body(14px/400) / Caption(12px/400) / Micro(11px/500) / Mono(12px/400) 层级 | 等宽字体用于 URL/正则展示 |
 
 #### 3.1 Menu Bar 模块
 
 | # | 任务 | 文件 | 具体内容 | 产出 |
 |---|---|---|---|---|
 | 3.1.1 | MenuBarExtra 入口 | `LinkFlowApp.swift` | 使用 `@main` + `MenuBarExtra` 注册，macOS 13 兼容 | Menu Bar 常驻图标 |
-| 3.1.2 | MenuBarView Popover | `MenuBarView.swift` + `RecentURLRow.swift` | 顶部应用名 + 总开关 Toggle；最近 5 条拦截记录（缩略 URL + 命中规则/Fallback + 目标浏览器）；点击记录重新打开 URL；"打开配置..." 和 "退出" 按钮 | 完整的 Popover 交互 |
-| 3.1.3 | 图标状态管理 | `MenuBarView` | 活跃(实心+AccentColor) / 暂停(描边灰色) / 异常(小红点: 非默认浏览器或 Fallback 不可用) 三种状态 | 图标随状态变化 |
+| 3.1.2 | MenuBarView Popover | `MenuBarView.swift` + `RecentURLRow.swift` | **基于 DESIGN.md §9.1**：320×~400px 动态高度；顶部应用名 + 全局拦截总开关 Toggle；最近 5 条路由记录（URL 等宽截断 + 命中规则名 + 目标浏览器）；点击记录重新打开 URL；"打开配置..." 和 "退出" 按钮 | 完整的 Popover 交互 |
+| 3.1.3 | 图标状态管理 | `MenuBarView` | 活跃(实心橙色 AccentColor) / 暂停(描边灰色) / 异常(小红点: 非默认浏览器或 Fallback 不可用) 三种状态 | 图标随状态变化 |
+| 3.1.4 | 默认浏览器引导卡片 | `MenuBarView` 内嵌 | **基于 DESIGN.md §9.1.1**：触发条件 `isDefaultBrowser == false` 时显示；橙色渐变背景 (#FFF7ED→#FFFBF5) + 橙色边框 (#FED7AA)；警告图标 + 标题 + 说明文字；"打开系统设置"(主按钮橙色) + "刷新状态"(次要按钮边框) | 新用户引导完成 |
 
 #### 3.2 配置窗口模块
 
 | # | 任务 | 文件 | 具体内容 | 产出 |
 |---|---|---|---|---|
-| 3.2.1 | NavigationSplitView 布局 | `SettingsWindow.swift` | 三栏布局，侧边栏 + 详情区，NavigationSplitView | 完整的分栏式配置界面 |
-| 3.2.2 | 侧边栏 | `SidebarView.swift` | 全部规则 / 自定义分组(可扩展) / 通用设置 / 关于 | 分组导航 |
-| 3.2.3 | 规则卡片 | `RuleCardView.swift` | Notion Block 风格卡片，显示规则名/匹配模式/模式串/目标浏览器，右侧启用 Toggle | 规则卡片渲染 |
-| 3.2.4 | 规则列表 + 拖拽 | `RuleListView.swift` | ForEach 渲染规则卡片，支持拖拽排序调整 priority，Inline Editing 展开 | 拖拽排序优先级 |
-| 3.2.5 | 规则编辑器 | `RuleEditorView.swift` | TextField(名称)、SegmentedPicker(前缀/正则)、TextField(模式串)、Dropdown(浏览器, **软依赖 Phase 2**)、Dropdown(Profile)、Dropdown(分组) | 完整编辑表单 |
+| 3.2.1 | NavigationSplitView 布局 | `SettingsWindow.swift` | **基于 DESIGN.md §9.2**：最小 800×600px，三栏布局 Sidebar(180px fixed) + RuleList(flex:1 min 300px) + Editor(280px fixed)；Notion Block 风格视觉 | 完整的分栏式配置界面 |
+| 3.2.2 | 侧边栏 | `SidebarView.swift` | Logo(橙色方块 + "LinkFlow") + 导航项；激活态：左侧 3px 橙色竖条 + 浅紫背景(#EEF2FF)；分组间 1px 分隔线 + 分组标签 | 分组导航 |
+| 3.2.3 | 规则卡片 | `RuleCardView.swift` | **基于 DESIGN.md §9.2.1**：bg-surface 纯白 + 1px border-subtle + shadow-card + radius-md(10px)；悬停边框变 accent-primary；选中背景 #FFFBF8；Mode Badge（前缀:蓝底 / 正则:黄底）；目标浏览器橙色 Chip；拖拽手柄/编辑/删除操作 | 规则卡片渲染 |
+| 3.2.4 | 规则列表 + 拖拽 | `RuleListView.swift` | ForEach 渲染规则卡片，支持拖拽排序调整 priority，Inline Editing 展开；空状态居中插画 + "添加第一条规则" 引导 | 拖拽排序优先级 |
+| 3.2.5 | 规则编辑器 | `RuleEditorView.swift` | **基于 DESIGN.md §9.2.2**：TextField(名称 max 50字符) + SegmentedPicker(前缀/正则) + TextField等宽(模式串实时校验) + 测试URL输入框(实时显示匹配结果) + Dropdown(浏览器软依赖Phase2) + Dropdown(Profile) + Dropdown(分组)；无效正则红色边框+错误提示；有效正则绿色边框+成功标识 | 完整编辑表单 |
 | 3.2.6 | 正则实时验证 | `RuleEditorView` 内嵌 | 使用 `try Regex(pattern)` 实时校验语法，无效时红色边框 + 错误信息，提供"测试 URL"输入框即时反馈 | 用户配置正则时获得即时反馈 |
 | 3.2.7 | 规则分组管理 (CRUD) | `SidebarView.swift` + `RuleStore.swift` | 支持规则分组的创建、重命名、删除、设置图标 (SF Symbol)；规则可在分组间移动 | 完整的分组管理功能 |
-| 3.2.8 | 通用设置页 | `GeneralSettingsView.swift` | 默认浏览器状态 + 引导按钮 / Fallback 浏览器 Picker / Fallback Profile Picker / 全局开关 Toggle / 开机自启 Toggle (**调用 Phase 2.5 的 SMAppService API**) / 历史记录上限 Stepper | 完整设置页 |
+| 3.2.8 | 通用设置页 | `GeneralSettingsView.swift` | **基于 DESIGN.md §3-§4**：默认浏览器状态 + 引导按钮 / Fallback 浏览器 Picker / Fallback Profile Picker / 全局开关 Toggle / 开机自启 Toggle（调用 Phase 2.5 的 SMAppService API）/ 历史记录上限 Stepper(10-200 可配置) | 完整设置页 |
 | 3.2.9 | 关于页 | `AboutView.swift` | 应用名、版本号、图标、简介 | 关于信息展示 |
 
-#### 3.3 引导与设计系统
+#### 3.3 视觉一致性
 
 | # | 任务 | 文件 | 具体内容 | 产出 |
 |---|---|---|---|---|
-| 3.3.1 | 设计系统常量 | `DesignTokens.swift` + `ColorExtensions.swift` | 间距(spacingXS~XL)、圆角(cornerRadius/cornerRadiusLG)、边框宽度、动画常量；系统 Accent Color 跟随；Dark Mode 全适配 | 统一的设计语言 |
-| 3.3.2 | 默认浏览器引导 | `DefaultBrowserGuide.swift` | 启动检测非默认状态 → 显示引导卡片 → NSAlert 预确认 → 跳转系统设置 deep link (`x-apple.systempreferences:com.apple.Desktop-Settings.extension`) | 新用户引导流程 |
-| 3.3.3 | Notion 风格视觉 | 各 View | 极细 1px 边框、内阴影、内凹纸张感、SF Symbols 单线描边 | 与 PRD 风格一致 |
+| 3.3.1 | Notion 风格视觉统一 | 各 View | **基于 DESIGN.md §9-§10**：极细 1px 边框、内阴影、内凹纸张感、SF Symbols 单线描边(.symbolRenderingMode(.monochrome))、80ms ease-out hover 过渡、Focus 环替代 outline | 与 PRD 风格一致 |
 
 ---
 
@@ -164,25 +176,32 @@ Phase 1 (P0) — 内核 MVP
 ├── 1.3  LinkFlowApp 入口 + AppDelegate URL 拦截 ──→ 1.4  URL 事件串行队列
 │                                                         ↓
 │                                                    1.5  URL 解析
-├── 1.6  数据模型定义 ──→ 1.7 RuleStore (含 FIFO) ──→ 1.8 RouterEngine ──→ 1.9 URLDispatcher
+├── 1.6  数据模型定义 ──→ 1.7 RuleStore (含 FIFO 可配置) ──→ 1.8 RouterEngine ──→ 1.9 URLDispatcher
 ├── 1.11 硬编码白名单 ──→ 1.10 Fallback 逻辑 (含可用性校验)
 └── 1.12 错误处理与边界条件 (贯穿以上所有任务)
                                                        ↓
-Phase 2 (P1) — 浏览器发现                             完成 Phase 1 后
+Phase 2 (P1) — 浏览器发现                  完成 Phase 1 后
 ├── 2.1 浏览器扫描 (替代 1.11)
 ├── 2.2 Profile 解析 (含容错)
 ├── 2.3 Arc 特殊处理
 ├── 2.4 浏览器状态监听 (含 applicationDidBecomeActive 检测)
 └── 2.5 Login Item 注册 (开机自启)
-         ↓
-Phase 3 (P1) — UI 构建                  完成 Phase 1 后可与 Phase 2 并行
+                                                       ↓
+Phase 3 (P1) — UI 构建             完成 Phase 1 后可与 Phase 2 并行
+│
+├── 3.0.x 设计系统（前置，所有 UI 任务依赖此基础）
+│   ├── 3.0.1 DesignTokens（间距/圆角/阴影/动画常量）
+│   ├── 3.0.2 ColorExtensions（Light/Dark Mode 语义色）
+│   └── 3.0.3 Typography（字体层级 + 等宽字体）
+│
 ├── 3.1.x MenuBarExtra ──→ Popover ──→ 图标状态
+│         └── 3.1.4 默认浏览器引导卡片
 ├── 3.2.x 配置窗口布局 ──→ 侧边栏 ──→ 规则卡片/列表/编辑器
 │         ├── 3.2.5 规则编辑器 ← 软依赖 Phase 2 (浏览器/Profile Picker)
 │         └── 3.2.7 规则分组 CRUD
 ├── 3.2.8 通用设置页 ← 软依赖 Phase 2.5 (开机自启 API)
 ├── 3.2.9 关于页
-└── 3.3.x 设计系统 ──→ 引导流程 ──→ Notion 视觉
+└── 3.3.x Notion 风格视觉统一
          ↓
 Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 ├── 4.1-4.3 性能优化
@@ -218,27 +237,48 @@ Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 
 ## 七、验收标准检查清单
 
-基于 PRD Section 8:
+基于 PRD v1.1 + doc/DESIGN.md:
+
+### 功能性验收
 
 - [ ] LinkFlow 可在 macOS 系统设置中被选为默认浏览器
 - [ ] 外部应用 (邮件/Slack/微信) 中点击链接可被 LinkFlow 正确拦截
 - [ ] 前缀匹配和正则匹配均可正确路由 URL
+- [ ] 正则匹配命中的规则名记录在 matchedRuleName，Fallback 路由记录为 "__fallback__"
 - [ ] 自动探测系统中所有已安装的浏览器 (排除非浏览器应用)
 - [ ] 正确解析 Chrome/Edge/Brave 的多 Profile 并支持指定 Profile 打开
-- [ ] Arc 浏览器可正常接收转发的 URL
+- [ ] Arc 浏览器可正常接收转发的 URL（通过 Bundle ID 直接转发，不解析 Profile）
 - [ ] Fallback 逻辑在无规则匹配时正确执行
-- [ ] Fallback 浏览器被卸载时自动回退到 Safari
-- [ ] 目标浏览器被卸载时走 Fallback 并通知用户
-- [ ] 连续快速 URL 点击通过串行队列保证顺序分发
-- [ ] Menu Bar Popover 显示最近拦截历史并支持重新打开
+- [ ] Fallback 浏览器被卸载时自动回退到 Safari，同时 Menu Bar 图标展示异常状态
+- [ ] 目标浏览器被卸载时走 Fallback 并通知用户规则失效
+- [ ] 连续快速 URL 点击通过串行队列保证顺序分发，无丢失
+- [ ] Menu Bar Popover 显示最近路由记录并支持重新打开
 - [ ] 配置窗口支持规则的增删改查、拖拽排序和 Inline Editing
 - [ ] 规则分组支持创建、重命名、删除
 - [ ] 规则编辑中正则表达式实时校验并提供测试功能
 - [ ] 配置修改即时生效，无需重启应用
 - [ ] 开机自启功能可用 (SMAppService)
-- [ ] Dark Mode 全面适配
+- [ ] 最近路由历史上限可配置（范围 10-200，默认 50）
+
+### UI/UX 验收（基于 DESIGN.md）
+
+- [ ] MenuBar Popover 尺寸 320×~400px（最小 360px 高度），动态高度
+- [ ] Popover 显示默认浏览器引导卡片（非默认时，橙色渐变背景 + 边框）
+- [ ] 图标三态：活跃(实心橙色) / 暂停(描边灰色) / 异常(小红点)
+- [ ] Settings 窗口最小 800×600px，三栏布局 Sidebar(180px) + RuleList(flex) + Editor(280px)
+- [ ] 规则卡片 Notion Block 风格：bg-surface + 1px border + shadow-card + radius-md
+- [ ] 规则卡片悬停边框变为 accent-primary，选中背景 #FFFBF8
+- [ ] Mode Badge：前缀(蓝底 #EEF2FF + #6366F1) / 正则(黄底 #FEF3C7 + #D97706)
+- [ ] 目标浏览器 Chip：橙色背景 #FFF4ED + #FF6B35
+- [ ] 所有 View 支持 Dark Mode，动画 80ms~350ms spring curves
+- [ ] SF Symbols 使用 .symbolRenderingMode(.monochrome)
+
+### 非功能性验收
+
 - [ ] Idle CPU 占用 0%，内存 ≤ 30MB
+- [ ] 冷启动 ≤ 50ms
 - [ ] 连续快速 100 次 URL 分发无丢失
+- [ ] 匹配延迟 < 5ms
 
 ---
 
@@ -248,7 +288,15 @@ Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 |---|---|---|
 | Phase 1 | 约 10 个核心文件 | URL 拦截机制 + 路由匹配算法 + 错误处理 |
 | Phase 2 | 约 4 个文件 | Launch Services API + JSON 解析 + SMAppService |
-| Phase 3 | 约 13 个视图文件 | SwiftUI NavigationSplitView + 拖拽 + 分组 CRUD |
+| Phase 3 | 约 16 个视图文件 | 设计系统(3) + MenuBar(4) + Settings(9) |
 | Phase 4 | 测试 + 打包脚本 | 性能调优 + 公证流程 |
 
 **建议实施顺序**: Phase 1 完整完成后 → Phase 2 + Phase 3 可并行开发（注意软依赖） → Phase 4 收尾
+
+**设计系统文件清单**（基于 doc/DESIGN.md）:
+```
+DesignSystem/
+├── DesignTokens.swift    # 间距/圆角/阴影/动画常量
+├── ColorExtensions.swift # Light/Dark Mode 语义色
+└── Typography.swift      # 字体层级 + 等宽字体
+```
