@@ -103,6 +103,7 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 5. 阅读`feature_index.md`查看阶段任务完成情况并访问具体任务目录`feature_list_phase*.json`查看任务详情
 6. 更新 `feature_list_phase*.json` → `passing` + 证据 → 提交（引用功能 ID）
 7. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
+8. 在人工回归测试阶段，当人工报告问题后先根据描述定位bug，若bug成立则在`doc/report/`下创建bug报告，其中应包含现象描述、复现路径、影响范围、定位结果、证据、修改方案提供人工review，人工同意后在对应的`feature_list_phase*.json`中创建行的任务并标记为`not_started`等待修复。
 
 ## 设计系统
 

@@ -1,0 +1,175 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_5",
+  "phase_name": "人工回归测试",
+  "priority": "P1",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 5 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_human_sign_off": true,
+    "manual_only": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "special_notes": {
+    "manual_phase": "此阶段为纯人工执行，不可自动化替代。",
+    "human_sign_off_required": "只有当人工确认所有 P0/P1 检查项通过后，将阶段状态改为 passing，方可进入 Phase 6。",
+    "bug_tracking": "发现问题后手动录入 Bug，修复后重新验证。"
+  },
+  "features": [
+    {
+      "id": "p5-001",
+      "priority": 44,
+      "area": "manual-testing",
+      "title": "核心链路冒烟测试",
+      "user_visible_behavior": "人工执行 SMK-01~SMK-05：首次启动引导 / 设为默认浏览器 / 前缀规则分发 / 正则规则分发 / Fallback 分发。",
+      "status": "not_started",
+      "test_cases": [
+        "SMK-01: 首次启动引导 — 全新安装，非默认浏览器时显示引导卡片",
+        "SMK-02: 设为默认浏览器 — 点击引导卡片，确认 NSAlert，在系统设置中确认",
+        "SMK-03: 前缀规则分发 — 配置前缀规则，点击匹配 URL，验证分发到正确浏览器",
+        "SMK-04: 正则规则分发 — 配置正则规则，点击匹配 URL，验证分发到正确浏览器",
+        "SMK-05: Fallback 分发 — 无匹配规则时，验证 Fallback 浏览器正确打开"
+      ],
+      "dependencies": ["Phase 4 完成"],
+      "verification": [
+        "SMK-01~SMK-05 全部通过",
+        "所有 P0 级用例通过"
+      ],
+      "evidence": [],
+      "notes": "P0 级用例，必须全部通过才算完成。"
+    },
+    {
+      "id": "p5-002",
+      "priority": 45,
+      "area": "manual-testing",
+      "title": "配置管理功能测试",
+      "user_visible_behavior": "人工验证规则 CRUD、拖拽排序、Inline Editing、分组管理功能正常。",
+      "status": "not_started",
+      "test_cases": [
+        "添加新规则并保存",
+        "编辑已有规则",
+        "删除规则",
+        "拖拽排序改变优先级",
+        "Inline Editing 原地展开编辑",
+        "规则分组创建、重命名、删除",
+        "规则在分组间移动"
+      ],
+      "dependencies": ["Phase 4 完成"],
+      "verification": [
+        "所有配置管理操作正常",
+        "配置修改即时生效"
+      ],
+      "evidence": [],
+      "notes": "参考 PRD §3.3 和 WORK_PLAN.md §7 验收标准。"
+    },
+    {
+      "id": "p5-003",
+      "priority": 46,
+      "area": "manual-testing",
+      "title": "Menu Bar 功能测试",
+      "user_visible_behavior": "人工验证 Popover 显示、图标三态、引导卡片、全局开关功能正常。",
+      "status": "not_started",
+      "test_cases": [
+        "点击 Menu Bar 图标显示 Popover",
+        "Popover 显示最近 5 条路由记录",
+        "点击路由记录重新打开 URL",
+        "全局开关 Toggle 开启/关闭拦截",
+        "图标三态切换正确（活跃/暂停/异常）",
+        "非默认浏览器时显示引导卡片"
+      ],
+      "dependencies": ["Phase 4 完成"],
+      "verification": [
+        "Menu Bar 交互正常",
+        "图标状态正确",
+        "引导卡片显示正确"
+      ],
+      "evidence": [],
+      "notes": "参考 PRD §3.2 和 DESIGN.md §9.1。"
+    },
+    {
+      "id": "p5-004",
+      "priority": 47,
+      "area": "manual-testing",
+      "title": "边界场景测试",
+      "user_visible_behavior": "人工触发边界场景：浏览器卸载降级、快速连续点击、非默认浏览器场景。",
+      "status": "not_started",
+      "test_cases": [
+        "目标浏览器已卸载时走 Fallback 并收到通知",
+        "连续快速点击 10 个不同 URL，全部正确分发",
+        "非默认浏览器状态下 MenuBar 显示异常图标",
+        "Fallback 浏览器不可用时硬回退 Safari"
+      ],
+      "dependencies": ["Phase 4 完成"],
+      "verification": [
+        "防御逻辑正常",
+        "无事件丢失",
+        "通知正确显示"
+      ],
+      "evidence": [],
+      "notes": "参考 PRD §5.1 错误场景处理表。"
+    },
+    {
+      "id": "p5-005",
+      "priority": 48,
+      "area": "manual-testing",
+      "title": "UI/UX 验收",
+      "user_visible_behavior": "人工对照 DESIGN.md 验收设计规范：Popover 尺寸、三栏布局、规则卡片视觉、Dark Mode 等。",
+      "status": "not_started",
+      "test_cases": [
+        "Popover 尺寸 320×~400px",
+        "Settings 窗口三栏布局 Sidebar(180px) + RuleList(flex) + Editor(280px)",
+        "规则卡片 Notion Block 风格",
+        "Mode Badge 样式正确（前缀蓝/正则黄）",
+        "Dark Mode 全适配",
+        "SF Symbols .monochrome 渲染"
+      ],
+      "dependencies": ["Phase 4 完成"],
+      "verification": [
+        "视觉符合 DESIGN.md 规格",
+        "Dark Mode 适配正确"
+      ],
+      "evidence": [],
+      "notes": "参考 DESIGN.md §9-§10 UI/UX 验收清单。"
+    },
+    {
+      "id": "p5-006",
+      "priority": 49,
+      "area": "manual-testing",
+      "title": "Bug 录入与修复",
+      "user_visible_behavior": "发现问题后手动录入 Bug，修复后重新验证。",
+      "status": "not_started",
+      "test_cases": [],
+      "dependencies": ["Phase 5 完成"],
+      "verification": [
+        "无阻塞性 Bug",
+        "所有 P0/P1 Bug 已修复或已记录"
+      ],
+      "evidence": [],
+      "notes": "此任务贯穿整个 Phase 5。发现 Bug 后先记录，修复后重新测试验证。"
+    },
+    {
+      "id": "p5-007",
+      "priority": 50,
+      "area": "manual-testing",
+      "title": "人工签署",
+      "user_visible_behavior": "确认所有 P0/P1 检查项通过，手动将阶段状态改为 passing。",
+      "status": "not_started",
+      "test_cases": [],
+      "dependencies": ["p5-001 ~ p5-006 完成"],
+      "verification": [
+        "所有 P0 级用例通过",
+        "所有 P1 级用例通过或已记录",
+        "人工签署完成"
+      ],
+      "evidence": [],
+      "notes": "**重要**: 只有人工确认所有检查项通过后，才能将阶段状态改为 passing。此步骤是进入 Phase 6 的唯一条件。"
+    }
+  ]
+}

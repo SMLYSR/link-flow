@@ -1,0 +1,36 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_6",
+  "phase_name": "打包分发",
+  "priority": "P2",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 6 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "features": [
+    {
+      "id": "p6-001",
+      "priority": 51,
+      "area": "distribution",
+      "title": "DMG 打包",
+      "user_visible_behavior": "使用 hdiutil 创建 DMG 安装包，拖拽 .app 到 /Applications 后可正常启动运行。",
+      "status": "not_started",
+      "dependencies": ["Phase 5 完成并人工签署"],
+      "verification": [
+        "hdiutil 打包生成 .dmg 文件",
+        "挂载 DMG 后拖拽安装，应用可正常启动"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 5 完成并人工签署。使用本地 Development 签名，无需公证或付费开发者账号。参考 CLAUDE.md 打包命令。"
+    }
+  ]
+}
