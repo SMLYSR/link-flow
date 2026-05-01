@@ -100,8 +100,9 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 2. 开工前：阅读 `AGENTS.md` → `doc/ARCHITECTURE.md` → `doc/PRODUCT.md` → `bash init.sh`
 3. 仅实现该功能，不触碰无关代码
 4. 验证：`swiftlint lint --strict` + 构建 + 测试
-5. 更新 `feature_list.json` → `passing` + 证据 → 提交（引用功能 ID）
-6. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
+5. 阅读`feature_index.md`查看阶段任务完成情况并访问具体任务目录`feature_list_phase*.json`查看任务详情
+6. 更新 `feature_list_phase*.json` → `passing` + 证据 → 提交（引用功能 ID）
+7. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
 
 ## 设计系统
 

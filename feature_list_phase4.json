@@ -125,7 +125,7 @@
       "priority": 42,
       "area": "distribution",
       "title": "本地构建与 Release Archive",
-      "user_visible_behavior": "通过 xcodebuild archive 生成 Release 产物(.app)，确保本地可双击启动运行，无需 Apple Developer 账号。",
+      "user_visible_behavior": "通过 xcodebuild archive 生成 Release 产物(.app)，使用本地 Development 签名（无需 Apple Developer 账号），确保本地可双击启动运行。",
       "status": "not_started",
       "dependencies": ["p4-007"],
       "verification": [
@@ -133,7 +133,7 @@
         "导出的 .app 可在本地双击启动并正常运行"
       ],
       "evidence": [],
-      "notes": "依赖: p4-007。仅本地构建，不涉及公证和签名分发。后续 p4-009 DMG 打包基于此 Archive。"
+      "notes": "依赖: p4-007。仅本地开发签名，不涉及公证和付费开发者账号。后续 DMG 打包基于此 Archive。"
     },
     {
       "id": "p4-009",

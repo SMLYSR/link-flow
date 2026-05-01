@@ -162,7 +162,7 @@ LinkFlow/
 | 4.5 | 特殊 URL 测试 | 空格、中文、编码字符、超长路径的 URL | 解析和分发均正确 |
 | 4.6 | 快速点击压力测试 | 连续 100 次 URL 分发（验证 Phase 1.4 串行队列的正确性） | 无丢失、无卡顿 |
 | 4.7 | 双架构测试 | Apple Silicon (M1-M4) + Intel Mac | 两平台验证 |
-| 4.8 | Notarization 公证 | 创建公证脚本，提交 Apple 公证服务（需 Hardened Runtime） | 应用可分发安装 |
+| 4.8 | Notarization 公证 | ~~创建公证脚本，提交 Apple 公证服务（需 Hardened Runtime）~~ 本地 Development 签名 + Hardened Runtime | ~~应用可分发安装~~ 本地可运行 |
 | 4.9 | DMG 打包 | 创建 DMG 安装包 | 可分发的最终产物 |
 
 ---
@@ -205,7 +205,7 @@ Phase 3 (P1) — UI 构建             完成 Phase 1 后可与 Phase 2 并行
          ↓
 Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 ├── 4.1-4.3 性能优化
-└── 4.4-4.9 测试 + 公证 + 打包分发
+└── 4.4-4.9 测试 + 本地签名打包
 ```
 
 ---

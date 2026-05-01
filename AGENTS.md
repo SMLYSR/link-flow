@@ -19,17 +19,17 @@ LinkFlow 是一个极轻量级的 macOS 系统级 URL 编排器。它伪装为�
 2. **阅读 `doc/ARCHITECTURE.md`** — 理解项目的架构设计、分包规则、技术选型约束。
 3. **阅读 `doc/PRODUCT.md`** — 理解产品需求、功能规格、UI/UX 设计规范。
 4. **运行 `bash init.sh`** — 验证项目是否能干净构建。如果失败，请在继续之前修复构建错误，不要在坏的起点上继续叠新功能。
-5. **阅读 `feature_list.json`** — 查看所有功能的当前状态，确认下一个要实现的功能。
+5. **阅读 `feature_index.md`** — 查看所有阶段与功能索引,访问具体任务目录`feature_list_phase*.json`查看任务详情,确认下一个要实现的功能。
 6. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
 
 ## 核心铁律
 
 在实现功能时，必须遵循以下工作流程：
 
-1. 从 `feature_list.json` 中选择一个状态为 `"not_started"` 的功能。
+1. 从 `feature_list_phase*.json` 中选择一个状态为 `"not_started"` 的功能。
 2. **仅实现该功能**。不要触碰与所选功能无关的代码。
 3. 通过运行 `swiftlint lint --strict` 并测试行为来验证功能是否正常工作。
-4. 更新 `feature_list.json` — 将功能状态设置为 `"passing"` 并添加证据。
+4. 更新 `feature_list_phase*.json` — 将功能状态设置为 `"passing"` 并添加证据。
 5. 提交更改，并附上引用功能 ID 的消息。
 6. **只有在此之后** 才能转到下一个功能。
 
@@ -43,7 +43,8 @@ LinkFlow 是一个极轻量级的 macOS 系统级 URL 编排器。它伪装为�
 LinkFlow/
 ├── AGENTS.md                 -- 本文件，AI 代理的开发规约与约束
 ├── WORK_PLAN.md              -- 分阶段任务拆解与依赖关系图
-├── feature_list.json         -- 功能进度跟踪（真实来源）
+├── feature_index.json         -- 任务阶段索引
+├── feature_list_phase*.json   -- 阶段任务详情
 ├── session-handoff.md        -- 会话交接记录
 ├── clean-state-checklist.md  -- 完成前检查清单
 ├── init.sh                   -- 项目初始化与构建验证脚本
@@ -161,16 +162,16 @@ LinkFlow/
 
 1. Xcode 编译无错误 (`xcodebuild clean build`)
 2. 应用程序打包并启动正常
-3. 功能在 `feature_list.json` 中以状态 `"passing"` 和证据出现
+3. 功能在 `feature_list_phase*.json` 中以状态 `"passing"` 和证据出现
 4. 代码遵循上述定义的分层与边界（模块依赖方向正确）
 5. 正常操作期间控制台或日志中不能出现错误
 6. 要求的验证真的都跑过（单元测试通过）
-7. 证据记录在 `feature_list.json`
+7. 证据记录在 `feature_list_phase*.json`
 
 
 ## 使用功能列表
 
-`feature_list.json` 文件是项目进展的**真实来源**：
+`feature_list_phase*.json` 文件是项目进展的**真实来源**：
 
 - 每个功能都有一个 status：`"passing"`、`"blocked"`、`"in_progress"`、`"not_started"`
 - 实现功能时，将其状态更新为 `"passing"` 并附上证据
