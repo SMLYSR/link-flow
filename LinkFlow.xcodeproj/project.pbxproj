@@ -1,0 +1,494 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		20AE7352C30AEE71045943F9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA5D9ACA94196DCE5549F4D /* AppDelegate.swift */; };
+		9DB0F816B986452FC9C21849 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21ABB01C58DD8BBDC990FF67 /* main.swift */; };
+		C54F2C4F54E5552245947EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 467493A0E2C5E2553D13B4E8 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6415219F86ABBDA6F4C84D8B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 071A23027F10D2FB04161372 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 794FBB7A9578C93A5503B36A;
+			remoteInfo = LinkFlow;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		21ABB01C58DD8BBDC990FF67 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		2CA5D9ACA94196DCE5549F4D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		30143A978305B4A00D478CC6 /* LinkFlowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LinkFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		467493A0E2C5E2553D13B4E8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4CD477D1EE1562C443F85DAB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		85531928020D0664B0A6E2CE /* LinkFlow.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LinkFlow.entitlements; sourceTree = "<group>"; };
+		ACD3140C9E0D6A2A6B251A42 /* LinkFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LinkFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		017720B07443F96EDD52A8AE /* LinkFlow */ = {
+			isa = PBXGroup;
+			children = (
+				4F006AA15615024DF6D50B97 /* App */,
+				58D716D0AB6B42277BE9316F /* Core */,
+				8F9D16A3ACBFF047467E9F5E /* DesignSystem */,
+				F98898A4B068A15A529FBAB0 /* Models */,
+				56E9D63C27451D2789CC7ACF /* Resources */,
+				CF14571BC30A846F950CF5A0 /* Storage */,
+				57DE42C3C5EF2A3441A90EA3 /* Views */,
+			);
+			path = LinkFlow;
+			sourceTree = "<group>";
+		};
+		0F1EBFF971EE61EF32F238F8 = {
+			isa = PBXGroup;
+			children = (
+				017720B07443F96EDD52A8AE /* LinkFlow */,
+				C7DBE7FDA3E86ADF2F7D8541 /* LinkFlowTests */,
+				3B243697480E01C0527C7BE9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3B243697480E01C0527C7BE9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				ACD3140C9E0D6A2A6B251A42 /* LinkFlow.app */,
+				30143A978305B4A00D478CC6 /* LinkFlowTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4F006AA15615024DF6D50B97 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2CA5D9ACA94196DCE5549F4D /* AppDelegate.swift */,
+				4CD477D1EE1562C443F85DAB /* Info.plist */,
+				85531928020D0664B0A6E2CE /* LinkFlow.entitlements */,
+				21ABB01C58DD8BBDC990FF67 /* main.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		56E9D63C27451D2789CC7ACF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				467493A0E2C5E2553D13B4E8 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		57DE42C3C5EF2A3441A90EA3 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				66FBE2111562BB8508ED131C /* MenuBar */,
+				8D09B99219FA0BF8ECFE5ADF /* Onboarding */,
+				6A3833CDC20DAC88D1C9457A /* Settings */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		58D716D0AB6B42277BE9316F /* Core */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		66FBE2111562BB8508ED131C /* MenuBar */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		6A3833CDC20DAC88D1C9457A /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		8D09B99219FA0BF8ECFE5ADF /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		8F9D16A3ACBFF047467E9F5E /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		C7DBE7FDA3E86ADF2F7D8541 /* LinkFlowTests */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = LinkFlowTests;
+			sourceTree = "<group>";
+		};
+		CF14571BC30A846F950CF5A0 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		F98898A4B068A15A529FBAB0 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		794FBB7A9578C93A5503B36A /* LinkFlow */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3727AEB6E0C5ABCCA00326A3 /* Build configuration list for PBXNativeTarget "LinkFlow" */;
+			buildPhases = (
+				299FD89EB4AC21D2B18379A3 /* Sources */,
+				79A1165B500D35A6D6E7D1E8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LinkFlow;
+			packageProductDependencies = (
+			);
+			productName = LinkFlow;
+			productReference = ACD3140C9E0D6A2A6B251A42 /* LinkFlow.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C23BD03785414585AF1C0486 /* LinkFlowTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6DE174839F436F6313185998 /* Build configuration list for PBXNativeTarget "LinkFlowTests" */;
+			buildPhases = (
+				5838622A1C6315B67352FFAC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2BC52CF468B00A8F13BBAD56 /* PBXTargetDependency */,
+			);
+			name = LinkFlowTests;
+			packageProductDependencies = (
+			);
+			productName = LinkFlowTests;
+			productReference = 30143A978305B4A00D478CC6 /* LinkFlowTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		071A23027F10D2FB04161372 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					794FBB7A9578C93A5503B36A = {
+						ProvisioningStyle = Automatic;
+					};
+					C23BD03785414585AF1C0486 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 729BC4E6B88DEDBDB3992F52 /* Build configuration list for PBXProject "LinkFlow" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0F1EBFF971EE61EF32F238F8;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3B243697480E01C0527C7BE9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				794FBB7A9578C93A5503B36A /* LinkFlow */,
+				C23BD03785414585AF1C0486 /* LinkFlowTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		79A1165B500D35A6D6E7D1E8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C54F2C4F54E5552245947EDC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		299FD89EB4AC21D2B18379A3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				20AE7352C30AEE71045943F9 /* AppDelegate.swift in Sources */,
+				9DB0F816B986452FC9C21849 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5838622A1C6315B67352FFAC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2BC52CF468B00A8F13BBAD56 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 794FBB7A9578C93A5503B36A /* LinkFlow */;
+			targetProxy = 6415219F86ABBDA6F4C84D8B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		100BA716EA3C8771DEB0963D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		1292ABB9FA8C0EF625094CD3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		6DA1C12EA0494D908583330B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.linkflow.app.tests;
+				PRODUCT_NAME = LinkFlowTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LinkFlow.app/Contents/MacOS/LinkFlow";
+			};
+			name = Release;
+		};
+		90C8561C1D129150C16D8F17 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LinkFlow/App/LinkFlow.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = LinkFlow/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.linkflow.app;
+				PRODUCT_NAME = LinkFlow;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		B99BEA654E367FD42DC9D668 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LinkFlow/App/LinkFlow.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = LinkFlow/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.linkflow.app;
+				PRODUCT_NAME = LinkFlow;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		F8979FC5AB3D8FEEE680751B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.linkflow.app.tests;
+				PRODUCT_NAME = LinkFlowTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LinkFlow.app/Contents/MacOS/LinkFlow";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3727AEB6E0C5ABCCA00326A3 /* Build configuration list for PBXNativeTarget "LinkFlow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B99BEA654E367FD42DC9D668 /* Debug */,
+				90C8561C1D129150C16D8F17 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6DE174839F436F6313185998 /* Build configuration list for PBXNativeTarget "LinkFlowTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F8979FC5AB3D8FEEE680751B /* Debug */,
+				6DA1C12EA0494D908583330B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		729BC4E6B88DEDBDB3992F52 /* Build configuration list for PBXProject "LinkFlow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1292ABB9FA8C0EF625094CD3 /* Debug */,
+				100BA716EA3C8771DEB0963D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 071A23027F10D2FB04161372 /* Project object */;
+}

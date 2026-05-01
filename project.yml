@@ -1,0 +1,55 @@
+name: LinkFlow
+options:
+  bundleIdPrefix: com.linkflow
+  deploymentTarget:
+    macOS: "13.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    COMBINE_HIDPI_IMAGES: YES
+
+targets:
+  LinkFlow:
+    type: application
+    platform: macOS
+    sources:
+      - path: LinkFlow
+        excludes:
+          - "**/.DS_Store"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.linkflow.app
+        PRODUCT_NAME: LinkFlow
+        INFOPLIST_FILE: LinkFlow/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: LinkFlow/App/LinkFlow.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+        ENABLE_PREVIEWS: YES
+    entitlements:
+      path: LinkFlow/App/LinkFlow.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+
+  LinkFlowTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: LinkFlowTests
+        excludes:
+          - "**/.DS_Store"
+    dependencies:
+      - target: LinkFlow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.linkflow.app.tests
+        PRODUCT_NAME: LinkFlowTests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LinkFlow.app/Contents/MacOS/LinkFlow"
+        BUNDLE_LOADER: "$(TEST_HOST)"
