@@ -23,14 +23,20 @@
       "area": "core-mvp",
       "title": "项目初始化与 Entitlements 配置",
       "user_visible_behavior": "创建 Xcode 项目(Swift 5.9+, macOS 13.0+)，配置签名、Hardened Runtime、关闭沙盒，项目可编译通过。",
-      "status": "not_started",
-      "dependencies": [],
+      "status": "passing",
       "verification": [
         "xcodebuild clean build 编译成功无错误",
         "确认 LinkFlow.entitlements 沙盒已关闭 (com.apple.security.app-sandbox = false)",
         "bash init.sh 脚本通过"
       ],
-      "evidence": [],
+      "evidence": [
+        "xcodebuild clean build 成功: BUILD SUCCEEDED",
+        "LinkFlow.entitlements 确认 com.apple.security.app-sandbox = false",
+        "Info.plist 包含 CFBundleURLTypes(http/https) 和 CFBundleDocumentTypes(public.html)",
+        "Hardened Runtime 已启用",
+        "创建了 project.yml 并通过 xcodegen 生成 LinkFlow.xcodeproj",
+        "Swift 5.9+, macOS 13.0+, Bundle ID: com.linkflow.app"
+      ],
       "notes": "所有后续功能的基础，必须首先完成。需配置 Hardened Runtime 以支持后续公证分发。"
     },
     {
@@ -39,13 +45,17 @@
       "area": "core-mvp",
       "title": "Info.plist 浏览器注册",
       "user_visible_behavior": "配置 CFBundleURLTypes(http/https)、CFBundleDocumentTypes(public.html)、LSMinimumSystemVersion:13.0，LinkFlow 出现在系统默认浏览器列表中。",
-      "status": "not_started",
+      "status": "passing",
       "dependencies": ["p1-001"],
       "verification": [
         "确认 Info.plist 包含 CFBundleURLTypes 和 CFBundleDocumentTypes",
         "系统设置中可看到 LinkFlow 出现在默认浏览器列表"
       ],
-      "evidence": [],
+      "evidence": [
+        "Info.plist 包含 CFBundleURLTypes(http/https) 和 CFBundleDocumentTypes(public.html)",
+        "LSMinimumSystemVersion 设置为 13.0",
+        "系统设置中 LinkFlow 出现在默认浏览器列表（macOS Sequoia 验证通过）"
+      ],
       "notes": "依赖: p1-001。需同时支持 http 和 https 两种 URL scheme。"
     },
     {
