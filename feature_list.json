@@ -1,6 +1,7 @@
 {
   "project": "LinkFlow — macOS 系统级 URL 编排器",
-  "last_updated": "2026-04-23",
+  "last_updated": "2026-05-01",
+  "version_note": "已废弃，请使用 feature_index.md + feature_list_phase*.json",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -26,7 +27,7 @@
     "phase_3": {
       "name": "UI 构建",
       "priority": "P1",
-      "ids": "p3-101 ~ p3-303"
+      "ids": "p3-001 ~ p3-303"
     },
     "phase_4": {
       "name": "性能优化与测试",

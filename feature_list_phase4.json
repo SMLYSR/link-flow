@@ -1,0 +1,154 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_4",
+  "phase_name": "性能优化与测试",
+  "priority": "P2",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 4 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "features": [
+    {
+      "id": "p4-001",
+      "priority": 35,
+      "area": "performance",
+      "title": "UI 懒加载",
+      "user_visible_behavior": "配置窗口仅在打开时实例化，关闭时释放资源，降低内存占用。",
+      "status": "not_started",
+      "dependencies": ["Phase 2 + 3 完成"],
+      "verification": [
+        "配置窗口关闭后资源被释放",
+        "Instruments 验证无内存泄漏"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 2 + 3 完成。配置窗口按需加载，是 p4-002 和 p4-003 的前置条件。"
+    },
+    {
+      "id": "p4-002",
+      "priority": 36,
+      "area": "performance",
+      "title": "内存占用优化",
+      "user_visible_behavior": "Instruments Allocations 验证 Idle 内存 ≤ 30MB。",
+      "status": "not_started",
+      "dependencies": ["p4-001"],
+      "verification": [
+        "Instruments Allocations 测量 Idle 内存 ≤ 30MB"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-001。Idle 状态定义: 无 URL 事件时 Menu Bar 常驻。CPU 占用目标: 0%。参考 PRD §4.1 性能指标。"
+    },
+    {
+      "id": "p4-003",
+      "priority": 37,
+      "area": "performance",
+      "title": "冷启动优化",
+      "user_visible_behavior": "os_signpost 打点验证冷启动时间 ≤ 50ms（到首次 URL 分发）。",
+      "status": "not_started",
+      "dependencies": ["p4-001"],
+      "verification": [
+        "os_signpost 测量冷启动 ≤ 50ms"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-001。冷启动定义: 从应用启动到首次 URL 分发完成。参考 PRD §4.1 性能指标。"
+    },
+    {
+      "id": "p4-004",
+      "priority": 38,
+      "area": "testing",
+      "title": "多浏览器共存测试",
+      "user_visible_behavior": "Chrome + Edge + Safari + Arc + Firefox 同时安装场景下探测和分发均正确。",
+      "status": "not_started",
+      "dependencies": ["Phase 2 + 3 完成"],
+      "verification": [
+        "5个浏览器同时安装时探测列表完整",
+        "分发到各浏览器均正确"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 2 + 3 完成。这是端到端集成测试，需实际安装多个浏览器环境。"
+    },
+    {
+      "id": "p4-005",
+      "priority": 39,
+      "area": "testing",
+      "title": "特殊 URL 测试",
+      "user_visible_behavior": "空格、中文、编码字符、超长路径的 URL 解析和分发均正确。",
+      "status": "not_started",
+      "dependencies": ["Phase 1 完成"],
+      "verification": [
+        "特殊字符 URL 解析正确",
+        "分发到目标浏览器正确打开"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。参考 ARCHITECTURE 8.2 UP-02~UP-05 测试用例。中文 URL 和编码字符是常见边界场景。"
+    },
+    {
+      "id": "p4-006",
+      "priority": 40,
+      "area": "testing",
+      "title": "快速点击压力测试",
+      "user_visible_behavior": "连续 100 次 URL 分发无丢失、无卡顿，验证 Phase 1.4 串行队列的正确性。",
+      "status": "not_started",
+      "dependencies": ["p1-004"],
+      "verification": [
+        "100次连续 URL 分发全部成功",
+        "处理顺序正确无乱序"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-004。串行队列是保证无丢失的核心机制，压力测试验证其正确性。这是 PRD §4.1 非功能性要求。"
+    },
+    {
+      "id": "p4-007",
+      "priority": 41,
+      "area": "testing",
+      "title": "双架构测试",
+      "user_visible_behavior": "Apple Silicon (M1-M4) + Intel Mac 两平台验证通过，确保 Universal Binary 可用。",
+      "status": "not_started",
+      "dependencies": [],
+      "verification": [
+        "arm64 架构编译运行正常",
+        "x86_64 架构编译运行正常"
+      ],
+      "evidence": [],
+      "notes": "无架构依赖，但需要两种硬件平台的测试环境。Xcode 项目需配置 Universal Binary (arm64 + x86_64)。"
+    },
+    {
+      "id": "p4-008",
+      "priority": 42,
+      "area": "distribution",
+      "title": "本地构建与 Release Archive",
+      "user_visible_behavior": "通过 xcodebuild archive 生成 Release 产物(.app)，确保本地可双击启动运行，无需 Apple Developer 账号。",
+      "status": "not_started",
+      "dependencies": ["p4-007"],
+      "verification": [
+        "xcodebuild archive 成功生成 .xcarchive",
+        "导出的 .app 可在本地双击启动并正常运行"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-007。仅本地构建，不涉及公证和签名分发。后续 p4-009 DMG 打包基于此 Archive。"
+    },
+    {
+      "id": "p4-009",
+      "priority": 43,
+      "area": "distribution",
+      "title": "DMG 本地打包",
+      "user_visible_behavior": "使用 hdiutil 创建 DMG 安装包，拖拽 .app 到 /Applications 后可正常启动运行。",
+      "status": "not_started",
+      "dependencies": ["p4-008"],
+      "verification": [
+        "hdiutil 打包生成 .dmg 文件",
+        "挂载 DMG 后拖拽安装，应用可正常启动"
+      ],
+      "evidence": [],
+      "notes": "依赖: p4-008。仅本地打包，不涉及公证签名。最终分发产物。参考 CLAUDE.md 打包命令。"
+    }
+  ]
+}

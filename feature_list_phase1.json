@@ -1,0 +1,217 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_1",
+  "phase_name": "内核开发 (MVP)",
+  "priority": "P0",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 1 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "features": [
+    {
+      "id": "p1-001",
+      "priority": 1,
+      "area": "core-mvp",
+      "title": "项目初始化与 Entitlements 配置",
+      "user_visible_behavior": "创建 Xcode 项目(Swift 5.9+, macOS 13.0+)，配置签名、Hardened Runtime、关闭沙盒，项目可编译通过。",
+      "status": "not_started",
+      "dependencies": [],
+      "verification": [
+        "xcodebuild clean build 编译成功无错误",
+        "确认 LinkFlow.entitlements 沙盒已关闭 (com.apple.security.app-sandbox = false)",
+        "bash init.sh 脚本通过"
+      ],
+      "evidence": [],
+      "notes": "所有后续功能的基础，必须首先完成。需配置 Hardened Runtime 以支持后续公证分发。"
+    },
+    {
+      "id": "p1-002",
+      "priority": 2,
+      "area": "core-mvp",
+      "title": "Info.plist 浏览器注册",
+      "user_visible_behavior": "配置 CFBundleURLTypes(http/https)、CFBundleDocumentTypes(public.html)、LSMinimumSystemVersion:13.0，LinkFlow 出现在系统默认浏览器列表中。",
+      "status": "not_started",
+      "dependencies": ["p1-001"],
+      "verification": [
+        "确认 Info.plist 包含 CFBundleURLTypes 和 CFBundleDocumentTypes",
+        "系统设置中可看到 LinkFlow 出现在默认浏览器列表"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-001。需同时支持 http 和 https 两种 URL scheme。"
+    },
+    {
+      "id": "p1-003",
+      "priority": 3,
+      "area": "core-mvp",
+      "title": "LinkFlowApp 入口 + AppDelegate URL 拦截",
+      "user_visible_behavior": "使用 @main + NSApplicationDelegateAdaptor 桥接 AppDelegate，实现 NSAppleEventManager 注册 kInternetEventClass/kAEGetURL，应用可启动并接收系统分发的 URL。",
+      "status": "not_started",
+      "dependencies": ["p1-001", "p1-002"],
+      "verification": [
+        "应用可正常启动",
+        "注册 Apple Events 后可接收外部 URL 点击事件",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-001, p1-002。使用 AppKit App Delegate 生命周期（非纯 SwiftUI Lifecycle）。"
+    },
+    {
+      "id": "p1-004",
+      "priority": 4,
+      "area": "core-mvp",
+      "title": "URL 事件串行队列",
+      "user_visible_behavior": "使用 DispatchQueue.serial 或 AsyncStream 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序。",
+      "status": "not_started",
+      "dependencies": ["p1-003"],
+      "verification": [
+        "连续发送多个 URL 事件，验证处理顺序正确",
+        "无事件丢失",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-003。这是 p4-006（快速点击压力测试）的前置验证基础。"
+    },
+    {
+      "id": "p1-005",
+      "priority": 5,
+      "area": "core-mvp",
+      "title": "URL 解析（ParsedURL）",
+      "user_visible_behavior": "使用 URLComponents 解析 URL，构造 ParsedURL 结构体(scheme/host/path/queryItems/fullDomain)，对特殊字符做容错处理，非 HTTP/HTTPS 协议（如 ftp://）直接走 Fallback，解析失败走 Fallback。",
+      "status": "not_started",
+      "dependencies": ["p1-004"],
+      "verification": [
+        "单元测试: 标准 HTTPS URL 正确解析",
+        "单元测试: 中文/编码字符/空字符串容错处理",
+        "单元测试: ftp:// 等非 HTTP/HTTPS 协议直接走 Fallback",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-004。参考 ARCHITECTURE 8.2 测试用例 UP-01~UP-06。参考 PRD §5.1 错误场景。"
+    },
+    {
+      "id": "p1-006",
+      "priority": 6,
+      "area": "core-mvp",
+      "title": "数据模型定义（Models/）",
+      "user_visible_behavior": "实现 RoutingRule(含MatchMode)、DetectedBrowser、BrowserProfile、AppConfiguration、RecentURL、FallbackConfig、RuleGroup，所有模型支持 Codable。",
+      "status": "not_started",
+      "dependencies": [],
+      "verification": [
+        "所有模型可正确初始化和编解码(Codable)",
+        "模型符合 Identifiable/Hashable 协议",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "无依赖。Models 零依赖，仅依赖 Foundation。注意 RecentURL.matchedRuleName 在 Fallback 时为 '__fallback__'（非 nil）。"
+    },
+    {
+      "id": "p1-007",
+      "priority": 7,
+      "area": "core-mvp",
+      "title": "RuleStore 持久化",
+      "user_visible_behavior": "JSON 文件存储到 ~/Library/Application Support/LinkFlow/rules.json，原子写入，@Observable(macOS14+)/Combine(macOS13) 通知机制，recentURLs 实现 FIFO 淘汰（限制可配置，默认 50 条，范围 10-200）。",
+      "status": "not_started",
+      "dependencies": ["p1-006"],
+      "verification": [
+        "单元测试: 保存+加载数据一致",
+        "单元测试: FIFO 淘汰超过限制自动删除最旧记录",
+        "单元测试: 空文件时创建默认配置",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006。参考 ARCHITECTURE 8.6 测试用例 ST-01~ST-05。matchedRuleName='__fallback__' 用于 Fallback 路由记录。"
+    },
+    {
+      "id": "p1-008",
+      "priority": 8,
+      "area": "core-mvp",
+      "title": "RouterEngine 路由匹配引擎",
+      "user_visible_behavior": "按 priority 排序遍历规则，支持前缀匹配 + 正则匹配（使用 try Regex(pattern) 运行时构造，预编译缓存），输出匹配结果或 Fallback，matchedRuleName 记录命中的规则名或 '__fallback__'，匹配延迟<5ms。",
+      "status": "not_started",
+      "dependencies": ["p1-006", "p1-007"],
+      "verification": [
+        "单元测试: 前缀匹配命中/未命中",
+        "单元测试: 正则匹配命中/未命中",
+        "单元测试: 优先级排序正确(priority小的优先)",
+        "单元测试: 禁用规则被跳过",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006, p1-007。参考 ARCHITECTURE 8.1 测试用例 RE-01~RE-08。禁止使用正则字面量语法。性能目标: 匹配延迟 < 5ms。"
+    },
+    {
+      "id": "p1-009",
+      "priority": 9,
+      "area": "core-mvp",
+      "title": "URLDispatcher URL 分发执行器",
+      "user_visible_behavior": "分发前校验目标浏览器是否存在，不存在则走 Fallback 并通知用户规则失效；Chromium 系通过 Process()+CLI+--profile-directory 参数分发；Arc 通过 NSAppleScript 链路（当前 Space 新建标签页 → 冷启动拉起注入 → 回退 NSWorkspace）；其他浏览器用 NSWorkspace.shared.open。",
+      "status": "not_started",
+      "dependencies": ["p1-006", "p1-008"],
+      "verification": [
+        "单元测试: Chromium+Profile 调用 Process 正确参数",
+        "单元测试: 非 Chromium 调用 NSWorkspace.open",
+        "单元测试: 目标浏览器不存在时回退 Fallback",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-006, p1-008。参考 ARCHITECTURE 8.3 测试用例 UD-01~UD-07。注意 Arc 的 AppleScript 链路（参考 PRD F3.1 和 ARCHITECTURE §3.2）。"
+    },
+    {
+      "id": "p1-010",
+      "priority": 10,
+      "area": "core-mvp",
+      "title": "Fallback 兜底逻辑",
+      "user_visible_behavior": "未匹配时走 Fallback（默认 Safari，支持用户配置）；启动时校验 Fallback 浏览器是否仍在系统中，若已卸载自动回退到 Safari，同时 Menu Bar 图标展示异常状态。",
+      "status": "not_started",
+      "dependencies": ["p1-009", "p1-011"],
+      "verification": [
+        "Fallback 浏览器正确打开未匹配 URL",
+        "Fallback 浏览器不存在时硬回退 Safari",
+        "Menu Bar 图标在 Fallback 不可用时展示异常状态"
+      ],
+      "evidence": [],
+      "notes": "依赖: p1-009, p1-011。异常状态通过 MenuBar 图标小红点指示（对应 SMK-09）。"
+    },
+    {
+      "id": "p1-011",
+      "priority": 11,
+      "area": "core-mvp",
+      "title": "硬编码浏览器白名单",
+      "user_visible_behavior": "MVP 阶段用 Bundle ID 硬编码白名单(Chrome/Edge/Brave/Safari/Arc/Firefox)，无需自动探测即可完成 MVP。",
+      "status": "not_started",
+      "dependencies": [],
+      "verification": [
+        "白名单包含6个主流浏览器的 Bundle ID",
+        "可通过 Bundle ID 定位已安装的浏览器",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "Phase 2 的 BrowserScanner 将替代此硬编码方案。此任务为 MVP 完成必要条件。"
+    },
+    {
+      "id": "p1-012",
+      "priority": 12,
+      "area": "core-mvp",
+      "title": "错误处理与边界条件",
+      "user_visible_behavior": "对照 PRD §5.1 的错误场景逐一实现：URL解析失败→Fallback、非HTTP/HTTPS协议→Fallback、目标浏览器卸载→Fallback+通知、Fallback不可用→Safari、Profile目录删除→默认Profile、正则语法错误→禁止保存、非默认浏览器→引导、连续快速点击→串行队列、权限撤销→重新检测。",
+      "status": "not_started",
+      "dependencies": ["贯穿所有任务"],
+      "verification": [
+        "9个错误场景均有对应防御逻辑",
+        "每个场景有对应的单元测试",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "贯穿 Phase 1 所有任务，需在各 Core 模块中实现。URL 解析失败和非 HTTP/HTTPS 协议两个场景在 p1-005 中实现。"
+    }
+  ]
+}

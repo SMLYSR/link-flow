@@ -77,14 +77,14 @@ LinkFlow/
 | 1.2 | Info.plist 浏览器注册 | `Info.plist` | 配置 `CFBundleURLTypes` (http/https)、`CFBundleDocumentTypes` (public.html)、`LSMinimumSystemVersion: 13.0` | LinkFlow 出现在系统默认浏览器列表中 |
 | 1.3 | LinkFlowApp 入口 + AppDelegate URL 拦截 | `LinkFlowApp.swift` + `AppDelegate.swift` | **`LinkFlowApp.swift`**: 使用 `@main` 标记，注册 `NSApplicationDelegateAdaptor` 桥接 AppDelegate，提供最小化窗口；**`AppDelegate.swift`**: 实现 `NSAppleEventManager` 注册 `kInternetEventClass`/`kAEGetURL`，实现 `handleGetURL` 方法 | 应用可启动并接收系统分发的 URL |
 | 1.4 | URL 事件串行队列 | `AppDelegate.swift` | 使用 `DispatchQueue.serial` 或 `AsyncStream` 保证 URL 事件顺序处理，防止连续快速点击时丢失或乱序 | 高并发 URL 事件有序处理 |
-| 1.5 | URL 解析 | `ParsedURL` (内嵌) | 使用 `URLComponents` 解析 URL，构造 `ParsedURL` 结构体，含 scheme/host/path/queryItems/fullDomain；对特殊字符（空格、中文、编码后的字符）做容错处理；解析失败直接走 Fallback | 结构化的 URL 数据供匹配使用 |
+| 1.5 | URL 解析 | `ParsedURL` (内嵌) | 使用 `URLComponents` 解析 URL，构造 `ParsedURL` 结构体，含 scheme/host/path/queryItems/fullDomain；对特殊字符（空格、中文、编码后的字符）做容错处理；**非 HTTP/HTTPS 协议（如 ftp://）直接走 Fallback，不进行规则匹配**；解析失败直接走 Fallback | 结构化的 URL 数据供匹配使用 |
 | 1.6 | 数据模型定义 | `Models/` 全部 | 实现 `RoutingRule` (含 MatchMode)、`DetectedBrowser`、`BrowserProfile`、`AppConfiguration`、`RecentURL`、`FallbackConfig`、`RuleGroup` | 所有数据模型就绪，支持 Codable |
 | 1.7 | RuleStore 持久化 | `RuleStore.swift` | JSON 文件存储到 `~/Library/Application Support/LinkFlow/rules.json`，原子写入，Memory-Mapped 读取，@Observable (macOS 14+) / Combine (macOS 13) 通知机制；**recentURLs 实现 FIFO 淘汰策略，限制可配置（默认 50 条，范围 10-200）**；matchedRuleName="__fallback__" 用于 Fallback 路由记录 | 规则可存储和加载，变更即时生效 |
 | 1.8 | RouterEngine 匹配 | `RouterEngine.swift` | 按 priority 排序遍历规则，前缀匹配 + 正则匹配（使用 `try Regex(pattern)` 运行时构造，**不使用字面量语法**，预编译缓存）；matchedRuleName 记录命中的规则名或 "__fallback__"；匹配延迟 < 5ms | 匹配延迟 < 5ms |
 | 1.9 | URLDispatcher 分发 | `URLDispatcher.swift` | **分发前通过 `FileManager.fileExists(atPath:)` 校验目标浏览器是否存在**，不存在则走 Fallback 并通知用户规则失效；Chromium 系通过 `Process()` + `/usr/bin/open` + `--args --profile-directory=` 参数分发；其他浏览器用 `NSWorkspace.shared.open` | 能打开目标浏览器含 Profile 参数，目标不存在时优雅降级 |
 | 1.10 | Fallback 逻辑 | `RouterEngine` + `URLDispatcher` | 未匹配时走 Fallback，默认 Safari，支持用户配置；**启动时校验 Fallback 浏览器是否仍在系统中，若已卸载自动回退到 Safari，同时 Menu Bar 图标展示异常状态** | 未匹配 URL 有兜底处理，Fallback 不可用时自动降级 |
 | 1.11 | 硬编码浏览器白名单 | `BrowserScanner` 早期版 | MVP 阶段先用 Bundle ID 硬编码白名单 (Chrome/Edge/Brave/Safari/Arc/Firefox) | 无需自动探测即可完成 MVP |
-| 1.12 | 错误处理与边界条件 | 各 Core 模块 | 对照 PRD Section 5.1 的 8 个错误场景逐一实现：URL 解析失败→Fallback、目标浏览器卸载→Fallback+通知、Fallback 不可用→Safari、Profile 目录删除→默认 Profile、正则语法错误→禁止保存、非默认浏览器→引导、连续快速点击→串行队列、权限撤销→重新检测 | 8 个错误场景全部有对应的防御逻辑 |
+| 1.12 | 错误处理与边界条件 | 各 Core 模块 | 对照 PRD §5.1 的 8 个错误场景逐一实现：URL 解析失败→Fallback、非HTTP/HTTPS协议→Fallback、目标浏览器卸载→Fallback+通知、Fallback 不可用→Safari、Profile 目录删除→默认 Profile、正则语法错误→禁止保存、非默认浏览器→引导、连续快速点击→串行队列、权限撤销→重新检测 | 8 个错误场景全部有对应的防御逻辑 |
 
 ---
 
@@ -96,7 +96,7 @@ LinkFlow/
 |---|---|---|---|---|
 | 2.1 | 交集过滤扫描 | `BrowserScanner.swift` | 使用 `LSCopyApplicationURLsForURL` 对比 https scheme 和 public.html 两个列表取交集，过滤 LinkFlow 自身，提取 Bundle ID/名称/图标/路径 | 准确的浏览器列表 |
 | 2.2 | Chromium Profile 解析 | `ProfileParser.swift` | 读取各浏览器 `Local State` JSON，解析 `profile.info_cache`，提取 id/name/isDefault/last_used；**容错处理：Local State 文件缺失或 JSON 格式异常时忽略无效 Profile，降级使用浏览器默认 Profile** | Chrome/Edge/Brave 多 Profile 支持 |
-| 2.3 | Arc 特殊处理 | `URLDispatcher` | Arc 直接通过 Bundle ID (`company.thebrowser.Browser`) 转发，不解析 Profile | Arc 正常工作 |
+| 2.3 | Arc 特殊处理 | `URLDispatcher` | **基于 ARCHITECTURE.md §3.2**：Arc 优先通过 `NSAppleScript` / Apple Events 向当前 Arc 窗口的当前 Space 新建标签页；若 Arc 未运行则先拉起，等待恢复窗口后再注入标签页；只有脚本链路失败时才回退 `NSWorkspace.open` | Arc 正常工作 |
 | 2.4 | 浏览器状态监听 | `DefaultBrowserManager.swift` | 监听系统默认浏览器变更（通过定时检测或通知），更新内存状态；**在 `applicationDidBecomeActive` 时重新调用 `isDefaultBrowser()` 检测，若权限被撤销则触发引导流程** | 应用状态与系统保持同步 |
 | 2.5 | Login Item 注册 (开机自启) | `DefaultBrowserManager.swift` 或新建 `LaunchManager.swift` | 使用 `SMAppService.register()` (macOS 13+) 实现登录时自动启动，提供注册/注销 API 供 UI Toggle 调用 | 开机自启功能可用 |
 
@@ -176,14 +176,14 @@ Phase 1 (P0) — 内核 MVP
 ├── 1.3  LinkFlowApp 入口 + AppDelegate URL 拦截 ──→ 1.4  URL 事件串行队列
 │                                                         ↓
 │                                                    1.5  URL 解析
-├── 1.6  数据模型定义 ──→ 1.7 RuleStore (含 FIFO 可配置) ──→ 1.8 RouterEngine ──→ 1.9 URLDispatcher
+├── 1.6  数据模型定义 ──→ 1.7 RuleStore (含 FIFO 可配置 + matchedRuleName="__fallback__") ──→ 1.8 RouterEngine ──→ 1.9 URLDispatcher (含 Arc AppleScript 链路)
 ├── 1.11 硬编码白名单 ──→ 1.10 Fallback 逻辑 (含可用性校验)
 └── 1.12 错误处理与边界条件 (贯穿以上所有任务)
                                                        ↓
 Phase 2 (P1) — 浏览器发现                  完成 Phase 1 后
 ├── 2.1 浏览器扫描 (替代 1.11)
 ├── 2.2 Profile 解析 (含容错)
-├── 2.3 Arc 特殊处理
+├── 2.3 Arc AppleScript 链路 (NSAppleScript 当前 Space 新建标签页 + 回退机制)
 ├── 2.4 浏览器状态监听 (含 applicationDidBecomeActive 检测)
 └── 2.5 Login Item 注册 (开机自启)
                                                        ↓
@@ -230,8 +230,8 @@ Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 | 3 | 数据存储 | SQLite vs JSON 文件 | **JSON 文件** | PRD 明确要求扁平化 JSON，符合轻量级定位 |
 | 4 | 状态管理 | @Published vs @Observable | **@Observable** (macOS 14+) + **Combine** (macOS 13 兼容) | 追随 Apple 最新方向，同时保持最低支持版本兼容 |
 | 5 | 窗口 vs MenuBarExtra | 两者都要 | **MenuBarExtra + 独立配置窗口** | MenuBarExtra 是主入口，配置窗口提供完整功能 |
-| 6 | 分发架构 | 单一方式 vs 混合策略 | **混合策略 — Chromium 系用 `Process` + CLI 参数，其他浏览器用 `NSWorkspace`** | Chromium 原生支持 `--profile-directory=`，必须通过 CLI 参数传递；非 Chromium 浏览器用 NSWorkspace 更可靠 |
-| 7 | Profile 参数传递 | Chrome CLI 参数 vs LSSharedFileList | **CLI 参数** | Chromium 原生支持 `--profile-directory=`，无需 Hack |
+| 6 | URL 分发 | 混合策略 | **Chromium→Process CLI / Arc→AppleScript 优先+NSWorkspace 回退 / 其他→NSWorkspace** | Arc 目标复用当前 Space 新建标签页；Profile 参数仅 Chromium CLI 可传递 |
+| 7 | Arc 分发链路 | AppleScript 优先 | **NSAppleScript 新建当前 Space 标签页 → 回退 NSWorkspace** | 优先注入当前 Arc 窗口的当前 Space 新建标签页；冷启动时先拉起再注入；脚本失败时回退 |
 
 ---
 
@@ -247,10 +247,12 @@ Phase 4 (P2) — 性能与测试                完成 Phase 2 + 3 后
 - [ ] 正则匹配命中的规则名记录在 matchedRuleName，Fallback 路由记录为 "__fallback__"
 - [ ] 自动探测系统中所有已安装的浏览器 (排除非浏览器应用)
 - [ ] 正确解析 Chrome/Edge/Brave 的多 Profile 并支持指定 Profile 打开
-- [ ] Arc 浏览器可正常接收转发的 URL（通过 Bundle ID 直接转发，不解析 Profile）
+- [ ] Arc 浏览器在已运行时可把 URL 打开到当前 Space 的新标签页
+- [ ] Arc 浏览器在未运行时可被拉起，并在恢复后的现有窗口中新增标签页打开 URL
+- [ ] Arc 脚本链路失败时回退 NSWorkspace.open
 - [ ] Fallback 逻辑在无规则匹配时正确执行
 - [ ] Fallback 浏览器被卸载时自动回退到 Safari，同时 Menu Bar 图标展示异常状态
-- [ ] 目标浏览器被卸载时走 Fallback 并通知用户规则失效
+- [ ] 浏览器卸载降级通知：异常状态通过 MenuBar 图标旁小红点指示，同时在配置窗口顶部显示横幅提示受影响的规则列表（参考 SMK-09）
 - [ ] 连续快速 URL 点击通过串行队列保证顺序分发，无丢失
 - [ ] Menu Bar Popover 显示最近路由记录并支持重新打开
 - [ ] 配置窗口支持规则的增删改查、拖拽排序和 Inline Editing

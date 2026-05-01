@@ -1,0 +1,105 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_2",
+  "phase_name": "浏览器发现系统",
+  "priority": "P1",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 2 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "features": [
+    {
+      "id": "p2-001",
+      "priority": 13,
+      "area": "browser-discovery",
+      "title": "交集过滤扫描（BrowserScanner）",
+      "user_visible_behavior": "使用 LSCopyApplicationURLsForURL 对比 https scheme 和 public.html 两个列表取交集，过滤 LinkFlow 自身，提取 Bundle ID/名称/图标/路径。",
+      "status": "not_started",
+      "dependencies": ["Phase 1 完成"],
+      "verification": [
+        "单元测试: 仅返回同时支持 https 和 public.html 的应用",
+        "单元测试: 结果不包含 LinkFlow 自身 Bundle ID",
+        "单元测试: 非浏览器应用（如 Xcode）被正确过滤",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "替代 p1-011 硬编码方案。参考 ARCHITECTURE 8.4 测试用例 BS-01~BS-03。软依赖: p3-205 浏览器 Picker。"
+    },
+    {
+      "id": "p2-002",
+      "priority": 14,
+      "area": "browser-discovery",
+      "title": "Chromium Profile 解析（ProfileParser）",
+      "user_visible_behavior": "读取各浏览器 Local State JSON，解析 profile.info_cache，提取 id/name/isDefault/last_used；容错处理：文件缺失或 JSON 异常时降级使用默认 Profile，不崩溃。",
+      "status": "not_started",
+      "dependencies": ["p2-001"],
+      "verification": [
+        "单元测试: 正常 Chrome Profile 解析出多个 Profile",
+        "单元测试: Local State 不存在返回空数组",
+        "单元测试: JSON 格式异常返回空数组不崩溃",
+        "单元测试: Edge Profile 路径正确",
+        "编译通过且测试通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001。参考 ARCHITECTURE 8.5 测试用例 PP-01~PP-04。支持 Chrome/Edge/Brave。软依赖: p3-205 Profile Picker。"
+    },
+    {
+      "id": "p2-003",
+      "priority": 15,
+      "area": "browser-discovery",
+      "title": "Arc 浏览器特殊处理",
+      "user_visible_behavior": "Arc 通过 NSAppleScript/Apple Events 优先向当前 Arc 窗口的当前 Space 新建标签页；若 Arc 未运行则先拉起，等待恢复窗口后再注入标签页；只有脚本链路失败时才回退 NSWorkspace.open。",
+      "status": "not_started",
+      "dependencies": ["p2-001"],
+      "verification": [
+        "Arc 已运行时 URL 打开到当前 Space 的新标签页",
+        "Arc 未运行时先拉起，恢复后注入新标签页",
+        "脚本失败时回退 NSWorkspace.open",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001。参考 PRD F3.1 Arc 分发逻辑和 ARCHITECTURE §3.2。需处理 Arc 自动化授权提示（首次使用时 macOS 可能弹出）。"
+    },
+    {
+      "id": "p2-004",
+      "priority": 16,
+      "area": "browser-discovery",
+      "title": "浏览器状态监听（DefaultBrowserManager）",
+      "user_visible_behavior": "监听系统默认浏览器变更，在 applicationDidBecomeActive 时重新检测 isDefaultBrowser()，权限被撤销时触发引导流程，状态变更时 UI 同步更新。",
+      "status": "not_started",
+      "dependencies": ["p2-001"],
+      "verification": [
+        "应用激活时自动检测默认浏览器状态",
+        "权限撤销时触发引导流程",
+        "状态变更时 UI 同步更新"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-001。注意: LinkFlow 不主动轮询系统默认浏览器状态，避免触发苹果频率限制。仅在 applicationDidBecomeActive 和用户主动触发时检测。"
+    },
+    {
+      "id": "p2-005",
+      "priority": 17,
+      "area": "browser-discovery",
+      "title": "Login Item 注册（开机自启）",
+      "user_visible_behavior": "使用 SMAppService.register()(macOS 13+) 实现登录时自动启动，提供注册/注销 API 供 UI Toggle 调用。",
+      "status": "not_started",
+      "dependencies": ["p2-004"],
+      "verification": [
+        "调用注册 API 后开机自启生效",
+        "调用注销 API 后开机自启关闭",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-004。软依赖: p3-208 通用设置页的开机自启 Toggle。SMAppService 是 macOS 13+ 系统推荐方式。"
+    }
+  ]
+}

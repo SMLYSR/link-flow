@@ -1,0 +1,309 @@
+{
+  "project": "LinkFlow — macOS 系统级 URL 编排器",
+  "phase": "phase_3",
+  "phase_name": "UI 构建",
+  "priority": "P1",
+  "last_updated": "2026-05-01",
+  "based_on": "WORK_PLAN.md Phase 3 (2026-05-01)",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "功能还没开始做。",
+    "in_progress": "这个功能是当前唯一正在进行的任务。",
+    "blocked": "因为已记录的阻塞问题，当前无法继续推进。",
+    "passing": "要求的验证已经通过，并且证据已经记录。"
+  },
+  "features": [
+    {
+      "id": "p3-001",
+      "priority": 18,
+      "area": "ui-design",
+      "title": "设计系统常量（DesignTokens）",
+      "user_visible_behavior": "基于 doc/DESIGN.md §5-§8 定义间距(基准4px: space-1~space-8)、圆角层级(6/10/14/9999px)、阴影层级(card/popover/modal)、动画常量(80ms~350ms spring curves)。",
+      "status": "not_started",
+      "dependencies": [],
+      "verification": [
+        "所有设计 Token 常量定义完整",
+        "DesignTokens.cornerRadius = 6px, cornerRadiusLG = 10px",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "所有 UI 任务的前置依赖。参考 DESIGN.md §5 间距系统、§6 圆角与阴影、§7 动效系统。"
+    },
+    {
+      "id": "p3-002",
+      "priority": 19,
+      "area": "ui-design",
+      "title": "颜色扩展（ColorExtensions）",
+      "user_visible_behavior": "Light Mode(#F7F8F8 bg/#FF6B35 accent/#6366F1 secondary) + Dark Mode(#0F1117 bg/#FF8F5A accent/#818CF8 secondary)；语义色(success/warning/error)；系统 Accent Color 跟随。",
+      "status": "not_started",
+      "dependencies": ["p3-001"],
+      "verification": [
+        "Light Mode 颜色值正确",
+        "Dark Mode 颜色值正确",
+        "语义色定义完整",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-001。参考 DESIGN.md §3 颜色系统。Dark Mode 全适配是核心要求。"
+    },
+    {
+      "id": "p3-003",
+      "priority": 20,
+      "area": "ui-design",
+      "title": "字体层级（Typography）",
+      "user_visible_behavior": "SF Pro 系统字体栈、Title(18px/600)/Body(14px/400)/Caption(12px/400)/Micro(11px/500)/Mono(12px/400) 层级；等宽字体用于 URL/正则展示。",
+      "status": "not_started",
+      "dependencies": ["p3-001"],
+      "verification": [
+        "字体层级定义完整",
+        "等宽字体正确应用于 URL/正则展示",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-001。参考 DESIGN.md §4 字体系统。禁用字体: Inter, Roboto, Arial, Poppins, Space Grotesk。"
+    },
+    {
+      "id": "p3-101",
+      "priority": 21,
+      "area": "ui-menubar",
+      "title": "MenuBarExtra 入口",
+      "user_visible_behavior": "使用 @main + MenuBarExtra 注册 Menu Bar 常驻图标，macOS 13 兼容。",
+      "status": "not_started",
+      "dependencies": ["Phase 1 完成"],
+      "verification": [
+        "应用启动后 Menu Bar 出现常驻图标",
+        "macOS 13 兼容正常",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。可与 Phase 2 并行开发。MenuBarExtra 是主入口。"
+    },
+    {
+      "id": "p3-102",
+      "priority": 22,
+      "area": "ui-menubar",
+      "title": "MenuBarView Popover",
+      "user_visible_behavior": "基于 DESIGN.md §9.1：320×~400px 动态高度（最小360px）；顶部应用名 + 全局拦截总开关 Toggle；最近5条路由记录（URL等宽截断 + 命中规则名 + 目标浏览器）；点击记录重新打开 URL；'打开配置...' 和 '退出' 按钮。",
+      "status": "not_started",
+      "dependencies": ["p3-101", "p1-007"],
+      "verification": [
+        "Popover 正确显示最近拦截记录",
+        "点击记录可重新打开 URL",
+        "总开关 Toggle 功能正常",
+        "Popover 尺寸符合设计规格",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-101, p1-007。参考 DESIGN.md §9.1 MenuBar Popover 结构。注意：最近记录显示的是 matchedRuleName 而非原始规则 ID。"
+    },
+    {
+      "id": "p3-103",
+      "priority": 23,
+      "area": "ui-menubar",
+      "title": "图标状态管理",
+      "user_visible_behavior": "活跃(实心橙色 AccentColor)/暂停(描边灰色)/异常(小红点: 非默认浏览器或 Fallback 不可用) 三种状态图标。",
+      "status": "not_started",
+      "dependencies": ["p3-101", "p2-004"],
+      "verification": [
+        "三种状态图标正确切换",
+        "异常状态显示小红点",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-101, p2-004。参考 PRD §3.2.1 和 DESIGN.md §9.1 图标状态。Idle 状态下才显示异常图标（非轮询）。"
+    },
+    {
+      "id": "p3-104",
+      "priority": 24,
+      "area": "ui-menubar",
+      "title": "默认浏览器引导卡片",
+      "user_visible_behavior": "基于 DESIGN.md §9.1.1：触发条件 isDefaultBrowser==false 时显示；橙色渐变背景(#FFF7ED→#FFFBF5) + 橙色边框(#FED7AA)；警告图标 + 标题 + 说明文字；'打开系统设置'(主按钮橙色) + '刷新状态'(次要按钮边框)。",
+      "status": "not_started",
+      "dependencies": ["p2-004", "p3-001"],
+      "verification": [
+        "非默认浏览器时显示引导卡片",
+        "点击引导按钮弹出 NSAlert 确认",
+        "确认后跳转系统设置",
+        "刷新状态按钮功能正常",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p2-004, p3-001。参考 PRD F1.2 引导流程和 DESIGN.md §9.1.1。Deep link: x-apple.systempreferences:com.apple.Desktop-Settings.extension"
+    },
+    {
+      "id": "p3-201",
+      "priority": 25,
+      "area": "ui-settings",
+      "title": "NavigationSplitView 配置窗口布局",
+      "user_visible_behavior": "基于 DESIGN.md §9.2：最小 800×600px，三栏布局 Sidebar(180px fixed) + RuleList(flex:1 min 300px) + Editor(280px fixed)；Notion Block 风格视觉。",
+      "status": "not_started",
+      "dependencies": ["Phase 1 完成"],
+      "verification": [
+        "配置窗口正确打开",
+        "三栏布局正常显示",
+        "窗口尺寸符合规格",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: Phase 1 完成。三栏布局是基础架构，后续所有配置窗口任务依赖此任务。"
+    },
+    {
+      "id": "p3-202",
+      "priority": 26,
+      "area": "ui-settings",
+      "title": "侧边栏导航（SidebarView）",
+      "user_visible_behavior": "Logo(橙色方块 + 'LinkFlow') + 导航项；激活态：左侧 3px 橙色竖条 + 浅紫背景(#EEF2FF)；分组间 1px 分隔线 + 分组标签。",
+      "status": "not_started",
+      "dependencies": ["p3-201"],
+      "verification": [
+        "侧边栏正确显示所有导航项",
+        "点击导航项切换详情区内容",
+        "激活态样式正确",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201。参考 DESIGN.md §9.2 Sidebar 规格。导航项: 全部规则 / 分组 / 通用设置 / 关于。"
+    },
+    {
+      "id": "p3-203",
+      "priority": 27,
+      "area": "ui-settings",
+      "title": "规则卡片（RuleCardView）",
+      "user_visible_behavior": "基于 DESIGN.md §9.2.1：bg-surface 纯白 + 1px border-subtle + shadow-card + radius-md(10px)；悬停边框变 accent-primary；选中背景 #FFFBF8；Mode Badge(前缀:蓝底#EEF2FF+#6366F1 / 正则:黄底#FEF3C7+#D97706)；目标浏览器橙色 Chip(#FFF4ED+#FF6B35)；拖拽手柄/编辑/删除操作。",
+      "status": "not_started",
+      "dependencies": ["p3-201", "p1-006"],
+      "verification": [
+        "卡片正确渲染规则信息",
+        "启用 Toggle 可切换规则状态",
+        "Mode Badge 样式正确",
+        "目标浏览器 Chip 样式正确",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201, p1-006。参考 DESIGN.md §9.2.1 Notion Block 风格规则卡片。悬停和选中状态需实现。"
+    },
+    {
+      "id": "p3-204",
+      "priority": 28,
+      "area": "ui-settings",
+      "title": "规则列表 + 拖拽排序（RuleListView）",
+      "user_visible_behavior": "ForEach 渲染规则卡片，支持拖拽排序调整 priority，Inline Editing 展开；空状态居中插画 + '添加第一条规则' 引导。",
+      "status": "not_started",
+      "dependencies": ["p3-203"],
+      "verification": [
+        "规则列表正确渲染",
+        "拖拽排序后 priority 自动重算",
+        "配置即时生效无需重启",
+        "空状态正确显示",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-203。拖拽排序是关键交互，priority 小的优先级高。Inline Editing 不弹窗，原地展开。"
+    },
+    {
+      "id": "p3-205",
+      "priority": 29,
+      "area": "ui-settings",
+      "title": "规则编辑器（RuleEditorView）",
+      "user_visible_behavior": "基于 DESIGN.md §9.2.2：TextField(名称 max 50字符) + SegmentedPicker(前缀/正则) + TextField等宽(模式串实时校验) + 测试URL输入框(实时显示匹配结果) + Dropdown(浏览器) + Dropdown(Profile) + Dropdown(分组)；无效正则红色边框+错误提示；有效正则绿色边框+成功标识。",
+      "status": "not_started",
+      "dependencies": ["p3-204"],
+      "verification": [
+        "编辑表单所有字段可正常交互",
+        "浏览器/Profile Picker 数据正确（软依赖 Phase 2）",
+        "新增/编辑规则可保存",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-204。浏览器/Profile Picker 软依赖 Phase 2，未完成时可用硬编码白名单。实时校验正则语法是核心功能。"
+    },
+    {
+      "id": "p3-206",
+      "priority": 30,
+      "area": "ui-settings",
+      "title": "正则实时验证",
+      "user_visible_behavior": "使用 try Regex(pattern) 实时校验语法，无效时红色边框+错误信息，提供测试URL输入框即时反馈。",
+      "status": "not_started",
+      "dependencies": ["p3-205"],
+      "verification": [
+        "输入无效正则时显示红色提示",
+        "输入有效正则时正常保存",
+        "测试URL输入框即时反馈匹配结果",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-205。注意: 使用运行时 try Regex(pattern)，禁止字面量语法。参考 ARCHITECTURE §3.3 正则引擎约束。"
+    },
+    {
+      "id": "p3-207",
+      "priority": 31,
+      "area": "ui-settings",
+      "title": "规则分组管理 CRUD",
+      "user_visible_behavior": "支持规则分组的创建、重命名、删除、设置图标(SF Symbol)；规则可在分组间移动。RuleStore 负责维护 RuleGroup.ruleIds 同步。",
+      "status": "not_started",
+      "dependencies": ["p3-202", "p1-007"],
+      "verification": [
+        "分组 CRUD 操作正常",
+        "规则可在分组间移动",
+        "分组图标可设置",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-202, p1-007。参考 PRD §5.1 RuleGroup 维护逻辑和 ARCHITECTURE §5.1 ruleIds 维护方说明。"
+    },
+    {
+      "id": "p3-208",
+      "priority": 32,
+      "area": "ui-settings",
+      "title": "通用设置页（GeneralSettingsView）",
+      "user_visible_behavior": "基于 DESIGN.md §3-§4：默认浏览器状态 + 引导按钮 / Fallback 浏览器 Picker / Fallback Profile Picker / 全局开关 Toggle / 开机自启 Toggle（软依赖 p2-005）/ 历史记录上限 Stepper(10-200 可配置)。",
+      "status": "not_started",
+      "dependencies": ["p3-201"],
+      "verification": [
+        "设置页所有控件可正常交互",
+        "Fallback 浏览器可选择",
+        "开机自启 Toggle 调用 SMAppService API（软依赖 p2-005）",
+        "历史记录上限可配置",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201。开机自启软依赖 p2-005，未完成时 UI 先完成，API 调用留空。参考 PRD §3.3.5 通用设置页规格。"
+    },
+    {
+      "id": "p3-209",
+      "priority": 33,
+      "area": "ui-settings",
+      "title": "关于页（AboutView）",
+      "user_visible_behavior": "应用名、版本号、图标、简介展示。",
+      "status": "not_started",
+      "dependencies": ["p3-201"],
+      "verification": [
+        "关于页正确显示应用信息",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-201。简单页面，参考 DESIGN.md §9.2 关于页规格。"
+    },
+    {
+      "id": "p3-301",
+      "priority": 34,
+      "area": "ui-design",
+      "title": "Notion 风格视觉统一",
+      "user_visible_behavior": "基于 DESIGN.md §9-§10：极细 1px 边框、内阴影、内凹纸张感、SF Symbols 单线描边(.symbolRenderingMode(.monochrome))、80ms ease-out hover 过渡、Focus 环替代 outline。贯穿所有 View 组件。",
+      "status": "not_started",
+      "dependencies": ["p3-001"],
+      "verification": [
+        "所有 View 使用统一的 Notion 风格",
+        "SF Symbols 使用 .monochrome 渲染模式",
+        "hover 过渡动画 80ms",
+        "编译通过"
+      ],
+      "evidence": [],
+      "notes": "依赖: p3-001。贯穿所有 View 组件实现。是 UI 验收的重要检查项（对应 DESIGN.md §9-§10）。"
+    }
+  ]
+}
