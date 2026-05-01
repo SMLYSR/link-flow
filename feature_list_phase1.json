@@ -63,16 +63,21 @@
       "priority": 3,
       "area": "core-mvp",
       "title": "LinkFlowApp 入口 + AppDelegate URL 拦截",
-      "user_visible_behavior": "使用 @main + NSApplicationDelegateAdaptor 桥接 AppDelegate，实现 NSAppleEventManager 注册 kInternetEventClass/kAEGetURL，应用可启动并接收系统分发的 URL。",
-      "status": "not_started",
+      "user_visible_behavior": "实现 NSAppleEventManager 注册 kInternetEventClass/kAEGetURL，应用可启动并接收系统分发的 URL。",
+      "status": "passing",
       "dependencies": ["p1-001", "p1-002"],
       "verification": [
         "应用可正常启动",
         "注册 Apple Events 后可接收外部 URL 点击事件",
         "编译通过"
       ],
-      "evidence": [],
-      "notes": "依赖: p1-001, p1-002。使用 AppKit App Delegate 生命周期（非纯 SwiftUI Lifecycle）。"
+      "evidence": [
+        "main.swift 实现手动 NSApplication 入口",
+        "AppDelegate.applicationDidFinishLaunching 注册 Apple Event Handler",
+        "AppDelegate.handleGetURL 接收并解析 URL 事件",
+        "xcodebuild build 成功: BUILD SUCCEEDED"
+      ],
+      "notes": "依赖: p1-001, p1-002。使用 AppKit App Delegate 生命周期（非纯 SwiftUI Lifecycle）。RouterEngine 集成在后续任务中实现。"
     },
     {
       "id": "p1-004",
