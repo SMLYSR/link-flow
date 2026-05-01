@@ -101,6 +101,7 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 3. 仅实现该功能，不触碰无关代码
 4. 验证：`swiftlint lint --strict` + 构建 + 测试
 5. 更新 `feature_list.json` → `passing` + 证据 → 提交（引用功能 ID）
+6. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
 
 ## 重要约束
 
@@ -108,3 +109,12 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 - **串行 URL**: 通过 `DispatchQueue.serial` 处理，保证顺序不丢失
 - **LSUIElement = YES**: Menu Bar Agent App，不显示在 Dock
 - **Info.plist**: 必须声明 `CFBundleURLTypes`（http/https）+ `CFBundleDocumentTypes`（public.html）
+
+## 会话交接
+
+恢复工作时，请阅读 `session-handoff.md` 获取上一次会话的背景信息。完成会话后，将其更新为：
+
+- 完成并验证了什么
+- 剩下什么
+- 任何阻碍或做出的决定
+- 被修改的文件或功能
