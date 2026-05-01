@@ -84,7 +84,7 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 
 | 文件 | 作用 |
 |---|---|
-| `feature_list.json` | 功能进度真实来源，状态：`passing`/`in_progress`/`not_started`/`blocked` |
+| `feature_list_phase*.json` | 功能进度真实来源，状态：`passing`/`in_progress`/`not_started`/`blocked` |
 | `AGENTS.md` | AI 代理的开发规约与约束，必须完整阅读后再开工 |
 | `doc/ARCHITECTURE.md` | 技术方案完整文档（分包、API 选型、数据流、测试用例） |
 | `doc/PRODUCT.md` | 产品需求文档（功能规格、UI/UX） |
@@ -96,7 +96,7 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 
 ## 开发工作流
 
-1. 从 `feature_list.json` 选择 `not_started` 功能
+1. 从 `feature_list_phase*.json` 选择 `not_started` 功能
 2. 开工前：阅读 `AGENTS.md` → `doc/ARCHITECTURE.md` → `doc/PRODUCT.md` → `bash init.sh`
 3. 仅实现该功能，不触碰无关代码
 4. 验证：`swiftlint lint --strict` + 构建 + 测试
@@ -104,6 +104,18 @@ script/package_dmg.sh .build/archives/LinkFlow.xcarchive .build/dmg/LinkFlow.dmg
 6. 更新 `feature_list_phase*.json` → `passing` + 证据 → 提交（引用功能 ID）
 7. **阅读 `session-handoff.md`** — 了解上一次会话的进展和决策。
 8. 在人工回归测试阶段，当人工报告问题后先根据描述定位bug，若bug成立则在`doc/report/`下创建bug报告，其中应包含现象描述、复现路径、影响范围、定位结果、证据、修改方案提供人工review，人工同意后在对应的`feature_list_phase*.json`中创建行的任务并标记为`not_started`等待修复。
+
+## 核心铁律
+
+在实现功能时，必须遵循以下工作流程：
+
+1. 从 `feature_list_phase*.json` 中选择一个状态为 `"not_started"` 的功能。
+2. **仅实现该功能**。不要触碰与所选功能无关的代码。
+3. 通过运行 `swiftlint lint --strict` 并测试行为来验证功能是否正常工作。
+4. 更新 `feature_list_phase*.json` — 将功能状态设置为 `"passing"` 并添加证据。
+5. 提交更改，并附上引用功能 ID 的消息。
+6. **只有在此之后** 才能转到下一个功能。
+
 
 ## 设计系统
 
